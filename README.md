@@ -1,6 +1,6 @@
 # Founders · Village simulations
 
-This is a new edition of Twin Islands for macOS and Windows. Use the Founders folder on its own. Leave earlier projects and their runs untouched. The initial pair is Pip and Bea on both islands. Red and blue are factions within each island. Local experiments use Qwen3 4B. GPT experiments use Codex with ChatGPT sign-in.
+This is a new edition of Twin Islands for macOS and Windows. Use the Founders folder on its own. Leave earlier projects and their runs untouched. The initial pair is Pip and Bea on both islands. Red and blue are factions within each island. Local experiments use Qwen3 0.6B. GPT experiments use Codex with ChatGPT sign-in.
 
 ## Mac quick start
 
@@ -8,25 +8,25 @@ On an M5, run `bash Start.command` in the project folder or double-click **Start
 
 ## Choose a village, then enter years
 
-Enter **1** for local Qwen3 4B, **2** for GPT via Codex or **3** for GPT via Codex with longer memory. Every village starts with Pip and Bea. Enter the **total number of years**. Every launch starts a fresh village in year 1. Entering 10 twice produces two separate ten-year experiments. Extinction ends a run immediately. Press Enter without a number to go back.
+Enter **1** for local Qwen3 0.6B, **2** for GPT via Codex or **3** for GPT via Codex with longer memory. Every village starts with Pip and Bea. Enter the **total number of years**. Every launch starts a fresh village in year 1. Entering 10 twice produces two separate ten-year experiments. Extinction ends a run immediately. Press Enter without a number to go back.
 
 The launcher reserves the first unused seed for that mode starting at 42. Earlier villages, including interrupted runs, stay in their own folders. Replays are in `runs/<seed>/<mode>/replay.html`. For a fresh local experiment from Terminal use `python3 -B run.py qwen --years 10`. The manual `--until` commands below target a specific seed and can resume its saved progress.
 
 ## Local model
 
-Option **1** uses `qwen3:4b`. The base download and two independent founder copies need about 7.5 GB of disk space in total.
+Option **1** uses `qwen3:0.6b`. The base download and two independent founder copies need about 1.6 GB of disk space in total.
 
 ## Long experiments
 
 One turn advances the calendar by a year. Pip and Bea start at 20. A child arrives one year after two yes votes, begins working at 18 and usually lives to about 80. Each turn still has one action and dinner, with 12 seconds of animation at normal speed. The [settlement guide](MECHANICS.md) explains how houses, workshops and other buildings grow into cities.
 
-For a fresh 1,000-year experiment, choose **1** and type **1000**, or use `python3 -B run.py qwen --years 1000`. Extinction stops the run. Every local villager who acts gets a separate 2.5 GB weight copy. Copies persist after death, so 100 villagers across all generations need roughly 250 GB. Start with a short test and monitor free disk space.
+For a fresh 1,000-year experiment, choose **1** and type **1000**, or use `python3 -B run.py qwen --years 1000`. Extinction stops the run. Every local villager who acts gets a separate 522 MB weight copy. Copies persist after death, so 100 villagers across all generations need roughly 52 GB. Start with a short test and monitor free disk space.
 
-Other local experiments include `qwen8`, `qwen14` and `qwen32`. For example, run `python3 -B run.py qwen14 --years 3`. Older saves retain their original model and rules.
+Other local experiments include `qwen4`, `qwen8`, `qwen14` and `qwen32`. For example, run `python3 -B run.py qwen14 --years 3`. Older saves retain their original model and rules.
 
 ## Separate experiments
 
-- **1** runs Qwen3 4B locally. Each villager gets private weights. Budget about 2.5 GB of disk per villager, starting at 5 GB for the pair. Only one model is loaded at a time. See [Qwen on Mac](MAC.md#qwen3-4b-on-a-16-gb-m5).
+- **1** runs Qwen3 0.6B locally. Each villager gets private weights. Budget about 522 MB of disk per villager, starting at 1.04 GB for the pair. Only one model is loaded at a time. See [Qwen on Mac](MAC.md#qwen3-06b-on-a-16-gb-m5).
 - **2** uses GPT with the same observations and population limit as Qwen. Compare the two with `python3 run.py compare --seed 42` once both have finished the same seed. Use the same duration for both runs. Scoring counts all completed years through the target or extinction.
 - **3** uses GPT with seven years of personal memory and a village census. The two founders can grow their village through births to a maximum of 500 including pending births. Saves are in `runs/<seed>/codex-large/`.
 
@@ -64,7 +64,7 @@ Open `runs/42/comparison.html`. Increase both targets to continue.
 
 - If Windows hides file extensions, use View > Show > File name extensions or look for the Windows Command Script file type. Reopen the launcher after installing prerequisites. Opening the ZIP in Explorer is not extraction.
 - If the launcher closes, open Command Prompt in the folder and type Start-Windows.cmd. If you see a missing DLL or unsupported OS error, verify the installer and Windows version. Use the official installers from WINDOWS.txt. No change to execution policy is needed.
-- If local inference fails, check ollama --version, launch Ollama and run ollama pull qwen3:4b. Inspect logs/agent-01.log. Never shut down all Ollama processes just to stop the experiment. Use Ctrl+C and allow cleanup.
+- If local inference fails, check ollama --version, launch Ollama and run ollama pull qwen3:0.6b. Inspect logs/agent-01.log. Never shut down all Ollama processes just to stop the experiment. Use Ctrl+C and allow cleanup.
 - If a run is locked, close any other instance running the same island. Use a short writable local path outside synced folders. Keep all saved decisions together. Do not delete the attempts counter.
 - Check Codex sign-in, model availability and plan limits if a GPT run stops.
 

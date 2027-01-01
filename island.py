@@ -9,7 +9,7 @@ import society
 FOUNDERS = 2
 BIRTH_YEARS = 1
 ADULT_AGE = 18
-QWEN = "qwen3:4b"
+QWEN = "qwen3:0.6b"
 QWEN32 = "hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M"
 LOCAL_MODELS = {"qwen": QWEN, "qwen32": QWEN32, "qwen4": "qwen3:4b", "qwen8": "qwen3:8b", "qwen14": "qwen3:14b"}
 NAMES = "Pip Bea Theo Rose Milo Juno Finn Dot Moss Nova Felix Bo Wren Mina Rune Ash".split()

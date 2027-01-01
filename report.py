@@ -97,7 +97,7 @@ def compare(folder):
         raise ValueError("Finish both experiments first, including any early extinction")
     x,y=stats(a),stats(b)
     score=lambda d:(d["Survivors"],d[f"Villager-{unit}s alive at dawn"])
-    local = {QWEN32:"Qwen3 32B","qwen3:4b":"Qwen3 4B","qwen3:8b":"Qwen3 8B","qwen3:14b":"Qwen3 14B"}[a["agents"][0]["model"]]
+    local = {"qwen3:0.6b":"Qwen3 0.6B",QWEN32:"Qwen3 32B","qwen3:4b":"Qwen3 4B","qwen3:8b":"Qwen3 8B","qwen3:14b":"Qwen3 14B"}[a["agents"][0]["model"]]
     other = "Codex · " + html.escape(b["agents"][0]["model"]) if mode=="codex" else "GPT-6 Luna"
     winner="Draw" if score(x)==score(y) else local if score(x)>score(y) else other
     rows=''.join(f'<tr><th>{k}</th><td>{x[k]}</td><td>{y[k]}</td></tr>' for k in x)

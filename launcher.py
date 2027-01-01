@@ -16,7 +16,7 @@ RUNS = ROOT / "runs"
 MODES = {"1": "qwen", "2": "codex", "3": "codex-large"}
 MENU = """
 Founders · Pip and Bea start every village
- 1  Local Qwen3 4B
+ 1  Local Qwen3 0.6B
  2  GPT via ChatGPT sign-in (Codex)
  3  GPT with longer memory (Codex, up to 500 villagers)
 """
@@ -44,7 +44,7 @@ def show(path):
 
 def play(mode):
     if mode == "qwen":
-        print("Allow 2.5 GB per villager on disk, plus 2.5 GB for the base model. Two founders need about 7.5 GB total.")
+        print("Allow 522 MB per villager on disk, plus 522 MB for the base model. Two founders need about 1.6 GB total.")
     if mode in CODEX_MODES:
         print("Uses your ChatGPT plan’s Codex allowance once per living villager per year. Limits may interrupt play.")
     print(f"Fresh experiment · {FOUNDERS} founders · Starting in year 1")

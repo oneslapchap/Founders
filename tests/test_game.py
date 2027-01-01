@@ -139,7 +139,7 @@ class Game(unittest.TestCase):
             report.compare(f)
             page = (f/"comparison.html").read_text(encoding="utf-8")
             self.assertIn("Draw",page)
-            self.assertIn("Qwen3 4B",page)
+            self.assertIn("Qwen3 0.6B",page)
             self.assertIn('href="qwen/replay.html"',page)
 
     def test_large_cloud_growth_and_privacy(self):
@@ -380,7 +380,7 @@ class Settlements(unittest.TestCase):
         self.assertEqual(w["camps"][0]["wood"],5)
 
     def test_qwen_model_selection(self):
-        for mode,tag in (("qwen","qwen3:4b"),("qwen32","hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M"),("qwen8","qwen3:8b"),("qwen4","qwen3:4b"),("qwen14","qwen3:14b")):
+        for mode,tag in (("qwen","qwen3:0.6b"),("qwen32","hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M"),("qwen8","qwen3:8b"),("qwen4","qwen3:4b"),("qwen14","qwen3:14b")):
             w=pick(new_world(lineup=mode),lambda r:"farm",[1,2])
             self.assertEqual([a["model"] for a in w["agents"]],[tag]*3)
 
