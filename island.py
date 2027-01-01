@@ -4,6 +4,7 @@ import json
 import random
 
 import campaign
+import chronicle
 import frontier
 import society
 
@@ -67,6 +68,8 @@ def initial_world(w):
     state = new_world(w["initial"], w["seed"], w["lineup"], fast_growth="camps" in w, annual="calendar" in w)
     if w.get("campaign"):
         state["campaign"]=True
+    if w.get("chronicle"):
+        chronicle.begin(state)
     if not w.get("family_food"):
         state.pop("family_food", None)
     # The original qwen lineup used 14B. Preserve the recorded tag on replay.
@@ -92,7 +95,7 @@ def partner(w,a):
                 for parent in child["parents"]:
                     dependents[parent] = dependents.get(parent, 0) + 1
         busy.update(i for i, count in dependents.items() if count >= 3)
-    pool=[b for b in w["agents"] if b["alive"] and b["age"]>=w.get("adult_age",10) and b.get("hp",1) and b["food"]>=minimum and b["id"] not in busy]
+    pool=[b for b in w["agents"] if b["alive"] and b["age"]>=w.get("adult_age",10) and b.get("hp",1) and b["food"]>=minimum and not b.get("jail") and b["id"] not in busy]
     if ("calendar" not in w and DAYS-w.get("birth_days",3) < day <= DAYS) or a not in pool or sum(b["alive"] for b in w["agents"])+len(w["pending"])>=population_limit(w["lineup"]):
         return None
     random.Random(w["seed"]+day).shuffle(pool)
@@ -155,6 +158,8 @@ def request(w, a):
                 moves.pop("steal",None)
         rival, status = frontier.orders(w,a,moves,others)
         status += society.orders(w,a,moves,others,extra)
+    if w.get("chronicle"):
+        status += chronicle.orders(w,a,moves)
     if w.get("family_food") and "farm" in moves:
         children = sum(a["id"] in b["parents"] and b["age"] < adult_age for b in others)
         status += f" You support {children} children. Keep food in reserve."
@@ -291,6 +296,8 @@ def resolve(w, decisions):
     guard = frontier.resolve_orders(out,queue,events,private,w) if "camps" in out else set()
     if "camps" in w:
         society.conduct(out,queue,events)
+        if w.get("chronicle"):
+            chronicle.projects(out,queue,row)
         if w.get("campaign"):
             campaign.resolve(w,out,row,private)
     meals = [camp["cabins"] for camp in out.get("camps",[])]
@@ -343,6 +350,8 @@ def resolve(w, decisions):
             else:
                 d["outcome"] = verb + " failed, no food"
     if "camps" in w:
+        if w.get("chronicle"):
+            chronicle.incidents(out,queue,row)
         society.distribute(out,queue,events)
     if out["work"] == w["needed"] and not w["complete_day"]:
         out["complete_day"] = day
@@ -408,6 +417,8 @@ def resolve(w, decisions):
         events.append(baby["name"]+(" born for year " if annual else " born for day ")+str(day+1)+".")
     if "camps" in w:
         society.sunset(out,queue,events)
+        if w.get("chronicle"):
+            chronicle.history(w,out,row)
     row["population"]=sum(a["alive"] for a in agents)
     if day % 10 == 0 and (annual or day != DAYS) and row["population"]:
         out.update(work=0,well=0.0,needed=(3*sum(a["alive"] for a in agents)+1)//2,complete_day=None)

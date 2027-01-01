@@ -3,6 +3,7 @@ from collections import Counter
 import json
 import random
 import society
+import chronicle
 
 FORMATIONS = ("line", "wedge", "flank")
 COUNTER = {"line":"wedge", "wedge":"flank", "flank":"line"}
@@ -14,7 +15,7 @@ def muster(w):
     troops = []
     for i in range(len(w["camps"])):
         troops.append([a["id"] for a in w["agents"] if a["alive"] and society.side(a)==i
-                       and a["age"]>=w["adult_age"] and a["hp"] and a["food"]>=2])
+                       and a["age"]>=w["adult_age"] and a["hp"] and not a.get("jail") and a["food"]>=2])
     pairs = [(i,j) for i,group in enumerate(troops) for j in range(i+1,len(troops))
              if min(len(group),len(troops[j]))>=2 and not society.pact(w,i,j)]
     if not pairs:
@@ -108,6 +109,8 @@ def resolve(dawn,w,row,private):
             strength += int(w["camps"][i]["post"])*2
         power.append(strength)
         row["events"].append(f"{names[k]} fielded {len(battle['units'][k])} in {formations[k] if formations[k]!='peace' else 'home defense'}.")
+    if w.get("chronicle"):
+        chronicle.siege(w,battle,power)
     winner = None if power[0]==power[1] else power.index(max(power))
     battle.update(power=power,winner=None if winner is None else teams[winner])
     site = battle["site"]
@@ -129,6 +132,12 @@ def resolve(dawn,w,row,private):
             a["campaigns"]=a.get("campaigns",0)+1
             a["hp"]=max(0,a["hp"]-damage)
             private[n].append(f"{outcome} Lost {damage} HP")
+    if battle.get("siege"):
+        siege=battle["siege"]
+        target=society.COLORS[siege["defender"]]
+        text=(f"{names[winner]} captured {target}. The occupiers demand timber." if siege["captured"]
+              else f"The siege left {target} with {siege['after']} wall strength.")
+        chronicle.scene(row,"siege",siege["defender"],text)
     battle["outcome"]=outcome
     row["events"].append(outcome)
     row["battle"]=battle

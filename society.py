@@ -70,7 +70,7 @@ def harvest(w, a):
     if w["dry"] and w["well"] < 1 and not irrigated and not bridge:
         return forage
     base = 1 if event in ("Frost","Heat wave") and not irrigated else 2
-    amount = base + bonus(w,a,"farm") + int(irrigated) + int(bridge)
+    amount = base + int(camp.get("era",0)>=2) + bonus(w,a,"farm") + int(irrigated) + int(bridge)
     return max(forage + int(w["well"] == 1), amount) if forage else amount
 
 

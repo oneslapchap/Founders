@@ -119,3 +119,25 @@ body{font-size:14px}h1{font-size:1.28em}#mode{font-size:.7em;padding:.48em .62em
 .film #voice{left:50%;transform:translateX(-50%);bottom:4%;font-size:1.25em;text-align:center}
 @media(max-width:850px){#voice{font-size:.8em;width:48%;right:4em}#orbit{font-size:.8em}}
 @media(max-width:610px){#voice{font-size:.72em;bottom:4em;left:2%;width:96%;padding:.35em .6em}#voice span{-webkit-line-clamp:2}#caption{font-size:.65em}#orbit{font-size:.65em}}
+#storybar{display:flex;align-items:center;gap:.45em;flex:1;min-width:0;font-size:.81em}
+#storybar button,#storybar select{height:3.2em;margin:0;padding:0 .6em;border-width:1.5px;box-shadow:none}
+#storybar [aria-pressed=true]{background:#263f46;color:#ffefb9}
+#chapters{flex:1;min-width:5.7em;max-width:16em}
+#days{display:none}
+#voice{border:none;border-left:.3em solid #ffc969;background:linear-gradient(115deg,#112733f7,#192c3ced);color:#fffaf0;border-radius:.32em;box-shadow:0 .28em .9em #121f3336;text-align:left;width:52%;right:5.2em}
+#voice strong{color:#ffd27e;letter-spacing:.11em;font-size:.74em;margin-bottom:.3em}
+#thought{position:absolute;z-index:3;pointer-events:none;max-width:min(16em,48%);width:max-content;padding:.63em 1em;text-align:center;border-radius:1.7em;border:2px solid #293247;background:#fffdf3;color:#26344a;font-size:.9em;box-shadow:0 .16em .1em #19243627;transform:translate(-50%,-100%);overflow-wrap:anywhere}
+#thought:before,#thought:after{content:'';position:absolute;left:var(--tail,50%);border-radius:50%;background:#fffdf3;border:1.5px solid #293247;width:.63em;height:.63em;bottom:-.85em}
+#thought:after{width:.32em;height:.32em;bottom:-1.5em;margin-left:.5em}
+.film #thought{font-size:1.28em}
+@media(max-width:1050px){#storybar{font-size:.77em}#storybar button{padding:0 .38em}.dock{gap:.42em}.dock button{padding:0 .75em}}
+@media(max-width:760px){.dock{flex-wrap:wrap;height:auto}#storybar{flex-basis:100%}#storybar button{font-size:1em;height:3em}#voice{left:2%;width:96%;bottom:4.5em}#thought{font-size:.75em}}
+@media(min-width:761px){
+  .dock{gap:.5em}
+  .dock button{padding:0 .72em}
+  .dock #camera{max-width:8.6em}
+  .dock #speed{max-width:5.25em}
+  #storybar{font-size:.87em}
+  #storybar button{padding:0 .5em}
+}
+#storybar #chapters{min-width:7em}

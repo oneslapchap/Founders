@@ -4,6 +4,7 @@ from pathlib import Path
 from contextlib import closing
 from engines import Engine
 import subscription
+import chronicle
 from island import valid_reply, continue_village, new_world, request, resolve, DAYS, FOUNDERS, LOCAL_MODELS, MODELS, CLOUD_MODES, CODEX_MODES, schema as decision_schema
 
 ROOT = Path(__file__).resolve().parent
@@ -59,6 +60,7 @@ def run(o):
         w=new_world(FOUNDERS,o.seed,o.mode)
         if o.mode not in CLOUD_MODES and not (folder/"d001-a01.json").exists():
             w["campaign"]=True
+            chronicle.begin(w)
         if o.mode in CODEX_MODES:
             model = subscription.selected_model()
             for person in w["agents"]:

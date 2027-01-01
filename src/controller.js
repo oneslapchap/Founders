@@ -3,12 +3,12 @@
   const $=id=>document.getElementById(id), I=window.icon;
   const replay=window.CRUMB_RECORDING, draw=window.createWorld($('island'));
   const model=t=>replay[0].lineup.startsWith('codex')?'Codex · '+escape(t):t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M'?'Qwen3 · 32B':t==='smollm:135m'?'SmolLM · 135M':t==='qwen3:8b'?'Qwen3 · 8B':t==='qwen3:0.6b'?'Qwen3 · 0.6B':t==='qwen3:4b'?'Qwen3 · 4B':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
-  const move={ask:'Ask',wait:'Wait',raid:'Raid',farm:'Farm',give:'Give',steal:'Steal',build:'Well',
+  const move={voyage:'Set sail',invent:'Invent',hunt:'Hunt',temple:'Temple',festival:'Festival',revolt:'Revolt',serve:'Sentence',escape:'Escape',wall:'Wall',catapult:'Catapult',tower:'Siege tower',rebuild:'Rebuild',ask:'Ask',wait:'Wait',raid:'Raid',farm:'Farm',give:'Give',steal:'Steal',build:'Well',
     house:'House',townhouse:'Townhouse',clinic:'Clinic',school:'School',workshop:'Workshop',bakery:'Bakery',
     attack:'Attack',guard:'Guard',rest:'Recover',chop:'Chop wood',post:'Guard post',cabin:'Cabin',
     trade:'Trade',offer:'Offer wood',claim:'Claim land',granary:'Granary',tame:'Herd cattle',research:'Research',
     truce:'Truce',alliance:'Alliance',bridge:'Bridge',migrate:'Migrate',settle:'Settle'};
-  const symbol={ask:'heart',wait:'bread',raid:'theft',farm:'bread',give:'heart',steal:'theft',build:'hammer',
+  const symbol={voyage:'flag',invent:'flask',hunt:'sword',temple:'house',festival:'heart',revolt:'flag',serve:'shield',escape:'people',wall:'shield',catapult:'hammer',tower:'hammer',rebuild:'house',ask:'heart',wait:'bread',raid:'theft',farm:'bread',give:'heart',steal:'theft',build:'hammer',
     house:'house',townhouse:'house',clinic:'heart',school:'scroll',workshop:'hammer',bakery:'bread',
     attack:'sword',guard:'shield',rest:'heart',chop:'wood',post:'shield',cabin:'house',trade:'crate',offer:'wood',
     claim:'flag',granary:'crate',tame:'bread',research:'flask',truce:'scroll',alliance:'scroll',bridge:'hammer',migrate:'people',settle:'house'};
@@ -77,41 +77,22 @@
     open(colors[index]+' '+(camp.buildings?stage:'settlement'),
       '<p>'+people.length+' residents · Chief '+escape(chief)+' · '+(move[camp.priority]||'No priority')+'</p>'+
       (army?'<h3>Army</h3><p>'+army.wins+' wins in '+army.battles+' battles. Last deployed '+army.size+' soldiers in '+army.formation+' in year '+army.year+'.</p>':'')+
+      (camp.era!=null?'<h3>History</h3><p>'+['Founding','Bronze','Iron','Industrial'][camp.era]+' age · '+camp.knowledge+' knowledge<br>'+camp.regime+' · House '+escape(camp.dynasty||chief)+' · Unrest '+camp.unrest+'/6<br>Faith · '+(camp.faith||'None')+' · Wolves '+camp.wolves+'<br>Wall '+camp.wall+'/3'+(camp.tower?' · Siege tower':'')+(camp.catapult?' · Catapult':'')+(camp.occupation?' · Occupied by '+colors[camp.occupation.owner]:'')+'<br>Overseas · '+(camp.colony?'Colony':camp.explored?'Island charted':'Uncharted')+' · Ruins '+camp.ruins.length+'</p>':'')+
       district+'<h3>Supplies</h3><p>'+camp.wood+' wood · '+camp.trees.filter(d=>d<=w.day).length+' mature trees · '+camp.herd+' cattle · '+camp.grain+' stored meals</p>'+
       '<p>'+camp.cabins+' cabins · '+(camp.post?'Guard post':'No guard post')+' · '+(camp.granary?'Granary':'No granary')+'</p>'+
       '<h3>Territory and research</h3><p>Land owned · '+(land.join(', ')||'None')+'<br>Research · '+(camp.tech.join(', ')||'None')+'</p>'+
       '<h3>Market and diplomacy</h3><p>'+(deals.join('<br>')||'No agreements or open offers.')+'</p>'+
       '<h3>Residents</h3><p>'+people.map(a=>escape(a.name)+' · '+(skills(a).join(', ')||(a.age<w.adult_age?'Child':'Villager'))+' · '+a.hp+'/4 HP').join('<br>')+'</p>');
   }
-  let speakingRow=null,lastVoice='';
-  function commentary(fraction){
-    const row=trip?.row||speakingRow;
-    const voice=$('voice'),id=+$('camera').value;
-    if(!row?.decisions.length||!labels){voice.hidden=true;return;}
-    const b=row.battle;
-    const member=b?.units.findIndex(g=>g.includes(id))??-1;
-    const slot=Math.min(2,Math.floor(fraction*3));
-    const d=(id&&row.decisions.find(d=>d.agent===id))||row.decisions[(row.day+slot-1)%row.decisions.length];
-    const phase=b&&fraction>.38&&(!id||member>=0)?(fraction>.81?2:1):0;
-    const key=[row.day,d.agent,phase,!!trip].join('/');
-    voice.hidden=false;
-    if(lastVoice===key)return;
-    lastVoice=key;
-    const reply=JSON.parse(d.raw);
-    let heading=d.name+' · '+move[d.action],line=reply.say;
-    if(!line){
-      heading+=' · Recap';
-      line=d.name+' '+d.outcome+'. '+(d.ate?'After dinner, '+d.remaining+' meals remained.':'There was nothing left for dinner.');
-    }else{
-      heading+=w.lineup==='demo'?' · Simulated':d.request.speech==='original'?' · In their words':' · Chosen line';
-      line='“'+line+'”';
-    }
-    if(phase){
-      heading='Battle for the '+b.site+' · '+b.power.join(' vs ');
-      line=phase===2?b.outcome:b.teams.map((k,i)=>colors[k]+' · '+b.units[i].length+' in '+(b.formations[i]==='peace'?'home defense':b.formations[i])).join('   /   ');
-    }
-    voice.firstElementChild.textContent=heading;voice.lastElementChild.textContent=line;
+  const story=window.createStory(replay,i=>{
+    center();seek(i+.08);play(replay.length-1);
+  });
+  function toggleStory(){
+    if(story.enabled)story.director(false);
+    else {center();story.director(true);}
   }
+  $('director').onclick=toggleStory;
+  $('highlight').onclick=()=>story.next(position);
   function sync(){
     controls();climate();
     const camera=$('camera'), prior=camera.value;
@@ -146,7 +127,7 @@
       b.onclick=()=>inspect(id);
     }
     const row=w.log[w.log.length-1];
-    speakingRow=row||null;
+
     $('latest').textContent=w.over?(alive?'Playback end · '+alive+' survived':'Village extinct · '+title+' '+w.done):w.done?title+' '+w.done+' · After dinner':'Two founders · '+title+' 1';
     if(row){
       const recap=row.decisions.map(d=>d.name+' '+d.outcome+'.');
@@ -166,6 +147,7 @@
     selected=id;
     const days=w.log.filter(r=>r.decisions.some(d=>d.request.agent===a.id)).reverse();
     open(escape(a.name),'<p><strong>'+model(a.model)+'</strong> · Agent #'+a.id+' · '+a.calls+(a.calls===1?' call':' calls')+'</p>'+
+      (a.house?'<p>House '+escape(a.house)+(a.jail?' · Prison term '+a.jail:'')+'</p>':'')+
       (a.campaigns?'<p>Army service · '+a.campaigns+' battles'+(a.campaigns>=3?' · Veteran':'')+'</p>':'')+
       (a.skills?'<p>'+colors[team(a)]+' · Age '+a.age+' · '+a.hp+'/4 HP · '+(skills(a).join(', ')||'Learning')+'</p>':'')+
       '<p>'+a.built+(a.built===1?' build action':' build actions')+' · '+a.donated+' given · '+a.taken+' stolen</p>'+
@@ -221,10 +203,10 @@
             outcome:d.outcome,loot:d.loot,lot:d.lot,tree:d.tree,damage:d.damage,site:d.request.site,
             nextTeam:team(next.agents[a.id-1]),nextHp:next.agents[a.id-1].hp,harvest:d.harvest??row.yield});
         }
-        trip={...w,agents,row,battle:row.battle,dry:row.dry,nextCamps:next.camps,nextLand:next.land,nextBridges:next.bridges,
+        trip={...w,agents,row,newborns:next.agents.slice(w.agents.length),battle:row.battle,dry:row.dry,nextCamps:next.camps,nextLand:next.land,nextBridges:next.bridges,
           builders:row.finished?w.needed-w.work:Math.max(0,next.work-w.work)};
         climate();
-        setStatus(title+' '+row.day+' · '+(row.battle?'War council · '+row.battle.site:row.decisions.length<=4?
+        setStatus(story.enabled?'':title+' '+row.day+' · '+(row.battle?'War council · '+row.battle.site:row.decisions.length<=4?
           row.decisions.map(d=>d.name+' · '+move[d.action]).join('   /   '):row.decisions.length+' decisions'));
       }
     }else{
@@ -241,6 +223,7 @@
     controls();
   }
   function step(){
+    story.setMontage(false);
     if(w.over)reset();
     else play(w.done+1);
   }
@@ -262,7 +245,7 @@
   function nextBattle(){
     if(!battles.length)return;
     const turn=battles.find(x=>x+.38>position+.01)??battles[0];
-    center();seek(turn+.39);play(turn+1);
+    story.battle?.(turn);center();seek(turn+.39);play(turn+1);
   }
   $('battle').hidden=!battles.length;
   $('battle').onclick=nextBattle;
@@ -270,15 +253,15 @@
   $('step').onclick=step;$('auto').onclick=autoplay;$('restart').onclick=reset;$('save').onclick=save;$('ledger').onclick=history;
   $('info').onclick=info;$('film').onclick=film;
   const island=$('island'),overview=$('overview'),camera=$('camera');
-  const manual=()=>{camera.value='0';};
-  function zoom(factor,x,y){draw.zoom(factor,x,y);}
+  const manual=()=>{camera.value='0';story.director(false);};
+  function zoom(factor,x,y){story.director(false);draw.zoom(factor,x,y);}
   function follow(id){
     camera.value=String(id);
-    if(+camera.value)draw.closeUp();
+    if(+camera.value){story.director(false);draw.closeUp();}
     else center();
   }
   camera.onchange=()=>follow(camera.value);
-  function center(){manual();draw.center();}
+  function center(){camera.value='0';draw.center();story.director(true);}
   $('ccw').onclick=()=>draw.rotate?.(-1);
   $('cw').onclick=()=>draw.rotate?.(1);
   $('minus').onclick=()=>zoom(.8);
@@ -353,6 +336,8 @@
     const key=e.key.toLowerCase();
     if(key==='q'||key==='e')draw.rotate?.(key==='q'?-1:1);
     if(key==='b')nextBattle();
+    if(key==='n')story.next(position);
+    if(key==='d')toggleStory();
     if(key==='home'){e.preventDefault();center();}
     if(key==='+'||key==='=')zoom(1.25);
     if(key==='-')zoom(.8);
@@ -375,15 +360,15 @@
       seek(key==='arrowleft'?Math.ceil(position)-1:w.done+1);
     }
   };
-  $('seek').oninput=e=>seek(+e.target.value);
+  $('seek').oninput=e=>{story.setMontage(false);seek(+e.target.value);};
   function loop(t){
     if(playing && lastTime!==null){
       const advance=Math.min(100,t-lastTime)*Number($('speed').value)/turnMs;
-      setPosition(Math.min(stopAt,position+advance));
+      setPosition(Math.min(stopAt,story.advance(position,position+advance)));
       if(position>=stopAt){playing=false;controls();}
     }
     lastTime=t;
-    commentary(trip?position-w.done:1);
+    story.update(trip,position-w.done,playing,labels,Number($('speed').value));
     draw(trip||idle,position-w.done,position*turnMs/1000,selected,+$('camera').value,labels);
     requestAnimationFrame(loop);
   }

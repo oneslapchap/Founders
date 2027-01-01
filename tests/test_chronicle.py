@@ -1,0 +1,99 @@
+"""Cross-year regression cases for the director's public history."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+import chronicle
+import island
+import report
+from showcase import showcase
+
+
+def village():
+    w=island.new_world(count=6,lineup="smol")
+    chronicle.begin(w)
+    w["campaign"]=True
+    for camp in w["camps"]:
+        camp["wood"]=20
+    return w
+
+
+def play(w,orders=None):
+    decisions=[]
+    for a in w["agents"]:
+        if not a["alive"]:
+            continue
+        r=island.request(w,a)
+        act=(orders or {}).get(a["id"],"farm")
+        reply={k:v["enum"][0] for k,v in island.schema(r)["properties"].items()}
+        reply["action"]=act
+        if "family" in reply:
+            reply["family"]="no"
+        decisions.append(dict(request=r,agent=a["id"],action=act,raw=json.dumps(reply),ms=1,in_tokens=0,out_tokens=0))
+    return island.resolve(w,decisions)
+
+
+class History(unittest.TestCase):
+    def test_showcase_has_all_systems(self):
+        w=showcase()
+        scenes=[
+            s for r in w["log"] for s in r.get("scenes",[])]
+        kinds={s["kind"] for s in scenes}
+        self.assertFalse({"revolution","dynasty","temple","festival","era","eruption","tsunami",
+                          "hunt","trial","escape","siege","rebuild","birth"}-kinds)
+        self.assertEqual({s["colony"] for s in scenes if s["kind"]=="voyage"},{True,False})
+        self.assertTrue(any(r.get("battle",{}).get("siege",{}).get("captured") for r in w["log"]))
+        self.assertTrue(any(c["era"]==3 for c in w["camps"]))
+
+    def test_expedition_requires_two_years_and_produces_supplies(self):
+        w=play(village(),{1:"voyage",3:"voyage"})
+        self.assertTrue(w["camps"][0]["explored"])
+        self.assertFalse(w["camps"][0]["colony"])
+        self.assertEqual(w["camps"][0]["wood"],17)
+        w=play(w,{1:"voyage"})
+        self.assertNotIn("voyage",island.request(w,w["agents"][0])["choices"])
+        w=play(play(w))
+        self.assertEqual(w["camps"][0]["wood"],16)
+
+    def test_crime_and_release(self):
+        w=play(village(),{1:"steal"})
+        self.assertEqual(w["agents"][0]["jail"],2)
+        self.assertEqual(set(island.request(w,w["agents"][0])["choices"]),{"serve","escape"})
+        w=play(play(w,{1:"serve"}),{1:"serve"})
+        self.assertEqual(w["agents"][0]["jail"],0)
+        self.assertIn("farm",island.request(w,w["agents"][0])["choices"])
+
+    def test_wolves_and_festival(self):
+        w=village()
+        w["camps"][0].update(wolves=1,unrest=4)
+        w=play(w,{1:"hunt",3:"temple"})
+        self.assertEqual(w["camps"][0]["wolves"],0)
+        self.assertTrue(w["camps"][0]["faith"])
+        w=play(w,{3:"festival"})
+        self.assertLess(w["camps"][0]["unrest"],4)
+        self.assertNotIn("festival",island.request(w,w["agents"][2])["choices"])
+
+    def test_siege_damage_and_occupation(self):
+        w=village()
+        a,b=w["camps"]
+        a.update(tower=True,catapult=True)
+        b.update(wall=3)
+        battle={"teams":[0,1],"formations":["wedge","flank"]}
+        chronicle.siege(w,battle,[8,4])
+        self.assertEqual(b["wall"],1)
+        self.assertFalse(a["catapult"] or a["tower"])
+        self.assertEqual(b["occupation"]["owner"],0)
+        self.assertEqual(play(w)["camps"][0]["wood"],21)
+
+    def test_old_campaign_still_renders_without_new_orders(self):
+        w=island.new_world()
+        w["campaign"]=True
+        w=play(w)
+        self.assertNotIn("chronicle",w)
+        self.assertNotIn("invent",island.request(w,w["agents"][0])["choices"])
+        with tempfile.TemporaryDirectory() as tmp:
+            report.render(w,Path(tmp))
+            html=(Path(tmp)/"replay.html").read_text(encoding="utf-8")
+            self.assertIn('id="thought"',html)
+            self.assertIn("window.createStory",html)

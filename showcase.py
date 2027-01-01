@@ -4,15 +4,18 @@ import json
 from pathlib import Path
 import webbrowser
 
+import chronicle
 from island import new_world, request, resolve, schema
 from report import render
 
 
-def showcase(years=55):
+def showcase(years=70):
     world = new_world(lineup="demo")
     world["campaign"] = True
+    chronicle.begin(world)
     for year in range(1, years+1):
         decisions = []
+        assigned=set()
         for agent in world["agents"]:
             if not agent["alive"]:
                 continue
@@ -22,8 +25,25 @@ def showcase(years=55):
                 jobs = ("school","clinic","bakery","workshop","townhouse","house","chop")
             elif year % 3 == 0:
                 jobs = ("chop",)
-            priority = ("ask", *jobs, "farm", "rest")
+            # Give the cast different roles, using the same legal orders as an AI run.
+            k=req["team"]
+            plan=[]
+            if year in (6,13,22,32,41,53):
+                plan.append("hunt")
+            if year>=18:
+                plan+=["rebuild","revolt"]
+            if k==0 and year>=24:
+                plan+=["voyage","catapult","tower"]
+            if k==1 and year>=23:
+                plan+=["temple","wall"]
+                if year%7==0:
+                    plan+=["festival"]
+            if year in (39,47,54,60) and agent["id"] in (3,5,7):
+                plan.insert(0,"steal")
+            special=[v for v in plan if (k,v) not in assigned]
+            priority = ("ask", "escape", *special, *jobs, "farm", "rest")
             action = next(job for job in priority if job in req["choices"])
+            assigned.add((k,action))
             fields = schema(req)["properties"]
             reply = {key:spec["enum"][0] for key,spec in fields.items()}
             reply["action"] = action

@@ -2,6 +2,8 @@
 
 **Try the 3D view immediately** by opening **Watch-3D.command** on Mac, or run `python3 showcase.py` (`py -3 showcase.py` on Windows). This scripted demo needs no Ollama or Codex account. Press **B** to jump to a battle, click a villager to follow, scroll to zoom and press **Q / E** to rotate. [See the controls, dialogue and army rules](MECHANICS.md#watching-the-island).
 
+**Watch the story** with **Chapters → Play highlights**. The director follows the action and narrates from the recorded history. **N** skips to the next scene. **Read aloud** uses an installed English voice at 1× or slower. Follow a villager for occasional close-up thought bubbles. **Home** returns to the director.
+
 Use the normal launcher for new AI experiments. Existing HTML recordings are standalone snapshots. To rebuild an old replay with the new viewer, target an already completed year, for example `python3 run.py smol --seed 42 --until 1` for an existing SmolLM seed 42 with at least one completed year. This preserves the recorded rules and choices.
 
 ## Quick start on an M5

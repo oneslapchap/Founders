@@ -6,11 +6,31 @@ Tap a villager or their name on the map for a **5× follow camera**. Use **C** o
 
 ## Watching the island
 
-Double-click **Watch-3D.command** on Mac or run `python3 showcase.py` for a scripted 55-year demonstration. On Windows use `py -3 showcase.py`. The demo starts with Pip and Bea, uses no model calls and writes to `runs/showcase/`. The 3D view uses WebGL 2 with an orthographic camera. Browsers without WebGL 2 fall back to the original flat view.
+Double-click **Watch-3D.command** on Mac or run `python3 showcase.py` for a scripted 70-year demonstration. On Windows use `py -3 showcase.py`. The demo starts with Pip and Bea, uses no model calls and writes to `runs/showcase/`. The 3D view uses WebGL 2 with an orthographic camera. Browsers without WebGL 2 fall back to the original flat view.
 
 Use **Q / E** to orbit, **B** to play the next battle, **Space** to play or pause and **F** to enter film mode. In the default camera the view moves closer as armies assemble. Manual navigation takes priority. **Home** restores the automatic camera.
 
-New launcher experiments record a public line along with each decision. Local villagers choose a sentence from a short list based on their individual circumstances. Codex villagers supply a sentence in their own words. These are in-character remarks. Older recordings get factual recaps. The free camera cycles through speakers. Follow a villager to stay with their dialogue. **H** hides both labels and dialogue. Open a sidebar card for the recorded response.
+### Director, chapters and close-ups
+
+The director is on by default. It frames the leading event of each year and displays a short account of what happened. **Chapters** also indexes events that share the same year. Select **Play highlights** to skip routine years and space out repeats of the same kind of event. Select **All years** for normal playback. **N** jumps to the next highlight. **D** toggles the director.
+
+**Read aloud** uses a local English voice if the browser provides one. Spoken narration pauses above 1.5×. Captions are drawn from the replay and work without a voice. Try years 17, 20, 25, 30, 34, 54 and 63 of the scripted demo for disasters, political upheaval, exploration, siege warfare, a trial and an inheritance.
+
+New launcher experiments record an in-character line with each decision. Local villagers choose a contextual sentence. Codex villagers supply a sentence in their own words. At **3.5× or closer** in manual view, the followed villager or the one nearest the middle of the screen can show a thought bubble every other year, for at most 2.55 seconds. **H** hides labels, bubbles and narration. Select a sidebar card for the full recorded line. Older recordings retain their original rules.
+
+## Settlement history
+
+| System | What changes |
+| --- | --- |
+| Dynasties | Children inherit one parent's house. An eligible adult of the same house can inherit leadership when a chief dies or leaves. Elections can put a different house in power. |
+| Revolutions | Hunger, trials, defeat, occupation and disasters raise unrest. Adults can rally against a chief. At six unrest a challenger can install a council or restore a chiefdom, ending occupation. Councils prioritize agriculture. |
+| Exploration | Three wood launches a voyage. A second expedition establishes a colony on the discovered island. Every two years the colony sends two wood and two meals. |
+| Ages | Invention, construction, research and logging build knowledge. At 6, 16 and 32 knowledge, settlements enter the Bronze, Iron and Industrial ages, unlocking siege engines, improved farming and timber production respectively. |
+| Disasters | Every 17 years a seeded eruption or tsunami damages an inhabited settlement. Walls limit destruction. Rebuilding a lost structure costs one wood. |
+| Wildlife | Wolves raid livestock or steal stored food. Hunters can remove a wolf and bring home three meals. |
+| Justice | Witnesses or guards can bring a thief to trial. Conviction brings restitution when possible and a two-year sentence. Prisoners can serve time or attempt escape. |
+| Culture | Three wood funds a temple and establishes a local faith. Festivals redistribute food and lower unrest. |
+| Sieges | Walls resist occupation. Catapults inflict extra wall damage and siege towers can bypass defenses. A successful conquest collects up to one wood per year during the occupation. |
 
 ## Armies and territory
 
