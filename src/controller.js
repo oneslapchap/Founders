@@ -2,12 +2,14 @@
   'use strict';
   const $=id=>document.getElementById(id), I=window.icon;
   const replay=window.CRUMB_RECORDING, draw=window.createDuo($('island'));
-  const model=t=>t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
+  const model=t=>t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='qwen3:4b'?'Qwen3 · 4B':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
   const move={ask:'Ask',wait:'Wait',raid:'Raid',farm:'Farm',give:'Give',steal:'Steal',build:'Well',
+    house:'House',townhouse:'Townhouse',clinic:'Clinic',school:'School',workshop:'Workshop',bakery:'Bakery',
     attack:'Attack',guard:'Guard',rest:'Recover',chop:'Chop wood',post:'Guard post',cabin:'Cabin',
     trade:'Trade',offer:'Offer wood',claim:'Claim land',granary:'Granary',tame:'Herd cattle',research:'Research',
     truce:'Truce',alliance:'Alliance',bridge:'Bridge',migrate:'Migrate',settle:'Settle'};
   const symbol={ask:'heart',wait:'bread',raid:'theft',farm:'bread',give:'heart',steal:'theft',build:'hammer',
+    house:'castle',townhouse:'castle',clinic:'heart',school:'scroll',workshop:'hammer',bakery:'bread',
     attack:'sword',guard:'shield',rest:'heart',chop:'wood',post:'shield',cabin:'castle',trade:'crate',offer:'wood',
     claim:'flag',granary:'crate',tame:'bread',research:'flask',truce:'scroll',alliance:'scroll',bridge:'hammer',migrate:'people',settle:'castle'};
   const colors=['Red','Blue','Gold'],paint=['#ed6150','#4284f4','#f4ac22'];
@@ -17,8 +19,10 @@
   const weather=n=>[['Spring','Summer','Autumn','Winter'],['Drought','Heat wave','Flood','Frost']][+(n%10>=4)][Math.floor((n-1)/10)%4];
   const weatherIcon=n=>n%10>=4?weather(n)==='Flood'?'rain':'dry':'sun';
   const escape=value=>String(value).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-  // One playhead in fractional days drives motion, effects, and the camera.
-  const dayMs=12000;
+  const annual=replay?.[0]?.calendar==='year';
+  const unit=annual?'year':'day', title=annual?'Year':'Day', short=title[0];
+  // One playhead in fractional turns drives motion, effects, and the camera.
+  const turnMs=12000;
   let w,position=0,playing=false,stopAt=0,lastTime=null,selected=0,idle,trip,labels=true;
   const day=()=>trip?w.day:(w.done||1);
   function open(title,body){
@@ -36,7 +40,7 @@
   }
   function controls(){
     $('step').disabled=!w||playing;
-    $('step').innerHTML=w?.over?I('reset')+'Restart':I('play')+'Next day';
+    $('step').innerHTML=w?.over?I('reset')+'Restart':I('play')+'Next '+unit;
     $('auto').disabled=!w||replay.length<2;
     $('auto').classList.toggle('on',playing);
     $('auto').innerHTML=playing?I('pause')+'Pause':I('play')+(w?.over?'Replay':'Play');
@@ -44,11 +48,13 @@
   }
   function climate(){
     const n=day(),dry=n%10>=4;
-    $('day').textContent='Day '+n;
+    $('day').textContent=title+' '+n;
     $('duration').textContent=' of '+(replay.length-1);
     $('weather').innerHTML=w.camps?I(weatherIcon(n))+weather(n):I(dry?'dry':'sun')+(dry?'Drought':'Fertile');
+    $('days').classList.toggle('long',n>90);
     $('days').innerHTML=Array.from({length:10},(_,i)=>{
       const d=10*Math.floor((n-1)/10)+i+1,drought=d%10>=4;
+      if(d>=replay.length)return '';
       return '<div class="tick '+(drought?'dry ':'')+(d===n?'now':d<n?'past':'')+'">'+I(w.camps?weatherIcon(d):drought?'dry':'sun')+d+'</div>';
     }).join('');
   }
@@ -56,13 +62,20 @@
     const camp=w.camps[index], people=w.agents.filter(a=>a.alive&&team(a)===index);
     const chief=camp.chief?w.agents[camp.chief-1].name:'Vacant';
     const land=Object.keys(w.land).filter(k=>w.land[k]===index);
-    const treaties=Object.entries(w.treaties).map(([k,t])=>k.split('-').map(i=>colors[i]).join(' + ')+' · '+t.kind+' through day '+t.until);
+    const treaties=Object.entries(w.treaties).map(([k,t])=>k.split('-').map(i=>colors[i]).join(' + ')+' · '+t.kind+' through '+unit+' '+t.until);
     const offers=Object.entries(w.proposals).map(([k,t])=>colors[t.from]+' proposed '+t.kind+' to '+colors[k.split('-').find(i=>+i!==t.from)]);
     const bridges=w.bridges.map(pair=>pair.map(i=>colors[i]).join(' + ')+' bridge');
-    const deals=[...w.camps.flatMap((c,i)=>c.offer?[colors[i]+' offers 2 wood for 2 meals through day '+c.offer.until]:[]),...treaties,...offers,...bridges];
-    open(colors[index]+' settlement',
+    const deals=[...w.camps.flatMap((c,i)=>c.offer?[colors[i]+' offers 2 wood for 2 meals through '+unit+' '+c.offer.until]:[]),...treaties,...offers,...bridges];
+    const buildings=camp.buildings||[];
+    const types=[...new Set(buildings)];
+    const services=types.filter(k=>k!=='house'&&k!=='townhouse').length;
+    const stage=buildings.length>=12&&services>=3?'city':buildings.length>=5?'town':'village';
+    const beds=buildings.reduce((n,k)=>n+(k==='house'?3:k==='townhouse'?6:0),0);
+    const district=camp.buildings?'<h3>Construction</h3><p>'+buildings.length+'/20 lots · '+beds+' beds<br>'+
+      (types.map(k=>move[k]+' × '+buildings.filter(v=>v===k).length).join(' · ')||'Chop wood to build the first house.')+'</p>':'';
+    open(colors[index]+' '+(camp.buildings?stage:'settlement'),
       '<p>'+people.length+' residents · Chief '+escape(chief)+' · '+(move[camp.priority]||'No priority')+'</p>'+
-      '<h3>Supplies</h3><p>'+camp.wood+' wood · '+camp.trees.filter(d=>d<=w.day).length+' mature trees · '+camp.herd+' cattle · '+camp.grain+' stored meals</p>'+
+      district+'<h3>Supplies</h3><p>'+camp.wood+' wood · '+camp.trees.filter(d=>d<=w.day).length+' mature trees · '+camp.herd+' cattle · '+camp.grain+' stored meals</p>'+
       '<p>'+camp.cabins+' cabins · '+(camp.post?'Guard post':'No guard post')+' · '+(camp.granary?'Granary':'No granary')+'</p>'+
       '<h3>Territory and research</h3><p>Land owned · '+(land.join(', ')||'None')+'<br>Research · '+(camp.tech.join(', ')||'None')+'</p>'+
       '<h3>Market and diplomacy</h3><p>'+(deals.join('<br>')||'No agreements or open offers.')+'</p>'+
@@ -87,13 +100,14 @@
       $('camps').innerHTML=w.camps.map((camp,i)=>'<button data-camp="'+i+'" title="'+colors[i]+' settlement · wood and stored meals">'+I('flag',paint[i])+colors[i]+I('wood')+camp.wood+I('crate')+camp.grain+'</button>').join('');
       for(const button of $('camps').children)button.onclick=()=>settlement(+button.dataset.camp);
     }
-    $('cast').innerHTML=w.agents.map(a=>{
-      const state=a.alive?(a.missed?'Missed 1 meal':'Fed'):'Died day '+a.died;
+    const cast=w.agents.filter(a=>a.alive||w.done-a.died<=3).sort((a,b)=>b.alive-a.alive);
+    $('cast').innerHTML=cast.map(a=>{
+      const state=a.alive?(a.missed?'Missed 1 meal':'Fed'):'Died '+unit+' '+a.died;
       const decision=a.action?move[a.action]:'No move yet';
       return '<button class="card '+(a.alive?['','blue','gold'][team(a)]:'dead')+'" data-agent="'+a.id+'">'+
-        '<div class="persona"><canvas width="60" height="60"></canvas><div><strong>'+escape(a.name)+'</strong><small>'+(a.hp!=null?(a.age<w.adult_age?'Child':skills(a)[0]||'Villager')+' · '+a.hp+'/4 HP':model(a.model))+'</small></div><b class="arrow">›</b></div>'+
+        '<div class="persona"><canvas width="60" height="60"></canvas><div><strong>'+escape(a.name)+'</strong><small>'+(a.hp!=null?(a.age<w.adult_age?'Child':skills(a)[0]||'Villager')+(annual?' · '+a.age+'y':'')+' · '+a.hp+'/4 HP':model(a.model))+'</small></div><b class="arrow">›</b></div>'+
         '<div class="meta"><span class="food">'+I('bread')+a.food+' meal'+(a.food===1?'':'s')+'</span><span class="'+(a.missed?'risk':'')+'">'+(w.done?state:'Ready')+'</span></div>'+
-        '<div class="choice">'+(a.action?I(symbol[a.action]):'')+decision+'<span>'+(a.action?Math.round(a.last_ms)+' ms':'Day 1')+'</span></div></button>';
+        '<div class="choice">'+(a.action?I(symbol[a.action]):'')+decision+'<span>'+(a.action?Math.round(a.last_ms)+' ms':title+' '+a.born)+'</span></div></button>';
     }).join('');
     for(const b of document.querySelectorAll('.card')){
       const id=+b.dataset.agent;
@@ -101,7 +115,7 @@
       b.onclick=()=>inspect(id);
     }
     const row=w.log[w.log.length-1];
-    $('latest').textContent=w.over?(alive?'Playback end · '+alive+' survived':'Village extinct · Day '+w.done):w.done?'Day '+w.done+' · After dinner':'Two founders · Day 1';
+    $('latest').textContent=w.over?(alive?'Playback end · '+alive+' survived':'Village extinct · '+title+' '+w.done):w.done?title+' '+w.done+' · After dinner':'Two founders · '+title+' 1';
     if(row){
       const recap=row.decisions.map(d=>d.name+' '+d.outcome+'.');
       const counts=Object.keys(move).filter(k=>row.decisions.some(d=>d.action===k)).map(k=>move[k]+' '+row.decisions.filter(d=>d.action===k).length).join(' · ');
@@ -109,7 +123,7 @@
       $('recap').scrollTop=0;
       $('events').innerHTML=events.map(s=>'<div>'+escape(s)+'</div>').join('');
     }else{
-      $('events').textContent='Drought starts on day 4. The shared well needs '+w.needed+' units of work. Two missed dinners in a row are fatal.';
+      $('events').textContent='Drought starts in '+unit+' 4. The shared well needs '+w.needed+' units of work. Two missed dinners in a row are fatal.';
     }
     $('ledger').textContent=w.done?'View '+w.agents.reduce((n,a)=>n+a.calls,0)+' decisions':'Meet the models';
     idle={...w,dry:!!row?.dry};
@@ -124,21 +138,21 @@
       '<p>'+a.built+(a.built===1?' build action':' build actions')+' · '+a.donated+' given · '+a.taken+' stolen</p>'+
       (days.length?days.map((r,i)=>{
         const d=r.decisions.find(x=>x.request.agent===a.id);
-        return '<details '+(!i?'open':'')+'><summary>Day '+r.day+' · '+move[d.action]+' · '+Math.round(d.ms)+' ms</summary>'+
+        return '<details '+(!i?'open':'')+'><summary>'+title+' '+r.day+' · '+move[d.action]+' · '+Math.round(d.ms)+' ms</summary>'+
           '<p>'+escape(a.memory[r.day-a.born])+'</p><strong>Recorded reply</strong><pre>'+escape(d.raw)+'</pre>'+
           '<strong>Input sent to '+escape(a.name)+'</strong><p>'+escape(d.request.messages[0].content)+'</p><p>'+escape(d.request.messages[1].content)+'</p>'+
           '<p>'+escape(d.version)+' · Server '+(d.pid||'—')+' · Request '+escape(d.call)+' · '+d.out_tokens+' output tokens</p></details>';
-      }).join(''):'<p>Choose Next day to see this villager’s first move. Each agent receives its own recent memories.</p>'));
+      }).join(''):'<p>Choose Next '+unit+' to see this villager’s first move. Each agent receives its own recent memories.</p>'));
   }
   $('family').onclick=()=>{
     if(!w)return;
-    const lineage=w.agents.map(a=>'<p><b>G'+a.generation+' · '+a.name+'</b> · '+a.trait+' · '+(a.alive?'age '+a.age:'died D'+a.died)+'<br>'+(a.parents.length?a.parents.map(id=>w.agents[id-1].name).join(' + ')+' → '+a.name+' (D'+a.born+')':'Founder')+'</p>');
-    open('Family tree', '<p>'+w.pending.map(p=>p.parents.map(i=>w.agents[i-1].name).join(' + ')+' · due D'+p.due).join('<br>')+'</p>'+lineage.join(''));
+    const lineage=w.agents.map(a=>'<p><b>G'+a.generation+' · '+a.name+'</b> · '+a.trait+' · '+(a.alive?'age '+a.age:'died '+short+a.died)+'<br>'+(a.parents.length?a.parents.map(id=>w.agents[id-1].name).join(' + ')+' → '+a.name+' ('+short+a.born+')':'Founder')+'</p>');
+    open('Family tree', '<p>'+w.pending.map(p=>p.parents.map(i=>w.agents[i-1].name).join(' + ')+' · due '+short+p.due).join('<br>')+'</p>'+lineage.join(''));
   };
   function history(){
-    open('Model replies','<p>'+(w.lineup==='demo'?'Random demo, no AI.':'Recorded decisions.')+' Select a name to inspect its prompts and raw responses.</p>'+
+    open('Model replies','<p>'+(w.lineup==='demo'?'Simulated decisions, no AI.':'Recorded decisions.')+' Select a name to inspect its prompts and raw responses.</p>'+
       w.agents.map(a=>'<button class="flat who" data-id="'+a.id+'">'+escape(a.name)+' · '+model(a.model)+' · '+a.calls+(a.calls===1?' call':' calls')+'</button>').join('')+
-      [...w.log].reverse().map(r=>'<details><summary>Day '+r.day+' · '+r.decisions.length+' decisions</summary>'+
+      [...w.log].reverse().map(r=>'<details><summary>'+title+' '+r.day+' · '+r.decisions.length+' decisions</summary>'+
         r.decisions.map(d=>'<p><strong>'+escape(d.name)+'</strong> '+escape(d.outcome)+' · '+d.remaining+' left</p><pre>'+escape(d.raw)+'</pre>').join('')+'</details>').join(''));
     document.querySelectorAll('.who').forEach(b=>b.onclick=()=>inspect(+b.dataset.id));
   }
@@ -151,7 +165,7 @@
   function save(){
     const a=document.createElement('a');
     const url=URL.createObjectURL(new Blob([JSON.stringify(w,null,2)],{type:'application/json'}));
-    a.href=url;a.download='island-'+w.seed+'-'+w.lineup+'-day-'+w.done+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    a.href=url;a.download='island-'+w.seed+'-'+w.lineup+'-'+unit+'-'+w.done+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   }
   function setPosition(value){
     position=Math.max(0,Math.min(value,replay.length-1));
@@ -166,23 +180,23 @@
     if(position>index && next){
       if(!trip){
         const row=next.log[index];
-        const agents=w.agents.map(a=>({...a,action:null,target:null}));
+        const agents=w.agents.map(a=>a.alive?{...a,action:null,target:null}:a);
         for(const d of row.decisions){
           const a=agents[d.request.agent-1];
           Object.assign(a,{action:d.action,target:d.action==='attack'?d.request.rival:d.request.target,
-            outcome:d.outcome,loot:d.loot,tree:d.tree,damage:d.damage,site:d.request.site,
+            outcome:d.outcome,loot:d.loot,lot:d.lot,tree:d.tree,damage:d.damage,site:d.request.site,
             nextTeam:team(next.agents[a.id-1]),nextHp:next.agents[a.id-1].hp,harvest:d.harvest??row.yield});
         }
         trip={...w,agents,dry:row.dry,nextCamps:next.camps,nextLand:next.land,nextBridges:next.bridges,
           builders:row.finished?w.needed-w.work:Math.max(0,next.work-w.work)};
         climate();
-        setStatus('Day '+row.day+' · '+(row.decisions.length<=4?
+        setStatus(title+' '+row.day+' · '+(row.decisions.length<=4?
           row.decisions.map(d=>d.name+' · '+move[d.action]).join('   /   '):row.decisions.length+' decisions'));
       }
     }else{
       trip=null;
       climate();
-      setStatus(w.over?'Day '+w.done+' · Playback end':'');
+      setStatus(w.over?title+' '+w.done+' · Playback end':'');
     }
   }
   function play(end){
@@ -201,13 +215,14 @@
     else if(replay.length>1)play(replay.length-1);
   }
   function info(){
-    open('Survival rules','<p>'+(replay?'Playback shows saved decisions. DEMO uses simulated choices without AI. Every ten days the well resets. Day ten allows a raid if two allies join. Two eligible adults must both vote yes. Each contributes one meal. Birth takes '+(w.birth_days||3)+' days. Children can ask for food or wait. Adulthood begins at age '+(w.adult_age||10)+' and life ends at 60.':'Local villagers each have a private model. It sees its own last two memories and one neighbor’s food and hunger. All actions resolve together after the final response.')+'</p>'+
-      '<p><strong>Farm</strong> normally grows two meals. Days 4–9 bring bad weather. Unprotected farms produce nothing. <strong>Build</strong> adds at least one unit of work to the shared well. Irrigation starts the next day.</p>'+
+    open('Survival rules','<p>'+(replay?'Playback shows saved decisions. DEMO uses simulated choices without AI. Every ten turns the well resets. Turn ten allows a raid if two allies join. Two eligible adults must both vote yes. Each contributes one meal. Birth takes '+(annual?'one year':(w.birth_days||3)+' days')+'. Children can ask for food or wait. Adulthood begins at age '+(w.adult_age||10)+' and '+(annual?'natural lifespans range from 72 to 88 years, usually around 80':'life ends at 60')+'.':'Local villagers each have a private model. It sees its own last two memories and one neighbor’s food and hunger. All actions resolve together after the final response.')+'</p>'+
+      '<p><strong>Farm</strong> normally grows two meals. Turns 4–9 bring bad weather. Unprotected farms produce nothing. <strong>Build</strong> adds at least one unit of work to the shared well. Irrigation starts the next turn.</p>'+
       '<p><strong>Give</strong> or <strong>Steal</strong> transfers one existing meal to or from the displayed neighbor. Dinner costs one meal. Two consecutive misses are fatal.</p>'+
-      (w.camps?'<p>Tap the settlement flags to inspect wood, grain, livestock, research and treaties. Chop trees for 2 wood. Trees grow back in four days. A 4-wood cabin feeds a hungry child. A granary or guard post costs 3. Cattle produce milk and pairs breed every five days.</p>'+
-      '<p>Practice a job three times to specialize. Adults elect chiefs every five days. Matching the chief’s last job gives a bonus. Claim fields for food, forests for wood or the ford for faster construction. Research axes, irrigation and masonry for 2 wood each.</p>'+
+      (w.camps?'<p>Tap the settlement flags to inspect wood, grain, livestock, research and treaties. Chop trees for 2 wood. Trees grow back in four turns. A 4-wood cabin feeds a hungry child. A granary or guard post costs 3. Cattle produce milk and pairs breed every five turns.</p>'+
+      '<p>Practice a job three times to specialize. Adults elect chiefs every five turns. Matching the chief’s last job gives a bonus. Claim fields for food, forests for wood or the ford for faster construction. Research axes, irrigation and masonry for 2 wood each.</p>'+
       '<p>Trade 2 wood for 2 meals. Chiefs can negotiate truces or alliances and build a joint bridge. Guards protect allies. At zero health, adults rest for a turn. Hungry or injured adults can migrate or found Gold settlement.</p>':'')+
-      '<p>Drag or scroll to pan the map. Use the overview to jump, + and − to zoom, and Home to recenter. Click a villager to inspect its inputs and outputs. Each day lasts 12 seconds at 1x. Routes illustrate recorded actions. Cards and the log show the last completed day. Drag the timeline to pause anywhere. Space or A plays and pauses. Use [ and ] for speed, arrows to jump days, C to cycle cameras, H to toggle labels, and F for clean 16:9 film mode. Press F or Escape to exit.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');
+      (annual?'<p>Houses and townhouses provide beds and emergency meals. A bakery feeds a hungry resident, a school speeds up training, a workshop increases wood production and a clinic improves recovery. Five buildings form a town. Twelve buildings including three different services form a city.</p>':'')+
+      '<p>Drag or scroll to pan the map. Use the overview to jump, + and − to zoom, and Home to recenter. Click a villager to inspect its inputs and outputs. Each '+unit+' lasts 12 seconds at 1x. Routes illustrate recorded actions. Cards and the log show the last completed '+unit+'. Drag the timeline to pause anywhere. Space or A plays and pauses. Use [ and ] for speed, arrows to jump '+unit+'s, C to cycle cameras, H to toggle labels, and F for clean 16:9 film mode. Press F or Escape to exit.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');
   }
   function film(){document.body.classList.toggle('film');}
   $('step').onclick=step;$('auto').onclick=autoplay;$('restart').onclick=reset;$('save').onclick=save;$('ledger').onclick=history;
@@ -291,12 +306,12 @@
   $('seek').oninput=e=>seek(+e.target.value);
   function loop(t){
     if(playing && lastTime!==null){
-      const advance=Math.min(100,t-lastTime)*Number($('speed').value)/dayMs;
+      const advance=Math.min(100,t-lastTime)*Number($('speed').value)/turnMs;
       setPosition(Math.min(stopAt,position+advance));
       if(position>=stopAt){playing=false;controls();}
     }
     lastTime=t;
-    draw(trip||idle,position-w.done,position*dayMs/1000,selected,+$('camera').value,labels);
+    draw(trip||idle,position-w.done,position*turnMs/1000,selected,+$('camera').value,labels);
     requestAnimationFrame(loop);
   }
   async function init(){

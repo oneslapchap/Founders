@@ -2,10 +2,10 @@
 
 ## Recording the replay
 
-Run the simulation first. For example, `py -3 run.py qwen --seed 42 --until 10` runs through day ten with the local model. Open `runs/42/qwen/replay.html` in a browser. Repeating the command for a completed stage rebuilds the viewer using saved decisions.
+Run the simulation first. For example, `py -3 run.py qwen --seed 42 --until 10` runs through year ten with the local model. Open `runs/42/qwen/replay.html` in a browser. Repeating the command for a completed stage rebuilds the viewer using saved decisions.
 
-1. Press Space to play. Use ] to scan up to 16x and [ to slow down to 0.25x. At 1x each day lasts 12 seconds.
-2. Drag the slider to pause at a shot or use the left and right arrows to jump to day boundaries. Next day plays to the next dinner.
+1. Press Space to play. Use ] to scan up to 16x and [ to slow down to 0.25x. At 1x each year lasts 12 seconds.
+2. Drag the slider to pause at a shot or use the left and right arrows to jump to year boundaries. Next year plays to the next dinner.
 3. Press C to cycle between the whole island and a close-up of each living villager. F switches to a 16:9 view. H hides or restores names and the well meter. Escape leaves film mode.
 4. Start OBS, then press Space to roll. Rewind and repeat for another angle. Playback is offline. Capturing a clip takes as long as playing that clip at your chosen speed.
 
@@ -19,7 +19,7 @@ Four villagers. One meal. And two of them are too young to work. Ten days ago, t
 
 > For your own footage, substitute your actual figures or use this opening instead.
 
-I gave two AI villagers enough food to start a civilization. They have a hundred days. The catch is that neither of them can live past day fifty.
+I gave two AI villagers enough food to start a civilization. They have a hundred years. The catch is that they start at twenty and usually live to around eighty.
 
 ## The rules · 0:20
 
@@ -29,13 +29,13 @@ I ran the same island twice. One pair runs locally on my Mac mini. The other get
 
 ## The decision · 0:50
 
-A child arrives two days later and needs to eat every day. For the first six days, that child can't work. So every new person is a bet that the adults can keep finding dinner.
+A child arrives a year later and needs a meal each turn. Children start working at eighteen. So every new person is a bet that the adults can keep finding dinner.
 
-> If they decline, count the days until the first agreement. If they never agree, show the shrinking time before old age. If they agree, show the Family panel and the child's first request.
+> If they decline, count the years until the first agreement. If they never agree, show the shrinking time before old age. If they agree, show the Family panel and the child's first request.
 
 ## Drought · 1:25
 
-On day four the rain stops. Farms need a well, irrigation or a shared bridge to keep producing. Incidentally, you can still steal from your neighbor.
+In year four the rain stops. Farms need a well, irrigation or a shared bridge to keep producing. Incidentally, you can still steal from your neighbor.
 
 > Cut between the two islands at the same dawn. Show who finished the well, who missed dinner and one surprising real choice. Never invent motives.
 
@@ -43,7 +43,7 @@ On day four the rain stops. Farms need a well, irrigation or a shared bridge to 
 
 The real test comes when the founders are gone. Did they leave anyone behind who could run the place?
 
-> Use the actual final day if either island went extinct early. Reveal peak population, then survivors, and use the stated tiebreak if needed. Show the bill from API usage with identifying information hidden.
+> Use the actual final year if either island went extinct early. Reveal peak population, then survivors, and use the stated tiebreak if needed. Show the bill from API usage with identifying information hidden.
 
 ## Result · 2:40
 

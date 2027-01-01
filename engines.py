@@ -12,7 +12,7 @@ import time
 import urllib.error
 import urllib.request
 
-from island import QWEN, schema as decision_schema
+from island import LOCAL_MODELS, QWEN, schema as decision_schema
 
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -42,19 +42,23 @@ def local_port():
         return sock.getsockname()[1]
 
 
-MANIFEST = Path("manifests/registry.ollama.ai/library") / QWEN.replace(":", "/")
+def manifest_path(model):
+    if model not in LOCAL_MODELS.values():
+        raise ValueError("Unsupported local model")
+    return Path("manifests/registry.ollama.ai/library") / model.replace(":", "/")
 
 
-def copy_weights(source, destination):
+def copy_weights(source, destination, model=QWEN):
     """Publish a complete private Ollama store, including only this tag's blobs."""
-    manifest = (source / MANIFEST).read_bytes()
+    path = manifest_path(model)
+    manifest = (source / path).read_bytes()
     spec = json.loads(manifest)
     destination.mkdir(parents=True, exist_ok=True)
     layers = [spec["config"], *spec["layers"]]
     if shutil.disk_usage(destination).free < sum(layer["size"] for layer in layers):
-        raise RuntimeError(f"Insufficient disk space for a private copy of {QWEN}")
+        raise RuntimeError(f"Insufficient disk space for a private copy of {model}")
     (destination / "blobs").mkdir(exist_ok=True)
-    (destination / MANIFEST).parent.mkdir(parents=True, exist_ok=True)
+    (destination / path).parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination) as tmp:
         stage = Path(tmp) / "copy"
         for layer in layers:
@@ -69,18 +73,20 @@ def copy_weights(source, destination):
                 raise ValueError("Incomplete Ollama model file")
             stage.replace(destination / blob)
         stage.write_bytes(manifest)
-        stage.replace(destination / MANIFEST)
+        stage.replace(destination / path)
 
 
 class Engine:
-    def __init__(self, threads, agent, stores):
+    def __init__(self, threads, agent, stores, model=QWEN):
+        self.model = model
+        self.manifest = manifest_path(model)
         self.store = stores / ("agent-%02d" % agent)
         self.template = stores / "template"
-        if not (self.store / MANIFEST).exists():
+        if not (self.store / self.manifest).exists():
             installed = Path(os.getenv("OLLAMA_MODELS") or Path.home() / ".ollama/models")
             for source in (self.template, installed):
-                if (source / MANIFEST).is_file():
-                    copy_weights(source, self.store)
+                if (source / self.manifest).is_file():
+                    copy_weights(source, self.store, model)
                     break
             self.store.mkdir(parents=True, exist_ok=True)
         self.agent = agent
@@ -127,15 +133,15 @@ class Engine:
             raise RuntimeError("Ollama %s: %s" % (error.code, error.read(450).decode(errors="replace"))) from error
 
     def ensure(self):
-        if QWEN in {m["name"] for m in self.api("tags")["models"]}:
+        if self.model in {m["name"] for m in self.api("tags")["models"]}:
             return
-        print("One-time model download:", QWEN, flush=True)
-        subprocess.run([executable(), "pull", QWEN], env=self.env, check=True)
-        if not (self.template / MANIFEST).exists():
-            copy_weights(self.store, self.template)
+        print("One-time model download:", self.model, flush=True)
+        subprocess.run([executable(), "pull", self.model], env=self.env, check=True)
+        if not (self.template / self.manifest).exists():
+            copy_weights(self.store, self.template, self.model)
 
     def decide(self, request):
-        if request["agent"] != self.agent or request["model"] != QWEN:
+        if request["agent"] != self.agent or request["model"] != self.model:
             raise ValueError("Wrong agent or model.")
         schema = decision_schema(request)
         body = {"model": request["model"], "messages": request["messages"], "stream": False,

@@ -99,3 +99,8 @@ body{font-size:14px}h1{font-size:1.28em}#mode{font-size:.7em;padding:.48em .62em
 #camps:not([hidden])~#cast .card{padding:.68em;gap:.4em}
 #camps:not([hidden])~#cast .persona canvas{width:2.55em;height:2.55em}
 #weather{white-space:nowrap}
+
+.timeline.long{gap:.12em}
+.timeline.long .tick{padding:.5em 0;font-size:.65em;letter-spacing:-.05em;min-width:0}
+#climate{gap:.45em;flex-wrap:wrap}
+@media(max-width:610px){.timeline.long .tick i{display:none}}

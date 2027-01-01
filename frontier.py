@@ -15,7 +15,7 @@ def strike(w,a,victim):
 
 def timber(w,a):
     camp = w["camps"][side(a)]
-    return 2+bonus(w,a,"chop")+("axes" in camp["tech"])-(weather(w["day"])=="Flood")
+    return 2+int("workshop" in camp.get("buildings",[]))+bonus(w,a,"chop")+("axes" in camp["tech"])-(weather(w["day"])=="Flood")
 
 
 def orders(world, agent, moves, others):
@@ -49,6 +49,7 @@ def orders(world, agent, moves, others):
 
 def resolve_orders(world, queue, events, private, dawn):
     day = world["day"]
+    recovery = "next turn" if "calendar" in world else "tomorrow"
     camps = world["camps"]
     guard = {side(a) for a, _ in queue if a["action"] == "guard"}
     # Both sides attack simultaneously, using defenses present at dawn.
@@ -101,12 +102,13 @@ def resolve_orders(world, queue, events, private, dawn):
     for victim, decision in queue:
         incoming = hits.get(victim["id"], [])
         if not incoming:
-            victim["hp"] = HEALTH if victim["action"] == "rest" else min(HEALTH, victim["hp"]+1)
+            clinic = "clinic" in dawn["camps"][side(victim)].get("buildings",[])
+            victim["hp"] = HEALTH if victim["action"] == "rest" else min(HEALTH, victim["hp"]+1+int(clinic))
             continue
         victim["hp"] = max(0, victim["hp"] - sum(d["damage"] for _, d in incoming))
         if not victim["hp"]:
-            events.append(f"{victim['name']} must rest tomorrow.")
-            private[victim["id"]].append("defeated, rest tomorrow")
+            events.append(f"{victim['name']} must rest "+recovery+".")
+            private[victim["id"]].append("defeated, rest "+recovery)
             attacker, hit = incoming[0]
             if victim["food"] > 1:
                 victim["food"] -= 1

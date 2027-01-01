@@ -11,8 +11,9 @@ def stats(w):
     ds=[d for r in days for d in r["decisions"]]
     n=len(alive)
     g=sum(abs(x-y) for x in alive for y in alive)/(2*n*sum(alive)) if sum(alive) else None
+    unit = w.get("calendar","day")
     return {"Survivors":n,"Net population":n-w["initial"],"Highest generation":max(a["generation"] for a in people),"Peak population":max([w["initial"]]+[d["population"] for d in days]),"Births":len(people)-w["initial"],
-            "Deaths":len(people)-n,"Villager-days alive at dawn":len(ds),
+            "Deaths":len(people)-n,f"Villager-{unit}s alive at dawn":len(ds),
             "Meals farmed":sum(d.get("harvest",r["yield"]) for r in days for d in r["decisions"] if d["action"]=="farm"),
             "Food remaining":sum(alive),"Meals given":sum(a["donated"] for a in people),
             "Successful thefts":sum(a["taken"] for a in people),
@@ -20,11 +21,12 @@ def stats(w):
             "Wells completed":sum(r["finished"] for r in days),
             "Build actions":sum(a["built"] for a in people),
             "Group raids":sum(r["wars"] for r in days),"Meals raided":sum(d.get("loot",0) for d in ds if d["action"]=="raid"),
+            "City buildings":sum(len(c.get("buildings",[])) for c in w.get("camps",[])),
             "Wood harvested":sum(d.get("timber",0) for d in ds),
             "Attacks":sum(d["action"]=="attack" for d in ds),
             "Meals taken in combat":sum(d.get("loot",0) for d in ds if d["action"]=="attack"),
             "Trades completed":sum(d["action"]=="trade" and d["outcome"].startswith("bought") for d in ds),
-            "Food Gini":round(g,3) if g is not None else "N/A","Days played":w["done"],
+            "Food Gini":round(g,3) if g is not None else "N/A",f"{unit.capitalize()}s played":w["done"],
             "Input tokens reported":sum(d["in_tokens"] or 0 for d in ds),
             "Output tokens reported":sum(d["out_tokens"] or 0 for d in ds)}
 
@@ -32,7 +34,11 @@ def render(w,folder):
     state=initial_world(w)
     frames=[]
     def frame():
-        frames.append({k:v for k,v in state.items() if k!="log"})
+        # Save a villager only through their last turn. Memories are stored once.
+        snap = {k:v for k,v in state.items() if k not in ("log","agents")}
+        snap["agents"] = [{k:v for k,v in a.items() if k!="memory"}
+                          for a in state["agents"] if a["alive"] or a["died"]==state["done"]]
+        frames.append(snap)
     frame()
     for r in w["log"]:
         state=resolve(state,r["decisions"])
@@ -45,8 +51,17 @@ def render(w,folder):
     font=base64.b64encode((ROOT/"fonts/DMSans_700Bold.ttf").read_bytes()).decode()
     css=css.replace("../fonts/DMSans_700Bold.ttf","data:font/ttf;base64,"+font)
     text=text.replace('<link rel="stylesheet" href="src/style.css">','<!--'+(ROOT/"fonts/OFL.txt").read_text(encoding="utf-8")+'-->\n<style>'+css+'</style>')
-    payload=json.dumps([frames,w["log"]],separators=(',',':')).replace('<',r'\u003c')
-    script='const [frames,days]='+payload+';window.CRUMB_RECORDING=frames.map((f,i)=>({...f,log:days.slice(0,i),over:i===frames.length-1}));'
+    payload=json.dumps([frames,w["log"],[a["memory"] for a in w["agents"]]],separators=(',',':')).replace('<',r'\u003c')
+    script='const [frames,turns,memories]='+payload+''';
+    const residents=[];
+    window.CRUMB_RECORDING=frames.map((f,i)=>{
+      for(const a of f.agents){
+        const index=a.id-1;
+        Object.defineProperty(a,'memory',{enumerable:true,get:()=>memories[index].slice(0,a.calls)});
+        residents[index]=a;
+      }
+      return {...f,agents:residents.slice(),get log(){return turns.slice(0,i)},over:i===frames.length-1};
+    });'''
     text=text.replace('</head>','<script>'+script+'</script></head>')
     text=re.sub(r'<script src="(src/[^"]+)"></script>',lambda m:'<script>\n'+(ROOT/m[1]).read_text(encoding="utf-8")+'\n</script>',text)
     (folder/"replay.html").write_text(text,encoding="utf-8")
@@ -57,33 +72,45 @@ def compare(folder):
     a,b=[json.loads((folder/m/"world.json").read_text(encoding="utf-8")) for m in ("qwen","cloud")]
     if (a["lineup"],b["lineup"])!=("qwen","cloud") or a["seed"]!=b["seed"] or a["initial"]!=b["initial"]:
         raise ValueError("Incompatible runs")
-    # Score the original 100-day challenge even when play continued afterward.
+    if a.get("calendar")!=b.get("calendar"):
+        raise ValueError("Compare two runs with the same calendar")
+    unit = a.get("calendar","day")
+    # Annual challenges use the full matched duration, stopping either line at extinction.
+    horizon = DAYS
+    if unit=="year":
+        if not min(a["done"],b["done"]):
+            raise ValueError("Run both experiments first")
+        horizon = max(a["done"],b["done"])
+        if any(w["done"]<horizon and not w["over"] for w in (a,b)):
+            raise ValueError("Use matching target years or finish the shorter run")
+
     def challenge(w):
-        if w["done"] <= DAYS:
+        if w["done"] <= horizon:
             return w
         state = initial_world(w)
-        for row in w["log"][:DAYS]:
+        for row in w["log"][:horizon]:
             state = resolve(state, row["decisions"])
         return state
     a, b = challenge(a), challenge(b)
-    if not (a["over"] and b["over"]):
+    if unit=="day" and not (a["over"] and b["over"]):
         raise ValueError("Finish both experiments first, including any early extinction")
     x,y=stats(a),stats(b)
-    score=lambda d:(d["Survivors"],d["Villager-days alive at dawn"])
-    winner="Draw" if score(x)==score(y) else "Qwen3 14B" if score(x)>score(y) else "GPT-6 Luna"
+    score=lambda d:(d["Survivors"],d[f"Villager-{unit}s alive at dawn"])
+    local = "Qwen3 14B" if a["agents"][0]["model"]=="qwen3:14b" else "Qwen3 4B"
+    winner="Draw" if score(x)==score(y) else local if score(x)>score(y) else "GPT-6 Luna"
     rows=''.join(f'<tr><th>{k}</th><td>{x[k]}</td><td>{y[k]}</td></tr>' for k in x)
     peak=max(5,x["Peak population"],y["Peak population"])
     def graph(w,color):
         series=[w["initial"]]+[r["population"] for r in w["log"]]
-        points=' '.join(f'{30+i*8},{190-v*160/peak}' for i,v in enumerate(series))
+        points=' '.join(f'{30+i*800/max(1,horizon)},{190-v*160/peak}' for i,v in enumerate(series))
         return f'<polyline points="{points}" stroke="{color}" stroke-width="3" fill="none"/>'
     page=f"""<!doctype html><meta charset="utf-8"><title>Twin Islands results</title>
 <style>body{{margin:4vw auto;max-width:920px;background:#102633;color:#fff3dc;font:18px system-ui;padding:20px}}h1{{font-size:clamp(34px,6vw,65px);margin:8px 0}}a,td:nth-child(2){{color:#6ee6be}}a+a,td:last-child{{color:#ffb45c}}table,svg{{width:100%}}td,th{{text-align:right;padding:10px;border-bottom:1px solid #33505a}}th:first-child{{text-align:left}}small{{letter-spacing:3px}}svg{{background:#163641;border-radius:20px;margin:15px 0}}a{{margin-right:24px}}</style>
 <small>PAID A BOT / TWIN ISLANDS / SEED {a['seed']}</small><h1>{winner} {'wins' if winner!='Draw' else ''}</h1>
-<p>Most survivors on day 100 wins. Villager-days break ties.</p>
-<a href="qwen/replay.html">● Qwen3 14B replay</a><a href="cloud/replay.html">● GPT-6 Luna replay</a>
-<svg viewBox="0 0 860 220"><g fill="#e1e8e7" font-size="12"><text x="5" y="34">{peak}</text><text x="8" y="192">0</text><text x="30" y="211">Start</text><text x="790" y="211">Day 100</text></g><path stroke="#496472" d="M30 30H830M30 190H830"/>{graph(a,'#6ee6be')}{graph(b,'#ffb45c')}</svg>
-<table><tr><th>Measure</th><th>Qwen3 14B</th><th>GPT-6 Luna</th></tr>{rows}</table>
+<p>Most survivors at {unit} {horizon} wins. Villager-{unit}s break ties.</p>
+<a href="qwen/replay.html">● {local} replay</a><a href="cloud/replay.html">● GPT-6 Luna replay</a>
+<svg viewBox="0 0 860 220"><g fill="#e1e8e7" font-size="12"><text x="5" y="34">{peak}</text><text x="8" y="192">0</text><text x="30" y="211">Start</text><text x="790" y="211">{unit.capitalize()} {horizon}</text></g><path stroke="#496472" d="M30 30H830M30 190H830"/>{graph(a,'#6ee6be')}{graph(b,'#ffb45c')}</svg>
+<table><tr><th>Measure</th><th>{local}</th><th>GPT-6 Luna</th></tr>{rows}</table>
 <p>Population lines end at extinction. Lower Gini means more equal food among survivors. Group raids count each side that mobilized, including raids without loot.</p>"""
     (folder/"comparison.html").write_text(page,encoding="utf-8")
     print("Open",folder/"comparison.html")

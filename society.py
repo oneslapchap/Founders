@@ -1,6 +1,7 @@
 """Public village economy, seasons and politics. No access to private model messages."""
 
 from collections import Counter
+import city
 
 COLORS = ("Red", "Blue", "Gold")
 SITES = ("fields", "forest", "ford")
@@ -94,6 +95,8 @@ def orders(w,a,moves,others,req):
         status += " Vote for chief in the chief field: "+", ".join(ballot)+"."
     if not a["hp"]:
         return status
+    if "buildings" in camp:
+        status += city.orders(camp,moves,1+sum(side(b)==team for b in others))
     if chief:
         status += " You are chief. Your job today guides your team tomorrow."
     if camp["priority"]:
@@ -154,7 +157,9 @@ def conduct(w,queue,events):
         camp = camps[team]
         verb = a["action"]
         req = d["request"]
-        if verb=="claim":
+        if verb in city.PROJECTS:
+            city.build(camp,a,d,events,COLORS[team])
+        elif verb=="claim":
             claims[team]+=1
             d["outcome"]="contested "+req["site"]
         elif verb in ("research","granary","tame","offer"):
@@ -248,6 +253,8 @@ def distribute(w,queue,events):
                 a["food"]+=1
                 camp["grain"]-=1
                 events.append(a["name"]+" ate from the granary.")
+        if "buildings" in camp:
+            city.feed(camp,members,w["day"],events,w["adult_age"])
         if camp["granary"]:
             camp["grain"]=min(12,camp["grain"]+milk)
 
@@ -258,13 +265,17 @@ def sunset(w,queue,events):
     for a,d in queue:
         if a["action"] in JOBS and (a["action"]!="chop" or "tree" in d):
             job=a["action"]
-            a["skills"][job]=a["skills"].get(job,0)+1
-            if a["skills"][job]==3:
+            previous = a["skills"].get(job,0)
+            school = "school" in w["camps"][side(a)].get("buildings",[])
+            a["skills"][job]=previous+1+int(school)
+            if previous<3<=a["skills"][job]:
                 events.append(a["name"]+" became a "+JOBS[job]+".")
         if not a["alive"]:
             continue
         if a["action"]=="settle" and len(w["camps"])<3:
             w["camps"].append(settlement(a["id"]))
+            if "calendar" in w:
+                w["camps"][-1]["buildings"]=[]
             events.append(a["name"]+" founded Gold settlement.")
         if a["action"] in ("migrate","settle"):
             a["team"]=d["request"].get("destination",2) if a["action"]=="migrate" else 2

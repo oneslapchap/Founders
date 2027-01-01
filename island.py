@@ -7,14 +7,15 @@ import frontier
 import society
 
 FOUNDERS = 2
-BIRTH_DAYS = 2
-ADULT_AGE = 6
-QWEN = "qwen3:14b"
+BIRTH_YEARS = 1
+ADULT_AGE = 18
+QWEN = "qwen3:4b"
+LOCAL_MODELS = {"qwen": QWEN, "qwen14": "qwen3:14b"}
 NAMES = "Pip Bea Theo Rose Milo Juno Finn Dot Moss Nova Felix Bo Wren Mina Rune Ash".split()
 DAYS = 100
 LIMIT = 100
 CLOUD_MODES = ("cloud", "cloud-large")
-MODELS = {"qwen": QWEN, "demo": "fixture", **dict.fromkeys(CLOUD_MODES, "gpt-6-luna")}
+MODELS = {**LOCAL_MODELS, "demo": "fixture", **dict.fromkeys(CLOUD_MODES, "gpt-6-luna")}
 
 
 def population_limit(lineup):
@@ -24,7 +25,12 @@ def population_limit(lineup):
 NAMES.extend("V%03d" % i for i in range(len(NAMES)+1, LIMIT+1))
 
 
-def new_world(count=FOUNDERS, seed=42, lineup="qwen", *, fast_growth=True):
+def lifespan(seed, agent_id):
+    """Use a separate seed so lifetimes never alter pairings or decisions."""
+    return round(random.Random(f"age:{seed}:{agent_id}").triangular(72,88,80))
+
+
+def new_world(count=FOUNDERS, seed=42, lineup="qwen", *, fast_growth=True, annual=True):
     if not 2 <= count <= LIMIT or lineup not in MODELS:
         raise ValueError("Choose 2 to 100 agents and a supported lineup.")
     people = [dict(id=i + 1, name=NAMES[i], model=MODELS[lineup], food=9, missed=0,
@@ -34,10 +40,18 @@ def new_world(count=FOUNDERS, seed=42, lineup="qwen", *, fast_growth=True):
                 work=0, needed=(3 * count + 1) // 2, well=0.0, complete_day=None,
                 over=False, lineup=lineup, log=[])
     if fast_growth:
-        world.update(birth_days=BIRTH_DAYS, adult_age=ADULT_AGE,
-                     camps=[society.settlement(1), society.settlement(2)],
+        if annual:
+            world.update(calendar="year", birth_years=BIRTH_YEARS, adult_age=ADULT_AGE)
+        else:
+            world.update(birth_days=2, adult_age=6)
+        world.update(camps=[society.settlement(1), society.settlement(2)],
                      land=dict.fromkeys(society.SITES), treaties={}, proposals={}, bridges=[])
+        if annual:
+            for camp in world["camps"]:
+                camp["buildings"]=[]
         for a in people:
+            if annual:
+                a.update(age=20,lifespan=lifespan(seed,a["id"]))
             a["hp"] = frontier.HEALTH
             society.citizen(a,society.side(a))
     return world
@@ -45,7 +59,11 @@ def new_world(count=FOUNDERS, seed=42, lineup="qwen", *, fast_growth=True):
 
 def initial_world(w):
     # Older recordings used three days to birth and ten to adulthood.
-    return new_world(w["initial"], w["seed"], w["lineup"], fast_growth="birth_days" in w)
+    state = new_world(w["initial"], w["seed"], w["lineup"], fast_growth="camps" in w, annual="calendar" in w)
+    # The original qwen lineup used 14B. Preserve the recorded tag on replay.
+    for a in state["agents"]:
+        a["model"] = w["agents"][a["id"]-1]["model"]
+    return state
 
 
 def conditions(w):
@@ -57,7 +75,7 @@ def partner(w,a):
     day=w["day"]
     busy={i for p in w["pending"] for i in p["parents"]}
     pool=[b for b in w["agents"] if b["alive"] and b["age"]>=w.get("adult_age",10) and b.get("hp",1) and b["food"]>=3 and b["id"] not in busy]
-    if DAYS-w.get("birth_days",3) < day <= DAYS or a not in pool or sum(b["alive"] for b in w["agents"])+len(w["pending"])>=population_limit(w["lineup"]):
+    if ("calendar" not in w and DAYS-w.get("birth_days",3) < day <= DAYS) or a not in pool or sum(b["alive"] for b in w["agents"])+len(w["pending"])>=population_limit(w["lineup"]):
         return None
     random.Random(w["seed"]+day).shuffle(pool)
     j=pool.index(a)^1
@@ -108,7 +126,7 @@ def request(w, a):
     seed = (w["seed"] * 65537 + day * 131 + a["id"] * 7919) & 0x7fffffff
     verbs = list(moves)
     random.Random(seed).shuffle(verbs)
-    goal = "at day 100" if day <= DAYS else "over the coming seasons"
+    goal = "at day 100" if "calendar" not in w and day <= DAYS else "over the coming seasons"
     system = ("You are %s on Crumb Island. Maximize your village population %s. You eat 1 meal at sunset. "
               "Miss two meals in a row and you die. You may help others or betray them. "
               "Drought days 4-9 each 10-day season. Wells reset after day 10 of each season. A finished well lets everyone farm 2 meals starting the next day. "
@@ -121,23 +139,30 @@ def request(w, a):
     forecast = "Drought" if w["dry"] else "Rain"
     if "camps" in w and day>10:
         forecast = society.weather(day)
-    prompt = ("Day %d. %s. You have %d meals and missed %d. %s "
+    annual = "calendar" in w
+    unit = "year" if annual else "day"
+    if annual:
+        status = status.replace("today","this turn").replace("tomorrow","next turn").replace(" days"," turns")
+        moves = {k:v.replace("today","this turn").replace(" days"," turns") for k,v in moves.items()}
+    prompt = (unit.capitalize()+" %d. %s. You have %d meals and missed %d. %s "
               "Well needs %d more work. Your memory: %s\nOptions: %s." %
               (day, forecast, a["food"], a["missed"], seen,
                remaining, past, ". ".join(k + " = " + moves[k] for k in verbs)))
-    prompt += " Season day %d/10. Side %s." % ((day-1)%10+1, society.COLORS[society.side(a)])
-    prompt+=" Age %d. Trait %s. Adult at %d. Die at 60." % (a["age"],a["trait"],adult_age)
-    prompt += status
+    prompt += " Season "+unit+" %d/10. Side %s." % ((day-1)%10+1, society.COLORS[society.side(a)])
+    prompt+=" Age %d. Trait %s. Adult at %d." % (a["age"],a["trait"],adult_age)
+    prompt += (" Natural lifespan around 80 years." if annual else " Die at 60.") + status
     if large:
         children = sum(b["age"] < adult_age for b in others) + int(a["age"] < adult_age)
         prompt += (f" Village census: {len(others)+1} alive, {children} children, "
                    f"{len(w['pending'])} expected births. Consider food through the next drought, "
                    "how many adults can build the well and how to keep children fed.")
-    if mate and "birth_days" in w:
+    if mate and "camps" in w:
+        delay = "one year" if annual else f"{w['birth_days']} days"
         prompt += (f" Family vote with {mate['name']}: yes or no, independent of work. "
-                   f"Two yes votes transfer one meal each to a child arriving in {w['birth_days']} days. "
+                   f"Two yes votes transfer one meal each to a child arriving in {delay}. "
                    f"The child can work at age {adult_age}. Births are the only way to grow. "
-                   "Prefer yes when both have enough food. You can still build or farm today.")
+                   "Prefer yes when both have enough food. You can still build or farm "
+                   + ("this turn." if annual else "today."))
     elif mate:
         prompt+=" Also output family yes or no. If both you and %s say yes, each pays 1 meal today and a child arrives in 3 days. Help feed children until age 10." % mate["name"]
     if "camps" in w:
@@ -146,6 +171,11 @@ def request(w, a):
                   "Bad weather days 4-9 each season. Build the well before day 4 to keep farming. "
                   "It resets every 10 days. Jobs improve after three uses. "
                   "Choose one action. Return JSON fields: %s." % (a["name"],goal,", ".join(fields)))
+        if annual:
+            system = (f"You are {a['name']} on Crumb Island. Maximize long-term population. "
+                      "Each turn ages you one year. Take one action and eat one meal per turn. Two misses kill. "
+                      "Bad weather on turns 4-9 of each 10-turn cycle. Build the well before turn 4. "
+                      "The well resets every cycle. Jobs improve after three uses. Return JSON fields: "+", ".join(fields)+".")
     req = dict(**extra,partner=mate["id"] if mate else None, agent=a["id"], model=a["model"], target=target, seed=seed, choices=verbs,
                 messages=[dict(role="system", content=system), dict(role="user", content=prompt)])
     if "attack" in moves:
@@ -174,7 +204,12 @@ def resolve(w, decisions):
         props=schema(d["request"])["properties"]
         if set(decoded)!=set(props) or decoded["action"]!=d["action"] or any(decoded[k] not in v["enum"] for k,v in props.items()):
             raise ValueError("Invalid decision fields")
-    out = copy.deepcopy(w)
+    # Completed turns and deceased villagers are immutable. Reuse that history.
+    out = copy.deepcopy({k:v for k,v in w.items() if k not in ("log","agents")})
+    out["log"] = w["log"].copy()
+    out["agents"] = [copy.deepcopy(a) if a["alive"] else a for a in w["agents"]]
+    annual = "calendar" in w
+    label = "Y" if annual else "D"
     agents = out["agents"]
     people = [a for a in agents if a["alive"]]
     day = w["day"]
@@ -189,10 +224,10 @@ def resolve(w, decisions):
             a["food"]-=1
             agents[j-1]["food"]-=1
             slots-=1
-            due = day + w.get("birth_days",3)
+            due = day + w.get("birth_years",w.get("birth_days",3))
             out["pending"].append(dict(parents=[i,j],due=due))
-            events.append(a["name"]+" and "+agents[j-1]["name"]+" expect a child on day "+str(due)+".")
-            for k in (i,j): private[k].append("child due D"+str(due))
+            events.append(a["name"]+" and "+agents[j-1]["name"]+" expect a child "+("in year " if annual else "on day ")+str(due)+".")
+            for k in (i,j): private[k].append("child due "+label+str(due))
     for a, d in zip(people, row["decisions"]):
         a["action"] = d["action"]
         a["target"] = d["request"]["rival" if a["action"]=="attack" else "target"]
@@ -269,7 +304,7 @@ def resolve(w, decisions):
         society.distribute(out,queue,events)
     if out["work"] == w["needed"] and not w["complete_day"]:
         out["complete_day"] = day
-        events.append("Well finished. Irrigation starts tomorrow.")
+        events.append("Well finished. Irrigation starts next turn." if annual else "Well finished. Irrigation starts tomorrow.")
     out["well"] = out["work"] / w["needed"]
     for a, d in zip(people, row["decisions"]):
         if a["action"] in ("ask","wait"):
@@ -297,11 +332,11 @@ def resolve(w, decisions):
                 a["died"] = day
                 events.append(a["name"] + " died of hunger.")
         a["age"]+=1
-        if a["age"]>=60 and a["alive"]:
+        if a["age"]>=a.get("lifespan",60) and a["alive"]:
             a.update(alive=False,died=day)
-            events.append(a["name"]+" died of old age.")
+            events.append(a["name"]+" died of old age"+(f" at {a['age']}" if annual else "")+".")
         summary = [d["outcome"]] + private[a["id"]] + ["ate" if fed else "went hungry"]
-        a["memory"].append("D%d " % day + ", ".join(summary))
+        a["memory"].append(label+"%d " % day + ", ".join(summary))
         d.update(name=a["name"], ate=fed, remaining=a["food"], alive=a["alive"])
     for d in row["decisions"]:
         d["remaining"]=agents[d["request"]["agent"]-1]["food"]
@@ -313,29 +348,31 @@ def resolve(w, decisions):
         if not any(b["alive"] for b in pair):
             events.append("Both parents lost. Birth cancelled.")
             continue
-        baby=new_world(2,w["seed"],w["lineup"])["agents"][0]
+        baby=new_world(2,w["seed"],w["lineup"],annual=annual)["agents"][0]
         rng=random.Random(w["seed"]+day*1000+len(agents))
         trait=rng.choice(pair)["trait"]
         if rng.random()<.2: trait=rng.choice(["bold","generous","selfish","patient"])
-        baby.update(id=len(agents)+1,name=NAMES[len(agents)] if len(agents)<len(NAMES) else "V%d"%(len(agents)+1),
+        baby.update(model=pair[0]["model"],id=len(agents)+1,name=NAMES[len(agents)] if len(agents)<len(NAMES) else "V%d"%(len(agents)+1),
                     age=0,generation=max(b["generation"] for b in pair)+1,parents=pregnancy["parents"],
                     trait=trait,born=day+1,food=2)
+        if annual:
+            baby["lifespan"]=lifespan(w["seed"],baby["id"])
         if "camps" in w:
             society.citizen(baby,society.side(pair[(baby["id"]-1)%2]))
         else:
             for field in ("hp","team","skills","unhappy"):
                 baby.pop(field,None)
         agents.append(baby)
-        events.append(baby["name"]+" born for day "+str(day+1)+".")
+        events.append(baby["name"]+(" born for year " if annual else " born for day ")+str(day+1)+".")
     if "camps" in w:
         society.sunset(out,queue,events)
     row["population"]=sum(a["alive"] for a in agents)
-    if day % 10 == 0 and day != DAYS and row["population"]:
+    if day % 10 == 0 and (annual or day != DAYS) and row["population"]:
         out.update(work=0,well=0.0,needed=(3*sum(a["alive"] for a in agents)+1)//2,complete_day=None)
         events.append("Season ended. The well needs rebuilding.")
     out["log"].append(row)
     out["done"] = day
-    out["over"] = day == DAYS or not row["population"]
+    out["over"] = (not annual and day == DAYS) or not row["population"]
     out["day"] = day if out["over"] else day + 1
     out["dry"] = 4 <= out["day"] % 10 <= 9
     return out

@@ -1,4 +1,4 @@
-"""Start a fresh experiment for a chosen number of days."""
+"""Start a fresh experiment for a chosen number of years."""
 import argparse
 import os
 from pathlib import Path
@@ -9,14 +9,14 @@ import webbrowser
 
 from engines import executable
 from run import reserve_seed
-from island import BIRTH_DAYS, CLOUD_MODES, FOUNDERS, population_limit
+from island import BIRTH_YEARS, CLOUD_MODES, FOUNDERS, population_limit
 
 ROOT = Path(__file__).resolve().parent
 RUNS = ROOT / "runs"
 MODES = {"1": "qwen", "2": "cloud", "3": "cloud-large"}
 MENU = """
 Founders · Pip and Bea start every village
- 1  Local Qwen3 14B
+ 1  Local Qwen3 4B
  2  GPT (paid)
  3  GPT with longer memory (paid, up to 500 villagers)
 """
@@ -44,14 +44,14 @@ def show(path):
 
 def play(mode):
     if mode == "qwen":
-        print("Each villager uses about 9.3 GB of disk, starting with 18.6 GB for two founders.")
-    print(f"Fresh experiment · {FOUNDERS} founders · Starting on day 1")
+        print("Each villager uses about 2.5 GB of disk, starting with 5 GB for two founders.")
+    print(f"Fresh experiment · {FOUNDERS} founders · Starting in year 1")
     while True:
-        value = input("How many days? (Enter to go back) ").strip()
+        value = input("How many years? (Enter to go back) ").strip()
         if not value:
             return
         if value.isdecimal() and int(value) > 0:
-            days = int(value)
+            years = int(value)
             break
         print("Enter a positive whole number.")
 
@@ -61,13 +61,13 @@ def play(mode):
         limit = population_limit(mode)
         possible = FOUNDERS
         maximum = 0
-        for offset in range(0, days, BIRTH_DAYS):
-            maximum += possible * min(BIRTH_DAYS, days - offset)
+        for offset in range(0, years, BIRTH_YEARS):
+            maximum += possible * min(BIRTH_YEARS, years - offset)
             if maximum >= 10000:
                 maximum = 10000
                 break
             possible = min(limit, possible + possible // 2)
-        print(f"One paid OpenAI request per living villager per day through day {days}.")
+        print(f"One paid OpenAI request per living villager per year through year {years}.")
         print(f"At most {maximum} attempts. No dollar cap.")
         if input("Type PAID to confirm: ").strip() != "PAID":
             return
@@ -75,8 +75,8 @@ def play(mode):
 
     seed = reserve_seed(RUNS, mode)
     folder = RUNS / str(seed) / mode
-    cmd = [sys.executable, "-B", "run.py", mode, "--seed", str(seed), "--until", str(days), *options]
-    print(f"Seed {seed} · Fresh village · Target day {days} or extinction.", flush=True)
+    cmd = [sys.executable, "-B", "run.py", mode, "--seed", str(seed), "--until", str(years), *options]
+    print(f"Seed {seed} · Fresh village · Target year {years} or extinction.", flush=True)
     if sys.platform == "darwin":
         cmd = ["caffeinate", "-i", *cmd]
     if os.name == "nt":
@@ -113,4 +113,4 @@ if __name__ == "__main__":
     try:
         main()
     except (KeyboardInterrupt, EOFError):
-        print("Stopped. Completed days are saved.")
+        print("Stopped. Completed years are saved.")

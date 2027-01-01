@@ -48,11 +48,11 @@ class Launcher(TestCase):
     @patch("launcher.sys.platform", "darwin")
     def test_mac_local_command(self):
         with patch("launcher.subprocess.run") as proc, patch("launcher.show") as show, \
-                patch("builtins.input", side_effect=["0","-3","oops","25"]):
+                patch("builtins.input", side_effect=["0","-3","oops","1000"]):
             launcher.play("qwen")
             cmd = proc.call_args.args[0]
             self.assertEqual(cmd[:2], ["caffeinate", "-i"])
-            self.assertEqual(cmd[-5:], ["qwen","--seed","42","--until","25"])
+            self.assertEqual(cmd[-5:], ["qwen","--seed","42","--until","1000"])
             show.assert_called_once_with(self.root/"42"/"qwen"/"replay.html")
 
     def test_fresh_runs_skip_living_and_partial_saves(self):

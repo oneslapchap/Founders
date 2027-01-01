@@ -3,7 +3,7 @@ import argparse, getpass, json, os, random, time, urllib.request, urllib.error, 
 from pathlib import Path
 from contextlib import closing
 from engines import Engine
-from island import continue_village, new_world, request, resolve, DAYS, FOUNDERS, MODELS, CLOUD_MODES, schema as decision_schema
+from island import continue_village, new_world, request, resolve, DAYS, FOUNDERS, LOCAL_MODELS, MODELS, CLOUD_MODES, schema as decision_schema
 
 ROOT = Path(__file__).resolve().parent
 def reserve_seed(runs, mode, start=42):
@@ -58,9 +58,10 @@ def run(o):
     else:
         w=new_world(FOUNDERS,o.seed,o.mode)
     if w["initial"] != FOUNDERS:
-        raise ValueError("This older save uses a different starting population. Use --days for a fresh village.")
+        raise ValueError("This older save uses a different starting population. Use --years for a fresh village.")
     if w["lineup"]!=o.mode or w["seed"]!=o.seed:
         raise ValueError("Checkpoint mismatch")
+    unit = "Year" if "calendar" in w else "Day"
     target = o.until
     if w["done"] < target:
         continue_village(w)
@@ -85,10 +86,10 @@ def run(o):
                 d=json.loads(path.read_text(encoding="utf-8"))
                 validate(req,d)
             else:
-                print("Day %3d | %s | %s"%(w["day"],o.mode,a["name"]),flush=True)
-                if o.mode == "qwen":
-                    # Only one private 14B model fits comfortably at a time.
-                    with closing(Engine(o.threads, i, folder/"models")) as engine:
+                print(unit+" %3d | %s | %s"%(w["day"],o.mode,a["name"]),flush=True)
+                if o.mode in LOCAL_MODELS:
+                    # Only one private model fits comfortably at a time.
+                    with closing(Engine(o.threads, i, folder/"models", req["model"])) as engine:
                         engine.ensure()
                         ans=engine.decide(req)
                 elif o.mode in CLOUD_MODES:
@@ -113,7 +114,7 @@ def run(o):
         save(state,w)
         if w["done"] < target:
             continue_village(w)
-        print("Day %d saved | %d alive | %.1fs"%(w["done"],sum(a["alive"] for a in w["agents"]),time.monotonic()-start),flush=True)
+        print(unit+" %d saved | %d alive | %.1fs"%(w["done"],sum(a["alive"] for a in w["agents"]),time.monotonic()-start),flush=True)
     return w
 
 def lock_run(lock):
@@ -131,24 +132,24 @@ def main():
     parser.add_argument("mode",choices=[*MODELS, "compare"])
     parser.add_argument("--seed",type=int,default=42)
     duration = parser.add_mutually_exclusive_group()
-    duration.add_argument("--until", type=int, default=DAYS, help="Absolute target day (default 100)")
-    duration.add_argument("--days", type=int, help="Start a fresh village for this many days, using the first unused seed")
+    duration.add_argument("--until", type=int, default=DAYS, help="Absolute target year (default 100)")
+    duration.add_argument("--years","--days", type=int, help="Start a fresh village for this many years, using the first unused seed")
     parser.add_argument("--threads",type=int,default=4)
     parser.add_argument("--paid",action="store_true")
     parser.add_argument("--max-calls",type=int,default=10000)
     o=parser.parse_args()
-    if o.until < 1 or (o.days is not None and o.days < 1):
-        parser.error("Days must be positive.")
+    if o.until < 1 or (o.years is not None and o.years < 1):
+        parser.error("Years must be positive.")
     if not (1<=o.threads<=16 and 0<=o.seed<2**31):
         parser.error("Use threads 1–16 and seed 0–2147483647.")
-    if o.days is not None:
+    if o.years is not None:
         if o.mode == "compare":
-            parser.error("--days is for new simulations only")
+            parser.error("--years is for new simulations only")
         if o.mode in CLOUD_MODES and not o.paid:
             parser.error("Paid requests disabled. Read README.md and explicitly pass --paid.")
         o.seed = reserve_seed(ROOT/"runs", o.mode, o.seed)
-        o.until = o.days
-        print(f"Fresh experiment · Seed {o.seed} · Target day {o.until}", flush=True)
+        o.until = o.years
+        print(f"Fresh experiment · Seed {o.seed} · Target year {o.until}", flush=True)
     folder=ROOT/"runs"/str(o.seed)
     if o.mode=="compare":
         from report import compare
@@ -159,7 +160,7 @@ def main():
             lock_run(lock)
             w=run(o)
             if not any(a["alive"] for a in w["agents"]):
-                print(f"Village extinct on day {w['done']}. No villagers remain to take turns.")
+                print(f"Village extinct in {w.get('calendar','day')} {w['done']}. No villagers remain to take turns.")
             from report import render
             render(w,folder/o.mode)
 

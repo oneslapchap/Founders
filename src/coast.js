@@ -82,14 +82,14 @@
     }
   }
   window.paintCoast=(r,t,dry)=>{
-    mill(r,342,274,t);
-    garden(r,350,291,dry);
-    garden(r,493,285,dry);
-    garden(r,550,285,dry);
-    beacon(r,815,145,t);
-    mill(r,51,146,-t);
-    boat(r,150+Math.round(14*Math.sin(t*.12)),355,t,red);
-    boat(r,809+Math.round(15*Math.sin(t*.15)),222,t,blue);
-    boat(r,600+Math.round(17*Math.sin(t*.13)),367,t,blue);
+    mill(r,475,395,t);
+    garden(r,486,419,dry);
+    garden(r,685,410,dry);
+    garden(r,764,410,dry);
+    beacon(r,1132,209,t);
+    mill(r,71,210,-t);
+    boat(r,208+Math.round(14*Math.sin(t*.12)),511,t,red);
+    boat(r,1124+Math.round(15*Math.sin(t*.15)),320,t,blue);
+    boat(r,833+Math.round(17*Math.sin(t*.13)),528,t,blue);
   };
 })();

@@ -48,24 +48,34 @@ class Game(unittest.TestCase):
         w=new_world()
         self.assertFalse(pick(w,lambda r:"farm",[1])["pending"])
         w=pick(w,lambda r:"farm",[1,2])
-        w=pick(w,lambda r:"farm")
         child=w["agents"][-1]
-        self.assertEqual((child["born"],child["parents"],child["generation"]),(3,[1,2],2))
+        self.assertEqual((child["born"],child["parents"],child["generation"]),(2,[1,2],2))
         self.assertCountEqual(request(w,child)["choices"],["wait","ask"])
-        for _ in range(6): w=pick(w,lambda r:"ask" if "ask" in r["choices"] else "farm")
+        for _ in range(18):
+            w=pick(w,lambda r:next(v for v in ("ask","build","farm") if v in r["choices"]))
+        self.assertEqual(w["agents"][-1]["age"],18)
+        self.assertTrue(w["agents"][-1]["alive"])
         self.assertIn("farm",request(w,w["agents"][-1])["choices"])
     def test_age(self):
         w=new_world()
-        for _ in range(50): w=pick(w,lambda r:"build" if "build" in r["choices"] else "farm")
+        self.assertEqual(w["agents"][0]["age"],20)
+        while not w["over"]:
+            w=pick(w,lambda r:"build" if "build" in r["choices"] else "farm")
+        for a in w["agents"]:
+            self.assertTrue(72<=a["age"]<=88)
+            self.assertEqual(a["age"],a["lifespan"])
         self.assertTrue(w["over"])
-        self.assertEqual(w["done"],50)
+        self.assertEqual(w["done"],max(a["lifespan"] for a in w["agents"])-20)
     def test_cap(self):
         w=new_world(100)
         self.assertIsNone(request(w,w["agents"][0])["partner"])
     def test_day100(self):
         w=new_world()
         w["day"]=100
-        self.assertTrue(pick(w,lambda r:"farm")["over"])
+        w=pick(w,lambda r:"farm",[1,2])
+        self.assertFalse(w["over"])
+        self.assertEqual(w["agents"][2]["born"],101)
+        self.assertIn("Year 101",request(w,w["agents"][0])["messages"][1]["content"])
     def test_cloud(self):
         req=request(new_world(lineup="cloud"),new_world(lineup="cloud")["agents"][0])
         resp=dict(id="id",model="gpt-6-luna",choices=[dict(finish_reason="stop",
@@ -106,7 +116,7 @@ class Game(unittest.TestCase):
             report.compare(f)
             page = (f/"comparison.html").read_text(encoding="utf-8")
             self.assertIn("Draw",page)
-            self.assertIn("Qwen3 14B",page)
+            self.assertIn("Qwen3 4B",page)
             self.assertIn('href="qwen/replay.html"',page)
 
     def test_large_cloud_growth_and_privacy(self):
@@ -117,8 +127,7 @@ class Game(unittest.TestCase):
         self.assertIn("day-two",prompt)
         self.assertIn("100 alive",prompt)
         self.assertNotIn("private123",prompt)
-        for _ in range(2):
-            w = pick(w,lambda r:"farm",range(1,101))
+        w = pick(w,lambda r:"farm",range(1,101))
         self.assertEqual(len(w["agents"]),150)
         self.assertEqual({a["model"] for a in w["agents"]},{"gpt-6-luna"})
 
@@ -182,7 +191,7 @@ class Game(unittest.TestCase):
         self.assertEqual(w["camps"][0]["trees"][:2],[5,6])
         w = pick(w,lambda r:"cabin",[1,2])
         self.assertEqual(w["camps"][0]["wood"],0)
-        w = pick(w,lambda r:"farm")
+        w = pick(w,lambda r:"wait" if "wait" in r["choices"] else "farm")
         self.assertEqual(w["day"],5)
         self.assertEqual(len(w["agents"]),3)
         w["agents"][-1]["food"]=0
@@ -314,3 +323,45 @@ class Settlements(unittest.TestCase):
         w=self.play(w,"farm","farm","migrate")
         self.assertEqual(w["agents"][2]["team"],0)
         self.assertIsNone(w["camps"][2]["chief"])
+
+    def test_city_construction(self):
+        import city
+        w=new_world()
+        w["camps"][0]["wood"]=80
+        for a in w["agents"]:a["food"]=50
+        plan=["house","workshop","clinic","school","bakery","townhouse"]+["house"]*14
+        for verb in plan:
+            w=self.play(w,verb,"farm")
+        camp=w["camps"][0]
+        self.assertEqual(camp["buildings"],plan)
+        self.assertEqual(city.rank(plan[:4]),"village")
+        self.assertEqual(city.rank(plan[:5]),"town")
+        self.assertEqual(city.rank(plan),"city")
+        self.assertEqual(city.housing(camp),51)
+        self.assertNotIn("house",request(w,w["agents"][0])["choices"])
+        w["agents"][0].update(hp=1,food=0)
+        w=self.play(w,"chop","farm")
+        self.assertEqual(w["agents"][0]["hp"],3)
+        self.assertEqual(w["agents"][0]["skills"]["chop"],2)
+        self.assertEqual(w["log"][-1]["decisions"][0]["timber"],3)
+        self.assertTrue(w["log"][-1]["decisions"][0]["ate"])
+        w["agents"][0]["food"]=0
+        w=self.play(w,"chop","farm")
+        self.assertIn("Pip ate at the bakery.",w["log"][-1]["events"])
+
+    def test_shared_city_lot(self):
+        w=new_world(3)
+        w["camps"][0].update(wood=10,buildings=["house"])
+        w=self.play(w,"school","farm","school")
+        self.assertEqual(w["camps"][0]["buildings"],["house","school"])
+        self.assertEqual(w["camps"][0]["wood"],5)
+
+    def test_old_14b_recording(self):
+        w=new_world(annual=False)
+        for a in w["agents"]:a["model"]="qwen3:14b"
+        for _ in range(2):
+            w=pick(w,lambda r:"farm",[1,2])
+        self.assertEqual(w["agents"][-1]["model"],"qwen3:14b")
+        self.assertEqual(w["agents"][-1]["born"],3)
+        with tempfile.TemporaryDirectory() as tmp:
+            report.render(w,Path(tmp))

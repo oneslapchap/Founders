@@ -18,15 +18,15 @@ Intel Mac mini running Windows | Two founders per experiment
    https://git-scm.com/download/win
    Python runs the program. Ollama is only needed for local AI. Git is optional.
    No pip packages, Visual Studio, WSL, Bash or PowerShell policy changes needed.
-   Allow 6 GB for setup plus 9.3 GB per Qwen villager, starting at 18.6 GB for two.
+   Allow 6 GB for setup plus 2.5 GB per Qwen villager, starting at 5 GB for two.
    Open Ollama once after installation. Close and reopen the launcher after installs.
 
 3. Double-click Start-Windows.cmd and choose an experiment.
-   1  Local Qwen3 14B, one private model loaded at a time
+   1  Local Qwen3 4B, one private model loaded at a time
    2  Paid GPT
    3  Paid GPT with longer memory and room to grow to 500 villagers
    All three start with two villagers, Pip and Bea.
-   Enter the total number of days. Each run starts a fresh village on day 1
+   Enter the total number of years. Each run starts a fresh village in year 1
    using the first unused seed for that experiment. Extinction ends the run.
    Earlier saves and replays remain available in their own folders.
    Press Enter on an empty prompt to go back or quit.
@@ -48,14 +48,14 @@ Intel Mac mini running Windows | Two founders per experiment
    The launcher requests that Windows stay awake while working. Keep the computer on.
    You can stop with Ctrl+C. Let the process close, then reopen Start-Windows.cmd.
    The launcher always starts a new village, even after an interrupted run.
-   A request in flight might be repeated. Completed days persist in world.json.
+   A request in flight might be repeated. Completed years persist in world.json.
    Replays are under runs\<seed>\qwen, cloud or cloud-large in replay.html.
-   Run py -3 run.py compare --seed 42 to score the first 100 days for seed 42. Back up runs separately from Git.
+   Run py -3 run.py compare --seed 42 to score matched runs for seed 42. Back up runs separately from Git.
    The app runs inference first and opens the animated replay at the end of each stage.
    For troubleshooting, commands, filming and GitHub instructions see README.md.
 
 6. Filming
-   Open replay.html and press Space to play or pause. Next day plays one day.
+   Open replay.html and press Space to play or pause. Next year plays one year.
    Drag the timeline to pause anywhere. Use [ and ] for speed, C for camera,
    H for labels and F for film mode. Escape returns to the controls.
    Capture the replay in OBS after the run. See VIDEO.md for details.

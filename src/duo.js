@@ -1,7 +1,7 @@
 /* Crumb Island • Local canvas renderer. Drawing and hit testing never change the simulation. */
 (() => {
   'use strict';
-  const {width:W,height:H,x:X}=window.islandMap;
+  const {width:W,height:H,x:X,y:Y,originalY}=window.islandMap;
   const ink='#272237', night='#1c293c', ivory='#fff9df', gold='#ffcf54', brown='#784032';
   const teams=[
     ['#88233a','#d83237','#f45442','#ff9061','#ffbc75'],
@@ -22,71 +22,74 @@
     r(x-1,y-2,2,5,t);r(x-2,y-1,4,3,t);r(x-1,y-1,2,2,ivory);
   }
 
-  // Pip has a feathered cap and a scarf. Bea wears a star on her blue hat.
-  // Local origin is halfway between their feet. Draw facing right, mirror at blit.
+  // Fox, rabbit, panda, kitten and bear. Coats stay with the villager
+  // through migration, while scarves show the current settlement.
+  const coats=[
+    ['#c45332','#ff913d','#ffbf62'],
+    ['#d7aeb7','#fff2e3','#ffffff'],
+    ['#596074','#f4e3cf','#fffcef'],
+    ['#7c6288','#b499bd','#e4cbe0'],
+    ['#945032','#cb834d','#fdb966']
+  ];
   function character(c,id,step,blink,action,team) {
-    const r=rect(c), blue=(id-1)%2, p=teams[team];
-    const skin=blue?'#db8959':'#ffbb86', cheek=blue?'#a75238':'#dc6451';
-    const light=blue?'#ffb675':'#ffdc9c', shade=blue?'#a95435':'#d8764f';
-    const hair=blue?'#e78229':'#75332c', root=blue?'#913f27':'#482234';
-    const gloss=blue?'#ffce57':'#b65632';
-    const lo=step===1?1:0, hi=step===2?1:0;
-    // Little boots, satchel and waving scarf.
-    r(-5-lo,-4-lo,4,4,ink); r(1+hi,-4-hi,5,4,ink);
-    r(-4-lo,-3-lo,2,2,brown); r(2+hi,-3-hi,3,2,brown);
-    r(3+hi,-3-hi,1,1,'#eca85a');
-    r(-8,-9,4,6,ink);r(-7,-8,3,4,brown);r(-7,-8,2,1,'#ecaa51');
-    r(-11,-9-hi,9,3,ink);r(-10,-8-hi,7,3,ink);r(-10,-8-hi,7,1,p[2]);
-    r(-9,-7-hi,6,1,p[1]);r(-10,-8-hi,1,1,p[4]);
-    r(-5,-10,11,8,ink);r(-6,-8,13,5,ink);
-    r(-4,-9,9,6,p[1]);r(-1,-9,6,6,p[2]);r(3,-7,2,3,p[3]);
-    r(0,-8,2,5,ivory);r(0,-5,2,2,gold);
-    r(-7+hi,-7-lo,4,4,ink);r(-6+hi,-6-lo,2,2,skin);
-    r(5-hi,-7-lo,4,4,ink);r(6-hi,-6-lo,2,2,skin);
-    // Locks of hair along the cheeks and around the ears.
-    if(blue) {
-      oval(r,-7,-13,4,5,ink);oval(r,7,-13,3,5,ink);
-      oval(r,-7,-13,3,4,hair);oval(r,7,-13,2,4,hair);
-      r(-9,-14,1,4,gloss);r(-8,-10,3,2,root);r(-7,-8,2,1,ink);
-      r(7,-11,2,2,root);
+    const r=rect(c), p=teams[team], kind=(id-1)%coats.length;
+    const [shade,fur,light]=coats[kind],cream='#fff3d4',pink='#ff9298';
+    const lo=+(step===1),hi=+(step===2);
+    // Fluffy tail and little hopping paws.
+    oval(r,-9,-6-hi,5,4,ink);oval(r,-9,-6-hi,4,3,fur);
+    oval(r,-11,-7-hi,2,2,cream);
+    for(const dir of [-1,1]){
+      const up=dir<0?lo:hi;
+      oval(r,dir*(4+up),-2-up,3,2,ink);
+      oval(r,dir*(4+up),-2-up,2,1,shade);
     }
-    oval(r,0,-14,9,7,ink);oval(r,0,-15,8,6,root);
-    r(-6,-17,14,7,ink);r(-5,-10,12,2,ink);r(-3,-8,8,1,ink);
-    r(-6,-17,13,6,skin);r(-4,-11,10,2,skin);r(-3,-9,8,1,shade);
-    r(-6,-15,2,5,shade);r(-2,-14,8,3,light);r(-3,-16,10,2,shade);
-    r(-7,-13,2,2,skin);r(-6,-13,1,1,cheek);
-    r(-7,-19,14,3,hair);r(-7,-18,4,4,root);r(-7,-17,2,5,hair);
-    r(-6,-17,3,2,hair);r(-6,-17,2,1,gloss);r(-4,-18,3,3,hair);
-    r(-1,-17,4,1,root);r(4,-18,3,3,hair);r(5,-16,2,2,root);
-    r(0,-10,3,1,cheek);r(1,-10,1,1,brown);
-    r(-4,-11,2,1,cheek);r(5,-11,2,1,cheek);
-    for(const eye of [-2,4]) {
-      r(eye,-13,2,1,ink);
-      if(!blink){r(eye,-14,2,3,ink);r(eye,-14,1,1,'#fffbe9');}
+    oval(r,0,-7,8,5,ink);oval(r,0,-7,7,4,fur);oval(r,1,-6,4,3,cream);
+    r(-11,-11-hi,7,4,ink);r(-10,-10-hi,6,2,p[2]);
+    for(const dir of [-1,1]){
+      const x=dir*7;
+      oval(r,x,-6-lo,2,2,ink);oval(r,x,-6-lo,1,1,light);
+      if(kind===1){
+        const u=dir*(5+hi);
+        oval(r,u,-23+lo,4,7,ink);oval(r,u,-23+lo,3,6,fur);
+        oval(r,u,-23+lo,1,4,pink);
+      }else if(kind===0||kind===3){
+        for(let j=0;j<10;j++){
+          const a=dir*(9-Math.floor(j/3)),w=1+Math.floor(j/2);
+          r(a-w,j-27+lo,2*w+1,1,ink);
+          if(j>0)r(a-w+1,j-27+lo,2*w-1,1,fur);
+          if(j>3)r(a-w+2,j-27+lo,2*w-3,1,pink);
+        }
+      }else{
+        oval(r,x,-22,5,5,ink);oval(r,x,-22,4,4,shade);oval(r,x,-22,2,2,pink);
+      }
     }
-    if(!blue) {
-      oval(r,-1,-20,9,5,ink);oval(r,-1,-20,8,4,p[1]);
-      r(-8,-22,13,4,p[2]);r(-6,-23,10,2,p[2]);r(-5,-24,7,1,p[3]);
-      r(-7,-22,4,1,p[3]);r(-6,-23,3,1,p[4]);r(4,-21,2,4,p[0]);
-      r(-10,-20,19,3,ink);r(-9,-20,17,2,p[0]);r(-9,-19,6,1,p[2]);
-      r(-3,-20,14,3,ink);r(-2,-20,12,2,p[2]);r(-1,-20,9,1,p[3]);
-      r(-7,-20,3,3,ink);r(-7,-20,2,2,gold);
-      // Golden feather.
-      r(-11,-26,4,4,ink);r(-9,-24,4,4,ink);r(-10,-25,2,3,gold);
-      r(-9,-23,2,2,'#ee811e');r(-8,-23,2,2,gold);r(-10,-25,2,1,ivory);
-      r(-8,-6,5,1,p[4]);r(-3,-8,6,1,p[3]);
-    } else {
-      r(-8,-22,15,4,ink);r(-6,-24,11,4,ink);r(-7,-26,9,3,ink);
-      r(-10,-27,8,4,ink);r(-11,-26,4,4,ink);
-      r(-8,-25,6,2,p[2]);r(-10,-25,3,2,p[1]);r(-8,-26,5,1,p[3]);
-      r(-5,-23,9,3,p[2]);r(-7,-21,13,3,p[2]);r(-6,-21,3,2,p[3]);
-      r(-4,-23,2,2,p[3]);r(2,-22,2,2,p[1]);r(-7,-20,13,1,p[0]);
-      r(-11,-19,21,3,ink);r(-10,-19,19,2,p[1]);r(-9,-19,11,1,p[3]);
-      r(8,-18,3,1,p[2]);r(-10,-19,2,1,p[4]);
-      star(r,-4,-20,gold);r(-11,-24,2,2,gold);
-      r(-5,-8,4,1,p[3]);r(-1,-8,2,2,gold);
+    oval(r,0,-10,9,4,ink);oval(r,0,-10,8,3,p[1]);
+    r(-6,-9,12,2,p[2]);r(-4,-9,6,1,p[3]);
+    r(1,-8,4,4,ink);r(2,-8,2,3,gold);r(2,-8,1,1,ivory);
+    // Stepped cheeks, soft cream muzzle, tiny reflected highlights.
+    oval(r,0,-16,11,8,ink);oval(r,0,-16,10,7,shade);
+    oval(r,0,-17,10,6,fur);oval(r,-2,-21,5,1,light);
+    oval(r,1,-13,8,3,cream);
+    if(kind===0){
+      oval(r,-6,-14,3,3,cream);oval(r,7,-14,3,3,cream);
+      r(-1,-22,3,3,cream);r(0,-19,1,3,cream);
     }
-    if(action) item(r,action,10,-8-lo);
+    if(kind===3)for(const u of [-3,0,3])r(u,-22,2,u?3:4,shade);
+    for(const x of [-4,5]){
+      if(kind===2)oval(r,x,-16,4,4,shade);
+      r(x+(x<0?-4:1),-14,3,2,pink);
+      r(x-1,-16,3,1,ink);
+      if(!blink){
+        r(x-1,-18,3,4,ink);r(x,-15,1,1,'#774448');
+        r(x-1,-18,2,1,ivory);r(x-1,-17,1,1,ivory);
+      }
+    }
+    r(0,-15,2,1,kind===1?'#bd586a':ink);
+    r(0,-14,1,1,ink);r(-2,-13,2,1,ink);r(1,-13,2,1,ink);
+    if(kind===1||kind===3){
+      star(r,-7,-21,p[2]);r(-7,-21,2,2,gold);
+    }
+    if(action)item(r,action,10,-7-lo);
   }
 
   function item(r,action,x,y) {
@@ -114,16 +117,6 @@
     }
   }
 
-  function little(c,id,step) {
-    const r=rect(c),p=teams[(id-1)%2];
-    r(-3,-3-step,2,3,ink);r(1,-4+step,2,3,ink);
-    r(-4,-8,8,6,ink);r(-3,-7,6,4,p[2]);r(-2,-7,1,3,p[4]);
-    r(-4,-12,8,7,ink);r(-3,-10,6,4,id%3?'#ffc68b':'#d8865c');
-    r(1,-9,1,2,ink);r(-3,-10,2,3,brown);
-    r(-4,-13,7,3,ink);r(-3,-13,5,2,p[2]);r(-4,-11,9,1,p[1]);
-    r(-1,-13,2,1,p[4]);
-  }
-
   function grave(c) {
     const r=rect(c);
     r(-9,-16,18,16,ink);r(-6,-19,12,4,ink);r(-7,-15,14,14,'#738098');
@@ -134,7 +127,7 @@
 
   // The new well grows from foundation stones to a roofed stone cistern.
   function well(c,ratio,s) {
-    c.save();c.translate(X(320),304);
+    c.save();c.translate(X(320),Y(304));
     const r=rect(c);
     oval(r,3,0,30,7,'#5443344d');oval(r,1,0,24,5,'#59433389');
     oval(r,0,-1,20,6,'#654638');oval(r,0,-1,15,4,'#352932');
@@ -192,7 +185,7 @@
   }
   function wellLabel(c,ratio) {
     const r=rect(c);
-    c.save();c.translate(X(320)-320,0);
+    c.save();c.translate(X(320)-320,Y(304)-304);
     plate(r,273,315,94,29,night);
     c.textAlign='center';c.textBaseline='middle';c.font='700 13px DM,Arial,sans-serif';
     c.fillStyle=ivory;c.fillText('Well  '+Math.round(ratio*100)+'%',320,326);
@@ -204,19 +197,13 @@
     const r=rect(c);
     for(const [x,y,i] of [[133,138,0],[507,138,1]]) {
       for(let k=0;k<23;k++){
-        const px=X(x)+(i?-k:k),py=y+Math.round(.31*k);
+        const px=X(x)+(i?-k:k),py=Y(y)+Math.round(.31*k);
         r(px,py-2,1,6,'#ad693a55');r(px,py-2,1,5,barren?'#dcad66':'#eec584');
         if(k%5===1) r(px,py-1,2,1,'#ffecb88e');
       }
-      c.save();c.translate(X(x),y);window.paintVillage(c,i,camps?.[i].cabins||0,barren);c.restore();
+      c.save();c.translate(X(x),Y(y));window.paintVillage(c,i,camps?.[i].cabins||0,barren);c.restore();
     }
-    // Both households face the same drought rule in this experiment.
-    // Reuse the bare field tiles from the left settlement on the right, too.
-    if(barren) {
-      c.drawImage(a,X(67),141,24,16,X(549),141,24,16);
-      c.drawImage(a,X(175),158,24,16,X(441),158,24,16);
-    }
-    c.save();c.translate(X(320),188);window.paintMarket(c,barren);c.restore();
+    c.save();c.translate(X(320),Y(188));window.paintMarket(c,barren);c.restore();
     return a;
   }
 
@@ -232,9 +219,9 @@
     camps.forEach((camp,i)=>{
       const xOf=x=>X(basePoint(i,x,0)[0]);
       const offset=i===2?109:0;
-      stock(r,xOf(130),offset+(i===2?152:95),camp,seconds);
+      stock(r,xOf(130),Y(offset+(i===2?152:95)),camp,seconds);
       for(const [j,[u,v]] of grove.entries()){
-        const y=v+(i===2?75:0);
+        const y=Y(v+(i===2?75:0));
         const x=xOf(u), wait=camp.trees[j]-day;
         oval(r,x+2,y,10,3,'#33472754');
         r(x-4,y-6,9,7,'#4e3431');r(x-3,y-5,6,5,'#996039');
@@ -255,7 +242,7 @@
         }
       }
       if(camp.post){
-        const x=xOf(173),y=125+offset;
+        const x=xOf(173),y=Y(115+offset);
         oval(r,x,y,14,3,'#3f332d66');
         for(const v of [-7,5]){r(x+v,y-25,4,26,ink);r(x+v+1,y-23,2,23,'#c58148');}
         for(let j=0;j<12;j++){r(x-6+j,y-3-j,3,2,brown);r(x+5-j,y-3-j,3,2,brown);}
@@ -288,13 +275,20 @@
   function locate(a,state,phase,featured){
     const team=teamOf(a),dir=direction(team),start=home(a.id,team);
     const teamAt=id=>teamOf(state.agents[id-1]||a);
-    const base={a,featured,x:X(start[0]),y:start[1],flip:dir<0};
+    const base={a,featured,x:X(start[0]),y:Y(start[1]),flip:dir<0};
     if(!a.alive||!phase||!a.action)return base;
     const local=(x,y)=>[mirror(dir,x),y];
     const lane=(a.id*7+state.day*3)%15;
     const road=[local(254,166+lane),local(290,207+lane)];
     let route=[start,...road], object, success=true;
     switch(a.action){
+      case 'house':case 'townhouse':case 'bakery':case 'workshop':case 'clinic':case 'school': {
+        const [x,y]=window.lotPosition(team,a.lot??state.camps[team].buildings.length);
+        object=[window.islandMap.original(x),originalY(y)];
+        route=[start,[object[0]-dir*8,object[1]+7]];
+        success=a.lot!=null;
+        break;
+      }
       case 'claim':
         object=sites[a.site].slice();
         route.push([object[0]-dir*11,object[1]+4]);break;
@@ -318,7 +312,7 @@
       }
       case 'cabin':
       case 'post':
-        object=a.action==='post'?basePoint(team,173,117):basePoint(team,state.camps[team].cabins?159:107,165);
+        object=a.action==='post'?basePoint(team,173,107):basePoint(team,state.camps[team].cabins?159:107,165);
         route=[start,local(200,153),[object[0]+dir*15,object[1]+10]];
         break;
       case 'rest': return base;
@@ -331,7 +325,7 @@
           object=local(332,209);route.push(local(308,218));
         }else{
           const pos=locate(victim,state,.52,false),u=window.islandMap.original(pos.x);
-          object=[u,pos.y-10];route.push([u-dir*19,pos.y+2]);
+          object=[u,originalY(pos.y-10)];route.push([u-dir*19,originalY(pos.y+2)]);
         }
         success=a.damage>0;
         break;
@@ -343,7 +337,8 @@
       case 'farm': {
         if(team===2){object=[370,320];route=[start,[355,315]];break;}
         const outer=(state.day+Math.floor((a.id-1)/2))%2===0;
-        object=outer?local(79,150):local(187,167);
+        const hall=X(team===0?133:507);
+        object=[window.islandMap.original(hall+dir*(outer?-54:54)),originalY(Y(138)+(outer?10:27))];
         route=outer?[start,local(217,199),local(133,207),local(111,184),local(103,159)]:
           [start,local(256,165),local(274,191),local(246,208),local(213,176)];
         break;
@@ -368,16 +363,16 @@
     const arrival=.36+lane*.004, departure=.63+lane*.003;
     const working=phase>=arrival&&phase<departure, returning=phase>=departure;
     const t=returning?(1-phase)/(1-departure):Math.min(1,phase/arrival);
-    if(object)object[0]=X(object[0]);
+    if(object)object=[X(object[0]),Y(object[1])];
     if(returning && (a.action==='settle'||a.action==='migrate')){
       route=[home(a.id,a.nextTeam),route[route.length-1]];
     }
-    const pos=along(route.map(([x,y])=>[X(x),y]),t);
+    const pos=along(route.map(([x,y])=>[X(x),Y(y)]),t);
     const work=clamp((phase-arrival)/(departure-arrival),0,1);
     const flip=working&&object?object[0]<pos.x:pos.flip!==returning;
     const carrying=a.action==='give'?work===0:
       a.action==='farm'?work>.5&&a.harvest>0:
-      ['cabin','post','build','guard','granary','research','bridge','claim','migrate','settle','tame','truce','alliance'].includes(a.action)?false:
+      ['house','townhouse','bakery','workshop','clinic','school','cabin','post','build','guard','granary','research','bridge','claim','migrate','settle','tame','truce','alliance'].includes(a.action)?false:
       a.action==='attack'?a.loot&&returning:success&&returning;
     return {...base,x:Math.round(pos.x),y:Math.round(pos.y),flip,walk:!working,
       working,object,work,success,held:carrying?(a.action==='ask'?'give':a.action):null};
@@ -418,7 +413,7 @@
       const lift=Math.round(12*Math.sin(f*Math.PI));
       item(r,'build',q.x+dir*(lift>5?9:14),q.y-9-lift);
       if(f<.5)r(x+dir*Math.round(10*f),y-lift,3,2,gold);
-    }else if(['build','post','cabin','farm','granary','research','bridge'].includes(verb)){
+    }else if(['house','townhouse','bakery','workshop','clinic','school','build','post','cabin','farm','granary','research','bridge'].includes(verb)){
       if(verb!=='farm'){
         const lift=Math.round(15*Math.sin(f*Math.PI));
         item(r,'build',q.x+dir*(lift>8?15:21),q.y-12-lift);
@@ -458,11 +453,11 @@
       r(u+6,v-7,1,1,ink);r(u+5,v-4,5,2,'#f78a73');
     }
   }
-  const sites={fields:[370,320],forest:[445,115],ford:[497,231]};
+  const sites={fields:[370,320],forest:[424,112],ford:[497,231]};
   function flags(r,land,t){
     if(!land)return;
     for(const [name,owner] of Object.entries(land)){
-      const [u,y]=sites[name],x=X(u);
+      const [u,v]=sites[name],x=X(u),y=Y(v);
       oval(r,x,y,6,2,'#40373758');
       r(x-1,y-20,2,21,brown);r(x-1,y-20,1,18,'#ffdea2');
       r(x-2,y-22,4,4,ink);r(x-1,y-21,2,2,gold);
@@ -476,7 +471,7 @@
   function footbridge(r){
     const x=X(510);
     for(let j=0;j<20;j++){
-      const u=x-20+2*j,y=235-Math.round(4*Math.sin(j/6));
+      const u=x-20+2*j,y=Y(235)-Math.round(4*Math.sin(j/6));
       r(u,y,2,11,brown);r(u,y,2,8,j%2?'#f8bc6d':'#d18a44');
       for(const b of [0,10]){
         r(u,y+b-5,2,2,brown);
@@ -508,13 +503,13 @@
       r(x-2,y-d,2,1,ivory);r(x+3,y-d,2,1,ivory);
     }
     for(const [u,v] of [[92,125],[245,230],[555,183],[376,288],[294,163]]) {
-      const x=Math.round(X(u)+13*wave(s*.13+u*.026)),y=Math.round(v+7*wave(s*.26+v*.74));
+      const x=Math.round(X(u)+13*wave(s*.13+u*.026)),y=Math.round(Y(v)+7*wave(s*.26+v*.74));
       const d=Math.round(1.6*wave(s*2.7+u*.17));
       r(x,y,1,2,brown);r(x-2,y+d,2,2,ivory);r(x+1,y+d,2,2,gold);
     }
     for(let i=0;i<28;i++) {
       const x=(i*181)%W;
-      const y=i%2 ? 385+i%14 : i%14;
+      const y=i%2 ? H-15+i%14 : i%14;
       const w=Math.round(3+3*Math.sin(s*3+i*8));
       if(w>1)r(x,y,w,1,'#f8ffed97');
     }
@@ -524,18 +519,19 @@
     const c=canvas.getContext('2d'), r=rect(c), worlds=[], terrain=[];
     const sprites=new Map();
     const mini=document.getElementById('overview').getContext('2d');
-    const chart=surface(216,100), map=chart.getContext('2d');
+    const chart=surface(W/4,H/4), map=chart.getContext('2d');
     let chartKey=-1;
     let hits=[];
-    const view={left:(W-640)/2,top:0,zoom:1};
+    const startZoom=.8;
+    const view={left:(W-640/startZoom)/2,top:(H-400/startZoom)/2,zoom:startZoom};
     function move(left,top,zoom){
-      view.zoom=clamp(zoom,1,2.5);
+      view.zoom=clamp(zoom,400/H,2.5);
       const w=640/view.zoom,h=400/view.zoom;
       view.left=clamp(left,0,W-w);
       view.top=clamp(top,0,H-h);
     }
     function sprite(id,step,blink,action,team=(id-1)%2) {
-      const key=[id%2,step,+blink,action,team].join(':');
+      const key=[id%coats.length,step,+blink,action,team].join(':');
       if(!sprites.has(key)) {
         const s=surface(32,32),ctx=s.getContext('2d');
         ctx.translate(16,30);character(ctx,id,step,blink,action,team);
@@ -556,7 +552,9 @@
       }
       if(!worlds[key]) worlds[key]=scenery(terrain[+dry],barren,camps);
       c.save();c.imageSmoothingEnabled=false;
-      const positions=agents.map(a=>locate(a,state,phase,(a.alive&&agents.length<=6)||a.id<=2||a.id===selectedID||a.id===follow));
+      const visible=agents.filter(a=>a.alive||!state.calendar||state.done-a.died<=3||a.id===selectedID);
+      const small=visible.filter(a=>a.alive).length<=6;
+      const positions=visible.map(a=>locate(a,state,phase,(a.alive&&small)||a.id<=2||a.id===selectedID||a.id===follow));
       const focus=positions.find(q=>q.a.id===follow&&q.a.alive);
       if(focus)move(focus.x-160,focus.y-120,2);
       const {zoom,left,top}=view;
@@ -573,10 +571,13 @@
           }
         }
       }
-      pantry(r,X(146));pantry(r,X(494));
+      c.save();c.translate(0,Y(187)-187);pantry(r,X(146));pantry(r,X(494));c.restore();
       if(camps?.[2]){
-        c.save();c.translate(X(320),247);c.scale(.7,.7);window.paintVillage(c,2,camps[2].cabins,barren);c.restore();
+        c.save();c.translate(X(320),Y(247));c.scale(.7,.7);window.paintVillage(c,2,camps[2].cabins,barren);c.restore();
       }
+      camps?.forEach((camp,i)=>{
+        if(camp.buildings?.length)window.paintDistrict(c,i,camp.buildings);
+      });
       resources(r,camps,state.day,seconds);
       flags(r,phase>.61?state.nextLand:state.land,seconds);
       if((phase>.61?state.nextBridges:state.bridges)?.length)footbridge(r);
@@ -595,7 +596,7 @@
         const child=a.age<(state.adult_age||10);
         const scale=child ? .75 : 1;
         const w=Math.round(10*scale);
-        const h=isDead?21:Math.round(27*scale);
+        const h=isDead?21:Math.round(30*scale);
         oval(r,x+1,y,w+1,featured?4:2,'#29243855');
         if(selected){
           oval(r,x,y,w+4,5,gold);oval(r,x,y,w+2,3,'#87633c');
@@ -640,11 +641,11 @@
       c.restore();
       if(chartKey!==key){
         map.imageSmoothingQuality='high';
-        map.drawImage(worlds[key],0,0,216,100);
+        map.drawImage(worlds[key],0,0,W/4,H/4);
         chartKey=key;
       }
       mini.drawImage(chart,0,0);
-      mini.fillStyle='#06173066';mini.fillRect(0,0,216,100);
+      mini.fillStyle='#06173066';mini.fillRect(0,0,W/4,H/4);
       const box=[left/4,top/4,160/zoom,100/zoom];
       mini.drawImage(chart,...box,...box);
       mini.strokeStyle=ivory;mini.lineWidth=3;mini.strokeRect(...box);
@@ -657,11 +658,11 @@
     }
     draw.pan=(dx,dy)=>move(view.left+dx/view.zoom,view.top+dy/view.zoom,view.zoom);
     draw.zoom=(factor,x=320,y=200)=>{
-      const next=clamp(view.zoom*factor,1,2.5);
+      const next=clamp(view.zoom*factor,400/H,2.5);
       const delta=1/view.zoom-1/next;
       move(view.left+x*delta,view.top+y*delta,next);
     };
-    draw.center=()=>move((W-640)/2,0,1);
+    draw.center=()=>move((W-640/startZoom)/2,(H-400/startZoom)/2,startZoom);
     draw.goto=(u,v)=>move(W*u-320/view.zoom,H*v-200/view.zoom,view.zoom);
     draw.hit=(x,y)=>{
       for(let i=hits.length-1;i>=0;i--) {

@@ -1,4 +1,4 @@
-// Painted into the scenery cache. All units are whole pixels in the 864 × 400 world.
+// Painted into the scenery cache. All units are whole pixels in the 1200 × 576 world.
 (() => {
   'use strict';
   // Ink, shade, midtone, lit face, trim, glint for the glazed roof tiles.
@@ -184,9 +184,8 @@
   }
 
   function field(r,dry,index,side) {
-    // Brook has a spring, Mallow retains some crops, Ember dries out first.
-    const loss=dry?[6,1,4][index]:0;
-    const wilt=dry && index!==1;
+    const loss=dry?6:0;
+    const wilt=dry;
     r(-11,-12,22,14,'rgba(55,43,37,.28)');
     r(-12,-13,23,14,'#975134'); r(-12,-13,23,1,'#ca783a');
     for(let row=0;row<4;row++) {
@@ -297,6 +296,66 @@
     if(level>=1) place(ctx,-26,31,false,cottage,p,true);
     if(level>=2) place(ctx,26,31,true,cottage,p,false);
   };
+  // Lots fan out beside the hall. The same coordinates guide builders.
+  const outskirts=[
+    [68,-10],[96,-10],[124,-10],[-68,-10],[-96,-10],
+    [96,-43],[124,-43],[152,-43],[68,-43],[-68,-43],
+    [85,76],[113,76],[141,76],[169,76],[197,76],
+    [85,108],[113,108],[141,108],[169,108],[197,108]
+  ];
+  window.lotPosition=(team,index)=>{
+    const {x:X,y:Y}=window.islandMap;
+    if(team===2){
+      const side=index%2?1:-1, row=Math.floor(index/10);
+      return [X(320)+side*(66+28*(Math.floor(index/2)%5)),Y(247)-row*33];
+    }
+    const [dx,dy]=outskirts[index];
+    return [X(team?507:133)+(team?-dx:dx),Y(138)+dy];
+  };
+
+  function building(r,p,kind,variant){
+    const tall=kind==='townhouse'||kind==='school';
+    const roof=kind==='clinic'?roofs[0]:kind==='bakery'?roofs[2]:p;
+    const rise=tall?9:0;
+    cottage((x,y,w,h,c)=>r(x,y-rise,w,h,c),roof,variant);
+    if(tall){
+      r(-9,-9,19,10,ink);r(-8,-8,17,7,plaster);
+      for(const x of [-7,4]){
+        r(x,-7,4,5,wood);r(x+1,-6,2,3,gold);r(x+1,-6,1,2,cream);
+      }
+      r(-3,-8,6,8,wood);r(-2,-7,4,7,beam);r(-1,-5,1,1,gold);
+    }
+    if(kind==='school'){
+      r(-4,-35,9,8,ink);r(-3,-34,7,6,cream);
+      r(0,-33,1,3,wood);r(0,-31,2,1,wood);
+      r(-5,-36,11,2,wood);r(-3,-37,7,1,gold);
+    }else if(kind==='clinic'){
+      r(-5,-15,10,9,ink);r(-4,-14,8,7,'#fffdf2');
+      r(-1,-13,2,5,'#e22b48');r(-3,-12,6,2,'#e22b48');
+    }else if(kind==='bakery'){
+      for(let i=0;i<6;i++)r(-9+3*i,-10,3,5,i%2?cream:'#dd5741');
+      r(-9,-4,19,4,wood);
+      for(let i=-8;i<8;i+=6){r(i,-6,5,3,oak);r(i+1,-7,3,2,warm);}
+    }else if(kind==='workshop'){
+      chimney(r,6,-25);chimney(r,6,-20);
+      r(-8,-10,12,10,wood);r(-7,-8,10,7,ink);
+      r(-6,-4,8,3,'#ec6734');r(-4,-6,3,5,gold);
+      r(5,-3,6,3,ash);r(6,-6,3,4,stone);
+    }
+  }
+
+  window.paintDistrict=(ctx,team,buildings)=>{
+    const lots=buildings.map((kind,i)=>[...window.lotPosition(team,i),kind,i]);
+    const r=brush(ctx);
+    for(const [x,y] of lots){
+      r(x-14,y-5,28,12,'#b19156');r(x-14,y-4,28,10,'#edc985');
+      for(let k=0;k<4;k++)r(x-13+k*7,y+3,6,2,'#f9dfa2');
+    }
+    for(const [x,y,kind,i] of lots.sort((a,b)=>a[1]-b[1])){
+      place(ctx,x,y,i%2===1,building,roofs[team],kind,i%3);
+    }
+  };
+
   window.paintMarket = function paintMarket(ctx,dry) {
     place(ctx,-15,3,false,stall,dry,0);
     place(ctx,15,3,false,stall,dry,1);

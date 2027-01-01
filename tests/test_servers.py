@@ -14,7 +14,8 @@ class LocalServers(TestCase):
     def test_qwen_private_models(self):
         events = []
         class Server:
-            def __init__(self, threads, agent, stores):
+            def __init__(self, threads, agent, stores, model):
+                self.model = model
                 self.agent = agent
                 events.append(("open", agent))
 
@@ -24,8 +25,8 @@ class LocalServers(TestCase):
             def decide(self, req):
                 reply = {"action": "ask" if "ask" in req["choices"] else "farm"}
                 if req["partner"]:
-                    reply["family"] = "yes"
-                return dict(agent=self.agent, model="qwen3:14b", raw=json.dumps(reply), ms=1,
+                    reply["family"] = "yes" if req["messages"][1]["content"].startswith("Year 1.") else "no"
+                return dict(agent=self.agent, model=self.model, raw=json.dumps(reply), ms=1,
                             in_tokens=1, out_tokens=1)
 
             def close(self):
@@ -37,9 +38,9 @@ class LocalServers(TestCase):
                 contextlib.redirect_stdout(io.StringIO()):
             w = run.run(options)
             paid.assert_not_called()
-            self.assertEqual([a["model"] for a in w["agents"]], ["qwen3:14b"] * 3)
-            self.assertEqual(events, [("open", 1), ("close", 1),
-                                      ("open", 2), ("close", 2)] * 3 + [("open", 3), ("close", 3)])
+            self.assertEqual([a["model"] for a in w["agents"]], ["qwen3:4b"] * 3)
+            sequence = [1,2, 1,2,3, 1,2,3]
+            self.assertEqual(events, [(event,i) for i in sequence for event in ("open","close")])
             from report import render
             render(w, Path(tmp)/"runs"/"42"/"qwen")
 
@@ -48,7 +49,7 @@ class LocalServers(TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             installed = root / "installed"
-            manifest = installed / engines.MANIFEST
+            manifest = installed / engines.manifest_path("qwen3:4b")
             manifest.parent.mkdir(parents=True)
             blob = Path("blobs") / ("sha256-" + "a"*64)
             (installed / blob).parent.mkdir()
