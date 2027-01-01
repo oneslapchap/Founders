@@ -57,6 +57,7 @@ Intel Mac mini running Windows | Two founders per experiment
    For troubleshooting, commands, filming and GitHub instructions see README.md.
 
 6. Filming
-   Open the HTML playback in a browser. Space steps one day, A toggles automatic
-   playback, F toggles film mode, Family shows generations. Click a person to inspect
-   decisions. Use OBS to capture the browser after the run. See VIDEO.md for narration.
+   Open replay.html and press Space to play or pause. Next day plays one day.
+   Drag the timeline to pause anywhere. Use [ and ] for speed, C for camera,
+   H for labels and F for film mode. Escape returns to the controls.
+   Capture the replay in OBS after the run. See VIDEO.md for details.

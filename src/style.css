@@ -75,3 +75,8 @@ body{font-size:14px}h1{font-size:1.28em}#mode{font-size:.7em;padding:.48em .62em
 #cast{padding:0 .65em .8em;gap:.38em}.card{font-size:clamp(10px,2.85vw,14px);padding:.66em}.persona{gap:.35em}.persona .arrow{display:none}.persona canvas{width:2.55em;height:2.55em}.choice{padding:.5em .2em}.choice span{font-size:.78em}.meta{font-size:.86em}
 #caption{font-size:.8em}#climate{padding:.68em 1em}.header{padding:.64em 1em}.duo{flex-wrap:wrap}
 }
+
+.dock select{font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:.55em;padding:.5em;max-width:10em}
+#trend{display:block}
+.film #trend,.film #seek,.film #caption,.film #film{display:none}
+.film #island{cursor:none}

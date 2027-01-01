@@ -16,7 +16,10 @@
 <div id="caption" hidden></div>
 <button id="film" title="Film mode (F)" aria-label="Film mode"><i data-i="expand"></i></button>
 </div>
-<svg id="trend" viewBox="0 0 300 30" style="width:100%;height:28px;display:block;background:#edf5dd;border-radius:8px" preserveAspectRatio="none"></svg><input id="seek" aria-label="Seek to day" type="range" min="0" style="width:100%;accent-color:#32856a"><div class="dock"><button id="step" class="green" disabled>Next day</button><button id="auto" disabled>Auto</button><div class="timeline" id="days"></div></div>
+<svg id="trend" viewBox="0 0 300 30" style="width:100%;height:28px;background:#edf5dd;border-radius:8px" preserveAspectRatio="none"></svg><input id="seek" aria-label="Seek through replay" step="any" type="range" min="0" style="width:100%;accent-color:#32856a"><div class="dock"><button id="step" class="green" disabled>Next day</button><button id="auto" disabled>Auto</button><select id="speed" aria-label="Playback speed" title="Speed ([ and ])">
+<option value=".25">0.25x</option><option value=".5">0.5x</option><option selected value="1">1x</option><option value="2">2x</option><option value="4">4x</option><option value="8">8x</option><option value="16">16x</option></select>
+<select id="camera" aria-label="Camera" title="Follow villager (C)"></select>
+<div class="timeline" id="days"></div></div>
 </section>
 <aside>
 <div id="climate"><div><strong id="day">Day 1</strong><small> of 100</small></div><b id="weather"></b></div>

@@ -1,5 +1,16 @@
 # Can Two Tiny AIs Outlive GPT?
 
+## Recording the replay
+
+Run the simulation first. For example, `py -3 run.py local --seed 42 --until 10` runs through day ten with the local model. Open `runs/42/local/replay.html` in a browser. Repeating the command for a completed stage rebuilds the viewer using saved decisions.
+
+1. Press Space to play. Use ] to scan up to 16x and [ to slow down to 0.25x. At 1x each day lasts 12 seconds.
+2. Drag the slider to pause at a shot or use the left and right arrows to jump to day boundaries. Next day plays to the next dinner.
+3. Press C to cycle between the whole island and a close-up of each living villager. F switches to a 16:9 view. H hides or restores names and the well meter. Escape leaves film mode.
+4. Start OBS, then press Space to roll. Rewind and repeat for another angle. Playback is offline. Capturing a clip takes as long as playing that clip at your chosen speed.
+
+The log records decisions and outcomes. The replay illustrates them with repeatable walking routes and gestures. Villagers use the pantry in the target's village for food transfers. Describe the AI's choices using the log. The walking paths are choreography.
+
 ## Hook · 0:00
 
 > For the supplied Linux pilot only, label the source and freeze on day ten.

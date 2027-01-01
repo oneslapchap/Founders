@@ -214,43 +214,109 @@
     return a;
   }
 
-  function home(id) {
-    if(id===1) return [228,170];
-    if(id===2) return [412,170];
+  // Mirror the two villages around the market. All routes start and end at
+  // the same doorstep so seeking needs no simulation or previous frame.
+  const side=id=>id%2?1:-1;
+  const mirror=(dir,x)=>320+(x-320)*dir;
+  function home(id){
     const row=(id-1)>>1;
-    const stride=1.618034*row;
-    const a=stride*Math.PI*2;
-    const m=Math.sqrt(.2+.8*((row*37)%61)/61);
-    return [((id%2)?145:495)+m*81*Math.cos(a),154+m*51*Math.sin(a)];
+    return [mirror(side(id),228-row%4*36),170+row%4*11+Math.floor(row/4)%3*8];
   }
-  function locate(a,agents,phase,featured) {
-    const id=a.id, start=home(id), left=id%2===1, dir=left?1:-1;
-    const moving=!!(a.alive && a.action);
-    const p=moving ? clamp(.5-Math.cos(phase*Math.PI*2)*.6,0,1) : 0;
-    let [x,y]=start, tx=x, ty=y;
-    if(a.action==='build') {
-      tx=featured?320-dir*56:320+dir*(32+id*13%51);
-      ty=featured?306:274+id*17%77;
-    } else if(a.action==='farm'){
-      tx=featured?(left?144:496):x+dir*(id*31%65-32);
-      ty=featured?210:160+id*21%40;
-    } else if(a.action==='give'||a.action==='steal'||a.action==='raid'){
-      const other=agents.find(b=>b.id===a.target);
-      const meet=other && other.alive && other.target===id &&
-        (other.action==='give'||other.action==='steal');
-      if(meet && id<=2 && other.id<=2) {
-        tx=320-dir*39;ty=222;
-      } else {
-        const dest=home(other?other.id:(left?2:1));
-        tx=dest[0]-(featured?dir*65:0);
-        ty=dest[1]+(featured?24:12);
+  function along(points,t){
+    const lengths=[];
+    let total=0;
+    for(let i=1;i<points.length;i++){
+      const [x,y]=points[i-1];
+      total+=Math.hypot(points[i][0]-x,points[i][1]-y);
+      lengths.push(total);
+    }
+    const distance=t*total;
+    const i=lengths.findIndex(n=>n>=distance);
+    const [x,y]=points[i], dx=points[i+1][0]-x, dy=points[i+1][1]-y;
+    const f=(distance-(lengths[i-1]||0))/(Math.hypot(dx,dy)||1);
+    return {x:x+dx*f,y:y+dy*f,flip:dx<0};
+  }
+  function locate(a,state,phase,featured){
+    const dir=side(a.id), start=home(a.id);
+    const base={a,featured,x:start[0],y:start[1],flip:dir<0};
+    if(!a.alive||!phase||!a.action)return base;
+    const local=(x,y)=>[mirror(dir,x),y];
+    const lane=(a.id*7+state.day*3)%15;
+    const road=[local(254,166+lane),local(290,207+lane)];
+    let route=[start,...road], object, success=true;
+    switch(a.action){
+      case 'build':
+        object=local(301,300);
+        route.push(local(318,241),local(302,268),local(281,305+lane/2));
+        break;
+      case 'farm': {
+        const outer=(state.day+Math.floor((a.id-1)/2))%2===0;
+        object=outer?local(79,150):local(187,167);
+        route=outer?[start,local(217,199),local(133,207),local(111,184),local(103,159)]:
+          [start,local(256,165),local(274,191),local(246,208),local(213,176)];
+        break;
+      }
+      case 'wait':
+        route.push(local(314,232),local(292,260),local(268+lane,275+lane));
+        break;
+      default: {
+        // The target may be away working. Deliver or collect at their pantry.
+        const donor=state.agents.find(b=>a.outcome==='fed by '+b.name);
+        const dest=side(a.action==='ask'?(donor?.id||a.parents[0]||a.id):(a.target||a.id));
+        object=[mirror(dest,146),187];
+        if(dir!==dest)route.push(local(350,211+lane),local(388,174+lane),local(428,192));
+        else route=[start,local(232,152),local(262,180),local(224,211)];
+        const visitor=state.agents.some(b=>b.id<a.id && b.alive &&
+          ['give','steal','raid'].includes(b.action) && side(b.target)===dest);
+        route.push([mirror(dest,visitor?121:168),195+lane/2]);
+        success=/^(gave |stole |fed by )/.test(a.outcome)||a.loot>0;
       }
     }
-    const arc=a.action==='farm'?16:a.action==='build'?0:20;
-    x+=(tx-x)*p; y+=(ty-y)*p+arc*p*(1-p)*4;
-    const flip=Math.abs(tx-start[0])<2 || !moving || p<.01 ? !left :
-      (tx<start[0])!==(phase>.58);
-    return {a,featured,x:Math.round(x),y:Math.round(y),p,flip};
+    const arrival=.36+lane*.004, departure=.63+lane*.003;
+    const working=phase>=arrival&&phase<departure, returning=phase>=departure;
+    const t=returning?(1-phase)/(1-departure):Math.min(1,phase/arrival);
+    const pos=along(route,t);
+    const work=clamp((phase-arrival)/(departure-arrival),0,1);
+    const flip=working&&object?object[0]<pos.x:pos.flip!==returning;
+    const carrying=a.action==='give'?work===0:
+      a.action==='farm'?work>.5&&state.harvest>0:
+      a.action==='build'?false:success&&returning;
+    return {...base,x:Math.round(pos.x),y:Math.round(pos.y),flip,walk:!working,
+      working,object,work,success,held:carrying?(a.action==='ask'?'give':a.action):null};
+  }
+
+  function pantry(r,x){
+    oval(r,x,191,13,3,'#49362d55');
+    r(x-10,178,21,14,ink);
+    for(let j=0;j<3;j++){
+      r(x-9,179+j*4,19,3,'#bc693e');r(x-8,179+j*4,17,1,'#ffb960');
+    }
+    r(x-8,175,16,5,brown);r(x-7,176,14,3,gold);
+    for(let i=-5;i<6;i+=4)r(x+i,176,2,2,ivory);
+    r(x-2,182,5,5,ink);r(x-1,183,3,3,gold);
+  }
+  function interact(r,q,harvest){
+    if(!q.working||!q.object)return;
+    const [x,y]=q.object, verb=q.a.action;
+    const f=q.work*4%1;
+    if(verb==='build'||verb==='farm'){
+      if(verb==='build'){
+        const dir=q.flip?-1:1;
+        const lift=Math.round(15*Math.sin(f*Math.PI));
+        item(r,'build',q.x+dir*(lift>8?15:21),q.y-12-lift);
+      }
+      for(let i=-1;i<=1;i++){
+        r(x+Math.round(i*f*12),y-Math.round(13*Math.sin(f*Math.PI))+i*3,3,3,
+          verb==='build'?ivory:harvest?gold:brown);
+      }
+    }else if(q.success){
+      const t=verb==='give'?q.work:1-q.work;
+      const px=Math.round(q.x+(x-q.x)*t);
+      const py=Math.round(q.y-10+(y-q.y)*t-22*Math.sin(t*Math.PI));
+      oval(r,px,py,6,4,brown);oval(r,px,py-1,5,3,gold);r(px-3,py-3,5,1,ivory);
+    }else{
+      for(let i=-4;i<=4;i++)for(const d of [-1,1])r(x+i,y-25+d*i,2,2,'#bf3343');
+    }
   }
 
   function ambience(c,s) {
@@ -289,30 +355,48 @@
       }
       return sprites.get(key);
     }
-    function draw(state,phase=0,seconds=0,selectedID=null) {
-      const dry=!!state.dry, ratio=clamp(state.well||0,0,1);
+    function draw(state,phase=0,seconds=0,selectedID=null,follow=0,showLabels=true) {
+      const dry=!!state.dry;
+      const progress=clamp((phase-.44)/.16,0,1);
+      const ratio=clamp(state.well+(state.builders||0)*progress/state.needed,0,1);
       const agents=state.agents, n=agents.length;
       const scale=n<=12?2:1.5;
-      const barren=dry&&ratio<1, key=+dry+Number(barren);
+      const barren=dry&&state.well<1, key=+dry+Number(barren);
       if(!terrain[+dry]) {
         terrain[+dry]=surface();
         window.paintIsland(terrain[+dry].getContext('2d'),dry);
       }
       if(!worlds[key]) worlds[key]=scenery(terrain[+dry],barren);
       c.save();c.imageSmoothingEnabled=false;
-      c.drawImage(worlds[key],0,0);well(c,ratio,seconds);wellLabel(c,ratio);
+      const positions=agents.map(a=>locate(a,state,phase,a.id<=2||a.id===selectedID||a.id===follow));
+      const focus=positions.find(q=>q.a.id===follow&&q.a.alive);
+      const zoom=focus?2:1;
+      const left=focus?clamp(focus.x-160,0,320):0;
+      const top=focus?clamp(focus.y-126,0,200):0;
+      c.scale(zoom,zoom);c.translate(-left,-top);
+      c.drawImage(worlds[key],0,0);well(c,ratio,seconds);
+      if(showLabels)wellLabel(c,ratio);
+      for(const q of positions){
+        if(q.a.action==='farm'&&state.harvest&&q.work>.5){
+          const [x,y]=q.object;
+          for(let j=0;j<4;j++){
+            r(x-11,y-8+j*3,21,3,'#995334');
+            r(x-10,y-8+j*3,20,1,'#d27a3c');
+          }
+        }
+      }
+      pantry(r,146);pantry(r,494);
       ambience(c,seconds);
       hits=[];
       const labels=[];
-      const positions=agents.map(a=>locate(a,agents,phase,a.id<=2||a.id===selectedID));
       positions.sort((a,b)=>a.featured-b.featured||a.y-b.y);
       for(const q of positions) {
-        const {a,x,y,featured,p,flip}=q, id=a.id, selected=selectedID===id;
+        const {a,x,y,featured,walk,flip}=q, id=a.id, selected=selectedID===id;
         const isDead=a.alive===false;
         const clock=seconds+id*.243;
-        const walk=p>0&&p<1, step=walk?1+((clock*7|0)%2):0;
+        const step=walk?1+((clock*7|0)%2):0;
         const blink=(clock*1.03%3.4)<.13;
-        const bob=isDead?0:Math.round(walk?.5+1.5*Math.abs(wave(clock*1.75)):1+wave(clock*1.1));
+        const bob=isDead?0:q.working&&q.object?Math.round(3*wave(q.work*4)):Math.round(walk?.5+1.5*Math.abs(wave(clock*1.75)):1+wave(clock*1.1));
         const w=featured?Math.round(10*scale):8;
         const h=featured?(isDead?21:Math.round(27*scale)):24;
         oval(r,x+1,y,w+1,featured?4:2,'#29243855');
@@ -324,12 +408,13 @@
           if(isDead) grave(c);
           else {
             const size=32*scale;
-            c.drawImage(sprite(id,step,blink,a.action),-size/2,-30*scale,size,size);
+            c.drawImage(sprite(id,step,blink,q.held),-size/2,-30*scale,size,size);
           }
-          labels.push({x,y:y-h-bob-7,id,selected,name:a.name,blue:(id-1)%2,isDead});
-        } else if(!isDead) c.drawImage(sprite(id,step,blink,a.action),-13,-24,26,26);
+          if(showLabels)labels.push({x,y:y-h-bob-7,id,selected,name:a.name,blue:(id-1)%2,isDead});
+        } else if(!isDead) c.drawImage(sprite(id,step,blink,q.held),-13,-24,26,26);
         else {r(-1,-5,2,6,'#77747a');r(-2,-4,4,2,'#77747a');}
         c.restore();
+        interact(r,q,state.harvest);
         hits.push({x,y,w:w+3,h:h+4,id});
       }
       c.textAlign='center';c.textBaseline='middle';c.font='700 16px DM,Arial,sans-serif';
@@ -348,6 +433,9 @@
         hits.push({x,y,w:w+2,h:25,id});
       }
       c.restore();
+      for(const h of hits){
+        h.x=(h.x-left)*zoom;h.y=(h.y-top)*zoom;h.w*=zoom;h.h*=zoom;
+      }
     }
     draw.hit=(x,y)=>{
       for(let i=hits.length-1;i>=0;i--) {

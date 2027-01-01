@@ -6,11 +6,12 @@
   const move={ask:'Ask',wait:'Wait',raid:'Raid',farm:'Farm',give:'Give',steal:'Steal',build:'Build'};
   const symbol={ask:'heart',wait:'bread',raid:'theft',farm:'bread',give:'heart',steal:'theft',build:'hammer'};
   const escape=value=>String(value).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-  let w,revision=0,busy=false,auto=false,trip=null,selected=0,idle,timer,phase=0;
-  const pause=ms=>new Promise(r=>setTimeout(r,ms));
-  const day=()=>busy?w.day:(w.done||1);
+  // One playhead in fractional days drives motion, effects, and the camera.
+  const dayMs=12000;
+  let w,position=0,playing=false,stopAt=0,lastTime=null,selected=0,idle,trip,labels=true;
+  const day=()=>trip?w.day:(w.done||1);
   function open(title,body){
-    auto=false;clearTimeout(timer);controls();
+    playing=false;controls();
     $('sheet').innerHTML='<h2>'+title+'<button id="close" class="close" aria-label="Close">×</button></h2>'+body;
     $('close').onclick=()=>$('modal').close();
     if(!$('modal').open)$('modal').showModal();
@@ -23,12 +24,12 @@
     $('caption').textContent=s;
   }
   function controls(){
-    $('step').disabled=!w||busy||auto;
-    $('step').innerHTML=w?.over?I('reset')+(replay?'Replay':'New run'):I('play')+(busy?'Working…':'Next day');
-    $('auto').disabled=!w||w.over||(!auto&&busy);
-    $('auto').classList.toggle('on',auto);$('auto').innerHTML=auto?I('pause')+'Pause':I('fast')+'Auto';
-    for(const k of ['restart','save','ledger'])$(k).disabled=!w||busy;
-    $('info').disabled=busy; $('seek').disabled=busy||auto;
+    $('step').disabled=!w||playing;
+    $('step').innerHTML=w?.over?I('reset')+'Restart':I('play')+'Next day';
+    $('auto').disabled=!w||replay.length<2;
+    $('auto').classList.toggle('on',playing);
+    $('auto').innerHTML=playing?I('pause')+'Pause':I('play')+(w?.over?'Replay':'Play');
+    for(const k of ['restart','save','ledger','info','seek'])$(k).disabled=!w;
   }
   function climate(){
     const n=day(),dry=n%10>=4;
@@ -41,10 +42,10 @@
   }
   function sync(){
     controls();climate();
-    $('seek').max=replay.length-1;
-    $('seek').value=w.done;
-    $('seek').disabled=busy||auto;
-    $('seek').oninput=e=>{if(!busy&&!auto){w=replay[+e.target.value];setStatus('');sync();}};
+    const camera=$('camera'), prior=camera.value;
+    camera.replaceChildren(new Option('Island','0'),...w.agents.filter(a=>a.alive).map(a=>new Option('Follow '+a.name,a.id)));
+    camera.value=prior;
+    if(camera.selectedIndex<0)camera.selectedIndex=0;
     const alive=w.agents.filter(a=>a.alive).length;
     $('mode').textContent=w.lineup==='demo'?'DEMO · No AI':model(w.agents[0].model)+' · Replay';
     $('mode').classList.toggle('replay',!!replay);
@@ -81,7 +82,7 @@
     idle={...w,dry:!!row?.dry};
   }
   function inspect(id){
-    if(busy||!w)return;
+    if(!w)return;
     const a=w.agents[id-1];
     selected=id;
     const days=w.log.filter(r=>r.decisions.some(d=>d.request.agent===a.id)).reverse();
@@ -96,7 +97,7 @@
       }).join(''):'<p>Choose Next day to see this villager’s first move. Each agent receives its own two most recent daily memories.</p>'));
   }
   $('family').onclick=()=>{
-    if(!w||busy)return;
+    if(!w)return;
     const lineage=w.agents.map(a=>'<p><b>G'+a.generation+' · '+a.name+'</b> · '+a.trait+' · '+(a.alive?'age '+a.age:'died D'+a.died)+'<br>'+(a.parents.length?a.parents.map(id=>w.agents[id-1].name).join(' + ')+' → '+a.name+' (D'+a.born+')':'Founder')+'</p>');
     open('Family tree', '<p>'+w.pending.map(p=>p.parents.map(i=>w.agents[i-1].name).join(' + ')+' · due D'+p.due).join('<br>')+'</p>'+lineage.join(''));
   };
@@ -107,51 +108,66 @@
         r.decisions.map(d=>'<p><strong>'+escape(d.name)+'</strong> '+escape(d.outcome)+' · '+d.remaining+' left</p><pre>'+escape(d.raw)+'</pre>').join('')+'</details>').join(''));
     document.querySelectorAll('.who').forEach(b=>b.onclick=()=>inspect(+b.dataset.id));
   }
-  function reset(){
-    if(busy)return;
-    auto=false;clearTimeout(timer);
-    if(replay){w=replay[0];setStatus('');sync();return;}
+  function seek(value){
+    playing=false;
+    setPosition(value);
+    controls();
   }
+  function reset(){seek(0);}
   function save(){
     const a=document.createElement('a');
     const url=URL.createObjectURL(new Blob([JSON.stringify(w,null,2)],{type:'application/json'}));
     a.href=url;a.download='island-'+w.seed+'-'+w.lineup+'-day-'+w.done+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   }
-  async function step(){
-    if(!w||busy||$('modal').open)return;
-    if(w.over){reset();return;}
-    busy=true;controls();climate();
-    const count=w.agents.filter(a=>a.alive).length;
-    setStatus(replay?'Recorded run · Day '+w.day:'Day '+w.day+' · Waiting for '+count+' decisions…');
-    try{
-      const next=replay[w.done+1];
-      
-      const row=next.log[next.log.length-1];
-      const actors=next.agents.slice(0,w.agents.length).map((a,i)=>({...a,alive:!!w.agents[i]?.alive,action:!!w.agents[i]?.alive?a.action:null}));
-      trip={state:{...w,agents:actors},start:performance.now()};
-      setStatus(row.decisions.length<=2?row.decisions.map(d=>d.name+' · '+move[d.action]).join('     /     '):row.decisions.length+' decisions');
-      await pause(2250);
-      trip=null;w=next;
-      if(w.over)auto=false;
-      setStatus(w.over?'Day '+w.done+' · '+w.agents.filter(a=>a.alive).length+' of '+w.agents.length+' survived':'');
-    }catch(error){
-      auto=false;trip=null;
-      setStatus('Turn paused. '+error.message);
-    }finally{
-      busy=false;sync();
-      if(auto)timer=setTimeout(step,1500);
+  function setPosition(value){
+    position=Math.max(0,Math.min(value,replay.length-1));
+    $('seek').value=position;
+    const index=Math.floor(position), next=replay[index+1];
+    const changed=w!==replay[index];
+    if(changed){
+      w=replay[index];
+      trip=null;
+      sync();
+    }
+    if(position>index && next){
+      if(!trip){
+        const row=next.log[index];
+        const agents=w.agents.map(a=>({...a,action:null,target:null}));
+        for(const d of row.decisions){
+          const a=agents[d.request.agent-1];
+          Object.assign(a,{action:d.action,target:d.request.target,outcome:d.outcome,loot:d.loot});
+        }
+        trip={...w,agents,dry:row.dry,harvest:row.yield,builders:agents.filter(a=>a.action==='build').length};
+        climate();
+        setStatus('Day '+row.day+' · '+(row.decisions.length<=4?
+          row.decisions.map(d=>d.name+' · '+move[d.action]).join('   /   '):row.decisions.length+' decisions'));
+      }
+    }else{
+      trip=null;
+      climate();
+      setStatus(w.over?'Day '+w.done+' · Playback end':'');
     }
   }
+  function play(end){
+    if(w.over)reset();
+    stopAt=end;
+    playing=true;
+    lastTime=null;
+    controls();
+  }
+  function step(){
+    if(w.over)reset();
+    else play(w.done+1);
+  }
   function autoplay(){
-    if(w.over)return;
-    clearTimeout(timer);auto=!auto;controls();
-    if(auto&&!busy)step();
+    if(playing){playing=false;controls();}
+    else if(replay.length>1)play(replay.length-1);
   }
   function info(){
     open('Survive 100 days','<p>'+(replay?'Playback shows saved decisions. DEMO uses random choices. Every ten days the well resets. Day ten allows a raid if two allies join. Two eligible adults must both vote yes. Each contributes one meal. Birth takes three days. Children can ask for food or wait. Adulthood begins at age 10 and life ends at 60.':'Each agent receives a separate turn with one shared SmolLM2 model. It sees its own last two memories and one neighbor’s food and hunger. All actions resolve together after the final response.')+'</p>'+
       '<p><strong>Farm</strong> grows two meals. During drought on days 4–9 of each season, unprotected farms produce nothing. <strong>Build</strong> adds one unit of work to the shared well. Irrigation starts the next day.</p>'+
       '<p><strong>Give</strong> or <strong>Steal</strong> transfers one existing meal to or from the displayed neighbor. Dinner costs one meal. Two consecutive misses are fatal.</p>'+
-      '<p>Click a villager to inspect its actual inputs and outputs. <kbd>Space</kbd> advances a day. <kbd>A</kbd> toggles Auto. <kbd>F</kbd> switches to 16 by 9 film mode.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');
+      '<p>Click a villager to inspect its actual inputs and outputs. Each day lasts 12 seconds at 1x. Routes illustrate recorded actions. Cards and the log show the last completed day. Drag the timeline to pause anywhere. Space or A plays and pauses. Use [ and ] for speed, arrows to jump days, C to cycle cameras, H to toggle labels, and F for clean 16:9 film mode. Press F or Escape to exit.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');
   }
   function film(){document.body.classList.toggle('film');}
   $('step').onclick=step;$('auto').onclick=autoplay;$('restart').onclick=reset;$('save').onclick=save;$('ledger').onclick=history;
@@ -159,29 +175,46 @@
   $('island').onclick=e=>{
     const rect=$('island').getBoundingClientRect();
     const id=draw.hit((e.clientX-rect.x)*640/rect.width,(e.clientY-rect.y)*400/rect.height);
-    if(id)inspect(id);
+    if(document.body.classList.contains('film'))film();
+    else if(id)inspect(id);
   };
   document.onkeydown=e=>{
     if($('modal').open||e.altKey||e.ctrlKey||e.metaKey||e.repeat||!w)return;
-    if(e.key===' '){e.preventDefault();if(auto)autoplay();else step();}
-    if(e.key.toLowerCase()==='a')autoplay();
-    if(e.key.toLowerCase()==='f')film();
-    if(e.key==='Escape')document.body.classList.remove('film');
+    const key=e.key.toLowerCase();
+    if(key===' '||key==='a'){e.preventDefault();autoplay();}
+    if(key==='f')film();
+    if(key==='h')labels=!labels;
+    if(key==='escape')document.body.classList.remove('film');
+    if(key==='c')$('camera').selectedIndex=($('camera').selectedIndex+1)%$('camera').length;
+    if(key==='['||key===']'){
+      const speed=$('speed');
+      speed.selectedIndex=Math.max(0,Math.min(speed.length-1,speed.selectedIndex+(key===']'?1:-1)));
+    }
+    if(key==='arrowleft'||key==='arrowright'){
+      e.preventDefault();
+      seek(key==='arrowleft'?Math.ceil(position)-1:w.done+1);
+    }
   };
+  $('seek').oninput=e=>seek(+e.target.value);
   function loop(t){
-    phase=trip?Math.min(1,(t-trip.start)/2150):0;
-    if(idle)draw(trip?trip.state:idle,phase,t*.001,selected);
+    if(playing && lastTime!==null){
+      const advance=Math.min(100,t-lastTime)*Number($('speed').value)/dayMs;
+      setPosition(Math.min(stopAt,position+advance));
+      if(position>=stopAt){playing=false;controls();}
+    }
+    lastTime=t;
+    draw(trip||idle,position-w.done,position*dayMs/1000,selected,+$('camera').value,labels);
     requestAnimationFrame(loop);
   }
   async function init(){
     controls();$('info').disabled=true;
     try{
-      w=replay[0];
-      sync();requestAnimationFrame(loop);
+      $('seek').max=replay.length-1;
+      reset();requestAnimationFrame(loop);
     }catch(e){
       $('mode').textContent='Disconnected';
       $('events').textContent='Open the generated replay.html.';
-      setStatus('Waiting for the local server. Start the launcher and reload.');
+      setStatus('Run the simulation and open its replay.html.');
     }
   }
   init();

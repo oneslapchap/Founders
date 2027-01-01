@@ -48,7 +48,7 @@ Expect 17 passing tests. Open examples/Founders-Pilot.html in your browser for t
 python3 run.py demo && open runs/42/demo/replay.html
 ```
 
-This tests the simulation and viewer with random choices. The yellow DEMO label identifies it. Do not use it as AI footage. Try Space to advance, A to play or pause, Family to see the parents and generations, and the slider to jump to a day. Click a person to see their history. F switches to film mode. Escape exits film mode.
+This tests the simulation and viewer with random choices. The yellow DEMO label identifies it. Do not use it as AI footage. Try Next day to advance, Space or A to play or pause, Family to see the parents and generations, and the slider to jump to a day. Click a person to see their history. F switches to film mode. Escape exits film mode.
 
 ## 3 · Start local with ten days
 
