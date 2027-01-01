@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id), I=window.icon;
-  const replay=window.CRUMB_RECORDING, draw=window.createDuo($('island'));
+  const replay=window.CRUMB_RECORDING, draw=window.createWorld($('island'));
   const model=t=>replay[0].lineup.startsWith('codex')?'Codex · '+escape(t):t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M'?'Qwen3 · 32B':t==='smollm:135m'?'SmolLM · 135M':t==='qwen3:8b'?'Qwen3 · 8B':t==='qwen3:0.6b'?'Qwen3 · 0.6B':t==='qwen3:4b'?'Qwen3 · 4B':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
   const move={ask:'Ask',wait:'Wait',raid:'Raid',farm:'Farm',give:'Give',steal:'Steal',build:'Well',
     house:'House',townhouse:'Townhouse',clinic:'Clinic',school:'School',workshop:'Workshop',bakery:'Bakery',
@@ -60,6 +60,7 @@
   }
   function settlement(index){
     const camp=w.camps[index], people=w.agents.filter(a=>a.alive&&team(a)===index);
+    const army=camp.army;
     const chief=camp.chief?w.agents[camp.chief-1].name:'Vacant';
     const land=Object.keys(w.land).filter(k=>w.land[k]===index);
     const treaties=Object.entries(w.treaties).map(([k,t])=>k.split('-').map(i=>colors[i]).join(' + ')+' · '+t.kind+' through '+unit+' '+t.until);
@@ -75,11 +76,41 @@
       (types.map(k=>move[k]+' × '+buildings.filter(v=>v===k).length).join(' · ')||'Chop wood to build the first house.')+'</p>':'';
     open(colors[index]+' '+(camp.buildings?stage:'settlement'),
       '<p>'+people.length+' residents · Chief '+escape(chief)+' · '+(move[camp.priority]||'No priority')+'</p>'+
+      (army?'<h3>Army</h3><p>'+army.wins+' wins in '+army.battles+' battles. Last deployed '+army.size+' soldiers in '+army.formation+' in year '+army.year+'.</p>':'')+
       district+'<h3>Supplies</h3><p>'+camp.wood+' wood · '+camp.trees.filter(d=>d<=w.day).length+' mature trees · '+camp.herd+' cattle · '+camp.grain+' stored meals</p>'+
       '<p>'+camp.cabins+' cabins · '+(camp.post?'Guard post':'No guard post')+' · '+(camp.granary?'Granary':'No granary')+'</p>'+
       '<h3>Territory and research</h3><p>Land owned · '+(land.join(', ')||'None')+'<br>Research · '+(camp.tech.join(', ')||'None')+'</p>'+
       '<h3>Market and diplomacy</h3><p>'+(deals.join('<br>')||'No agreements or open offers.')+'</p>'+
       '<h3>Residents</h3><p>'+people.map(a=>escape(a.name)+' · '+(skills(a).join(', ')||(a.age<w.adult_age?'Child':'Villager'))+' · '+a.hp+'/4 HP').join('<br>')+'</p>');
+  }
+  let speakingRow=null,lastVoice='';
+  function commentary(fraction){
+    const row=trip?.row||speakingRow;
+    const voice=$('voice'),id=+$('camera').value;
+    if(!row?.decisions.length||!labels){voice.hidden=true;return;}
+    const b=row.battle;
+    const member=b?.units.findIndex(g=>g.includes(id))??-1;
+    const slot=Math.min(2,Math.floor(fraction*3));
+    const d=(id&&row.decisions.find(d=>d.agent===id))||row.decisions[(row.day+slot-1)%row.decisions.length];
+    const phase=b&&fraction>.38&&(!id||member>=0)?(fraction>.81?2:1):0;
+    const key=[row.day,d.agent,phase,!!trip].join('/');
+    voice.hidden=false;
+    if(lastVoice===key)return;
+    lastVoice=key;
+    const reply=JSON.parse(d.raw);
+    let heading=d.name+' · '+move[d.action],line=reply.say;
+    if(!line){
+      heading+=' · Recap';
+      line=d.name+' '+d.outcome+'. '+(d.ate?'After dinner, '+d.remaining+' meals remained.':'There was nothing left for dinner.');
+    }else{
+      heading+=w.lineup==='demo'?' · Simulated':d.request.speech==='original'?' · In their words':' · Chosen line';
+      line='“'+line+'”';
+    }
+    if(phase){
+      heading='Battle for the '+b.site+' · '+b.power.join(' vs ');
+      line=phase===2?b.outcome:b.teams.map((k,i)=>colors[k]+' · '+b.units[i].length+' in '+(b.formations[i]==='peace'?'home defense':b.formations[i])).join('   /   ');
+    }
+    voice.firstElementChild.textContent=heading;voice.lastElementChild.textContent=line;
   }
   function sync(){
     controls();climate();
@@ -115,6 +146,7 @@
       b.onclick=()=>inspect(id);
     }
     const row=w.log[w.log.length-1];
+    speakingRow=row||null;
     $('latest').textContent=w.over?(alive?'Playback end · '+alive+' survived':'Village extinct · '+title+' '+w.done):w.done?title+' '+w.done+' · After dinner':'Two founders · '+title+' 1';
     if(row){
       const recap=row.decisions.map(d=>d.name+' '+d.outcome+'.');
@@ -134,11 +166,13 @@
     selected=id;
     const days=w.log.filter(r=>r.decisions.some(d=>d.request.agent===a.id)).reverse();
     open(escape(a.name),'<p><strong>'+model(a.model)+'</strong> · Agent #'+a.id+' · '+a.calls+(a.calls===1?' call':' calls')+'</p>'+
+      (a.campaigns?'<p>Army service · '+a.campaigns+' battles'+(a.campaigns>=3?' · Veteran':'')+'</p>':'')+
       (a.skills?'<p>'+colors[team(a)]+' · Age '+a.age+' · '+a.hp+'/4 HP · '+(skills(a).join(', ')||'Learning')+'</p>':'')+
       '<p>'+a.built+(a.built===1?' build action':' build actions')+' · '+a.donated+' given · '+a.taken+' stolen</p>'+
       (days.length?days.map((r,i)=>{
         const d=r.decisions.find(x=>x.request.agent===a.id);
         return '<details '+(!i?'open':'')+'><summary>'+title+' '+r.day+' · '+move[d.action]+' · '+Math.round(d.ms)+' ms</summary>'+
+          (JSON.parse(d.raw).say?'<p>“'+escape(JSON.parse(d.raw).say)+'”</p>':'')+
           '<p>'+escape(a.memory[r.day-a.born])+'</p><strong>Recorded reply</strong><pre>'+escape(d.raw)+'</pre>'+
           '<strong>Input sent to '+escape(a.name)+'</strong><p>'+escape(d.request.messages[0].content)+'</p><p>'+escape(d.request.messages[1].content)+'</p>'+
           '<p>'+escape(d.version)+' · Server '+(d.pid||'—')+' · Request '+escape(d.call)+' · '+(d.out_tokens==null?'usage unavailable':d.out_tokens+' output tokens')+'</p></details>';
@@ -187,10 +221,10 @@
             outcome:d.outcome,loot:d.loot,lot:d.lot,tree:d.tree,damage:d.damage,site:d.request.site,
             nextTeam:team(next.agents[a.id-1]),nextHp:next.agents[a.id-1].hp,harvest:d.harvest??row.yield});
         }
-        trip={...w,agents,dry:row.dry,nextCamps:next.camps,nextLand:next.land,nextBridges:next.bridges,
+        trip={...w,agents,row,battle:row.battle,dry:row.dry,nextCamps:next.camps,nextLand:next.land,nextBridges:next.bridges,
           builders:row.finished?w.needed-w.work:Math.max(0,next.work-w.work)};
         climate();
-        setStatus(title+' '+row.day+' · '+(row.decisions.length<=4?
+        setStatus(title+' '+row.day+' · '+(row.battle?'War council · '+row.battle.site:row.decisions.length<=4?
           row.decisions.map(d=>d.name+' · '+move[d.action]).join('   /   '):row.decisions.length+' decisions'));
       }
     }else{
@@ -222,8 +256,16 @@
       '<p>Practice a job three times to specialize. Adults elect chiefs every five turns. Matching the chief’s last job gives a bonus. Claim fields for food, forests for wood or the ford for faster construction. Research axes, irrigation and masonry for 2 wood each.</p>'+
       '<p>Trade 2 wood for 2 meals. Chiefs can negotiate truces or alliances and build a joint bridge. Guards protect allies. At zero health, adults rest for a turn. Hungry or injured adults can migrate or found Gold settlement.</p>':'')+
       (annual?'<p>Houses and townhouses provide beds and emergency meals. A bakery feeds a hungry resident, a school speeds up training, a workshop increases wood production and a clinic improves recovery. Five buildings form a town. Twelve buildings including three different services form a city.</p>':'')+
-      '<p>Tap a villager to follow up close. Pinch, scroll vertically, or use + and − to adjust zoom. Drag to pan, tap the minimap to jump or press Home to recenter. Select a sidebar card to inspect the recorded decisions. Each '+unit+' lasts 12 seconds at 1x. Routes illustrate recorded actions. Cards and the log show the last completed '+unit+'. Drag the timeline to pause anywhere. Space or A plays and pauses. Use [ and ] for speed, arrows to jump '+unit+'s, C to cycle cameras, H to toggle labels, and F for clean 16:9 film mode. Press F or Escape to exit.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');
+      '<p>War councils meet every five years when both sides have at least two fit, supplied adults and no treaty. Line beats wedge, wedge beats flank, flank beats line. Winning attackers take territory. Peace votes can keep armies home.</p><p>Use B to jump to the next battle. Tap a villager to follow up close. Rotate with Q or E. H toggles dialogue and labels. Pinch, scroll vertically, or use + and − to adjust zoom. Drag to pan, tap the minimap to jump or press Home to recenter. Select a sidebar card to inspect the recorded decisions. Each '+unit+' lasts 12 seconds at 1x. Routes illustrate recorded actions. Cards and the log show the last completed '+unit+'. Drag the timeline to pause anywhere. Space or A plays and pauses. Use [ and ] for speed, arrows to jump '+unit+'s, C to cycle cameras, H to toggle labels, and F for clean 16:9 film mode. Press F or Escape to exit.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');
   }
+  const battles=replay?.[replay.length-1]?.log.filter(r=>r.battle).map(r=>r.day-1)||[];
+  function nextBattle(){
+    if(!battles.length)return;
+    const turn=battles.find(x=>x+.38>position+.01)??battles[0];
+    center();seek(turn+.39);play(turn+1);
+  }
+  $('battle').hidden=!battles.length;
+  $('battle').onclick=nextBattle;
   function film(){document.body.classList.toggle('film');}
   $('step').onclick=step;$('auto').onclick=autoplay;$('restart').onclick=reset;$('save').onclick=save;$('ledger').onclick=history;
   $('info').onclick=info;$('film').onclick=film;
@@ -237,6 +279,8 @@
   }
   camera.onchange=()=>follow(camera.value);
   function center(){manual();draw.center();}
+  $('ccw').onclick=()=>draw.rotate?.(-1);
+  $('cw').onclick=()=>draw.rotate?.(1);
   $('minus').onclick=()=>zoom(.8);
   $('plus').onclick=()=>zoom(1.25);
   $('center').onclick=center;
@@ -307,6 +351,8 @@
   document.onkeydown=e=>{
     if($('modal').open||e.altKey||e.ctrlKey||e.metaKey||e.repeat||!w)return;
     const key=e.key.toLowerCase();
+    if(key==='q'||key==='e')draw.rotate?.(key==='q'?-1:1);
+    if(key==='b')nextBattle();
     if(key==='home'){e.preventDefault();center();}
     if(key==='+'||key==='=')zoom(1.25);
     if(key==='-')zoom(.8);
@@ -337,6 +383,7 @@
       if(position>=stopAt){playing=false;controls();}
     }
     lastTime=t;
+    commentary(trip?position-w.done:1);
     draw(trip||idle,position-w.done,position*turnMs/1000,selected,+$('camera').value,labels);
     requestAnimationFrame(loop);
   }

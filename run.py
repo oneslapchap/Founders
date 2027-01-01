@@ -4,7 +4,7 @@ from pathlib import Path
 from contextlib import closing
 from engines import Engine
 import subscription
-from island import continue_village, new_world, request, resolve, DAYS, FOUNDERS, LOCAL_MODELS, MODELS, CLOUD_MODES, CODEX_MODES, schema as decision_schema
+from island import valid_reply, continue_village, new_world, request, resolve, DAYS, FOUNDERS, LOCAL_MODELS, MODELS, CLOUD_MODES, CODEX_MODES, schema as decision_schema
 
 ROOT = Path(__file__).resolve().parent
 def reserve_seed(runs, mode, start=42):
@@ -45,9 +45,8 @@ def cloud(req, key):
 
 def validate(req,d):
     parsed=json.loads(d["raw"])
-    props=decision_schema(req)["properties"]
     if (d["agent"]!=req["agent"] or d["model"]!=req["model"] or d["request"]!=req or
-        set(parsed)!=set(props) or any(parsed[k] not in v["enum"] for k,v in props.items()) or parsed["action"]!=d["action"] or d["action"] not in req["choices"]):
+        not valid_reply(req,parsed) or parsed["action"]!=d["action"] or d["action"] not in req["choices"]):
         raise ValueError("Invalid decision or stale checkpoint")
 
 def run(o):
@@ -58,11 +57,14 @@ def run(o):
         w=json.loads(state.read_text(encoding="utf-8"))
     else:
         w=new_world(FOUNDERS,o.seed,o.mode)
+        if o.mode not in CLOUD_MODES and not (folder/"d001-a01.json").exists():
+            w["campaign"]=True
         if o.mode in CODEX_MODES:
             model = subscription.selected_model()
             for person in w["agents"]:
                 person["model"] = model
-            # Keep the model fixed even if interrupted before the first full year.
+        # Persist the rules and model before any first-year decisions.
+        if o.mode not in CLOUD_MODES:
             save(state,w)
     if w["initial"] != FOUNDERS:
         raise ValueError("This older save uses a different starting population. Use --years for a fresh village.")
@@ -115,11 +117,20 @@ def run(o):
                     reply=dict(action=verb)
                     if req["partner"]: reply["family"]=random.Random(req["seed"]+1).choice(["yes","no"])
                     if req.get("ballot"): reply["chief"]=random.Random(req["seed"]+2).choice(req["ballot"])
+                    if "speech" in req:
+                        reply["say"]=random.Random(req["seed"]+3).choice(req["speech"])
+                    if "front" in req:
+                        reply["formation"]=random.Random(req["seed"]+4).choice(["line","wedge","flank","peace"])
                     ans=dict(raw=json.dumps(reply),agent=i,model="fixture",call=i,
                              version="DEMO",pid=None,ms=0,in_tokens=0,out_tokens=0)
                 d=dict(request=req,action=json.loads(ans["raw"])["action"],**ans)
                 validate(req,d)
                 save(path,d)
+                reply=json.loads(d["raw"])
+                if "say" in reply:
+                    line="".join(ch if ch.isprintable() else " " for ch in reply["say"])
+                    vote=" · War vote "+reply["formation"] if "formation" in reply else ""
+                    print(f'  {a["name"]} · {d["action"]}{vote} · "{line}"',flush=True)
             decisions.append(d)
         w=resolve(w,decisions)
         save(state,w)

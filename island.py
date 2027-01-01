@@ -3,6 +3,7 @@ import copy
 import json
 import random
 
+import campaign
 import frontier
 import society
 
@@ -64,6 +65,8 @@ def new_world(count=FOUNDERS, seed=42, lineup="smol", *, fast_growth=True, annua
 def initial_world(w):
     # Older recordings used three days to birth and ten to adulthood.
     state = new_world(w["initial"], w["seed"], w["lineup"], fast_growth="camps" in w, annual="calendar" in w)
+    if w.get("campaign"):
+        state["campaign"]=True
     if not w.get("family_food"):
         state.pop("family_food", None)
     # The original qwen lineup used 14B. Preserve the recorded tag on replay.
@@ -102,7 +105,20 @@ def schema(req):
         fields["family"]=dict(type="string",enum=["yes","no"])
     if req.get("ballot"):
         fields["chief"]=dict(type="string",enum=req["ballot"])
+    if "front" in req:
+        fields["formation"]=dict(type="string",enum=[*campaign.FORMATIONS,"peace"])
+    if "speech" in req:
+        fields["say"]=dict(type="string")
+        if req["speech"]!="original":
+            fields["say"]["enum"]=req["speech"]
     return dict(type="object",properties=fields,required=list(fields),additionalProperties=False)
+
+def valid_reply(req, decoded):
+    props=schema(req)["properties"]
+    return (isinstance(decoded,dict) and set(decoded)==set(props)
+            and all(decoded[k] in v["enum"] if "enum" in v else
+                    isinstance(decoded[k],str) and 0<len(decoded[k].strip())<=500 for k,v in props.items()))
+
 
 def request(w, a):
     """No other villager's hidden messages, random state or pending move enters this prompt."""
@@ -203,6 +219,8 @@ def request(w, a):
                 messages=[dict(role="system", content=system), dict(role="user", content=prompt)])
     if "attack" in moves:
         req["rival"] = rival
+    if w.get("campaign"):
+        campaign.briefing(w,a,req,w["lineup"] in CODEX_MODES)
     return req
 
 
@@ -224,8 +242,7 @@ def resolve(w, decisions):
         if d["request"] != request(w, a) or d["action"] not in d["request"]["choices"]:
             raise ValueError("Invalid choice or stale turn.")
         decoded=json.loads(d["raw"])
-        props=schema(d["request"])["properties"]
-        if set(decoded)!=set(props) or decoded["action"]!=d["action"] or any(decoded[k] not in v["enum"] for k,v in props.items()):
+        if not valid_reply(d["request"],decoded) or decoded["action"]!=d["action"]:
             raise ValueError("Invalid decision fields")
     # Completed turns and deceased villagers are immutable. Reuse that history.
     out = copy.deepcopy({k:v for k,v in w.items() if k not in ("log","agents")})
@@ -274,6 +291,8 @@ def resolve(w, decisions):
     guard = frontier.resolve_orders(out,queue,events,private,w) if "camps" in out else set()
     if "camps" in w:
         society.conduct(out,queue,events)
+        if w.get("campaign"):
+            campaign.resolve(w,out,row,private)
     meals = [camp["cabins"] for camp in out.get("camps",[])]
     raids = {team: sum(d["action"]=="raid" and society.side(a)==team for a,d in queue)
              for team in (range(len(w["camps"])) if "camps" in w else [1,0])}

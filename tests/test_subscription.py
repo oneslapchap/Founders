@@ -58,7 +58,7 @@ class Subscription(TestCase):
                 if len(prompts)==2:
                     raise KeyboardInterrupt
                 spec=json.loads(Path(cmd[cmd.index("--output-schema")+1]).read_text())
-                choice={k:v["enum"][0] for k,v in spec["properties"].items()}
+                choice={k:v.get("enum",["I want to build a house."])[0] for k,v in spec["properties"].items()}
                 Path(cmd[cmd.index("--output-last-message")+1]).write_text(json.dumps(choice))
                 return subprocess.CompletedProcess(cmd,0,"","")
             opts=SimpleNamespace(seed=42,mode=mode,until=1)

@@ -25,6 +25,7 @@ class LocalServers(TestCase):
 
             def decide(self, req):
                 reply = {"action": "ask" if "ask" in req["choices"] else "farm"}
+                reply["say"]=req["speech"][0]
                 if req["partner"]:
                     reply["family"] = "yes" if req["messages"][1]["content"].startswith("Year 1.") else "no"
                 return dict(agent=self.agent, model=self.model, raw=json.dumps(reply), ms=1,

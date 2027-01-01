@@ -187,7 +187,7 @@ class Engine:
         schema = decision_schema(request)
         body = {"model": request["model"], "messages": request["messages"], "stream": False,
                 "format": schema, "keep_alive": 0, "think": False,
-                "options": {"seed": request["seed"], "num_predict": 80, "num_ctx": 2048,
+                "options": {"seed": request["seed"], "num_predict": 160 if "speech" in request else 80, "num_ctx": 2048,
                             "temperature": .82, "num_thread": self.threads}}
         started = time.monotonic()
         self.calls += 1

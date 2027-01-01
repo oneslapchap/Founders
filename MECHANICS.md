@@ -2,7 +2,28 @@
 
 On Mac, open **Start.command**, select SmolLM or a GPT experiment, then enter the total years. Each new experiment begins with Pip and Bea. Playback ends at the requested year or extinction. The models choose actions each morning. You control the replay camera.
 
-Tap a villager or their name on the map for a **5× follow camera**. Use **C** or the camera menu to switch villagers. Scroll vertically, pinch, or use **+** and **−** to zoom up to **9×** while following. Drag the map or click the minimap to return to free movement. **Home** recenters the island and **Shift + arrows** pans. Open a sidebar card for the villager’s decisions or a flag for stock, leadership, buildings and agreements.
+Tap a villager or their name on the map for a **5× follow camera**. Use **C** or the camera menu to switch villagers. Scroll vertically, pinch, or use **+** and **−** to zoom up to **10×** while following. Drag the map or click the minimap to return to free movement. **Home** recenters the island and **Shift + arrows** pans. Open a sidebar card for the villager’s decisions or a flag for stock, leadership, buildings and agreements.
+
+## Watching the island
+
+Double-click **Watch-3D.command** on Mac or run `python3 showcase.py` for a scripted 55-year demonstration. On Windows use `py -3 showcase.py`. The demo starts with Pip and Bea, uses no model calls and writes to `runs/showcase/`. The 3D view uses WebGL 2 with an orthographic camera. Browsers without WebGL 2 fall back to the original flat view.
+
+Use **Q / E** to orbit, **B** to play the next battle, **Space** to play or pause and **F** to enter film mode. In the default camera the view moves closer as armies assemble. Manual navigation takes priority. **Home** restores the automatic camera.
+
+New launcher experiments record a public line along with each decision. Local villagers choose a sentence from a short list based on their individual circumstances. Codex villagers supply a sentence in their own words. These are in-character remarks. Older recordings get factual recaps. The free camera cycles through speakers. Follow a villager to stay with their dialogue. **H** hides both labels and dialogue. Open a sidebar card for the recorded response.
+
+## Armies and territory
+
+Every fifth year, a pair of settlements can convene war councils if each has at least two adults with positive health and two or more meals. Children stay home. Treaties block battles. Eligible pairs and the contested site rotate. Each eligible villager makes a separate formation vote alongside their regular job. The most votes decide the order. The first vote in villager ID order breaks ties.
+
+| Order | Effect |
+| --- | --- |
+| Shield line | Counters a wedge |
+| Wedge | Counters a flank |
+| Flank | Counters a shield line |
+| Peace | Stands down if both sides agree. Otherwise defends with a two-point bonus for a guard post |
+
+Each soldier still standing after personal combat contributes two strength. A trained fighter or a veteran of three battles adds one. A formation counter adds three to the army. The stronger attacking army takes the fields, forest or ford. A defensive victory preserves ownership. The losing side takes two damage per soldier. In a draw both sides take one. Battles add to personal memories and settlement records. Select a settlement flag to see its last deployment and victories.
 
 ## Growth, building and combat
 

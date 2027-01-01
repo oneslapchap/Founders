@@ -20,6 +20,7 @@ def stats(w):
             "Thefts per 100 decisions":round(100*sum(a["taken"] for a in people)/max(1,len(ds)),2),
             "Wells completed":sum(r["finished"] for r in days),
             "Build actions":sum(a["built"] for a in people),
+            "Army battles":sum("battle" in r for r in days),
             "Group raids":sum(r["wars"] for r in days),"Meals raided":sum(d.get("loot",0) for d in ds if d["action"]=="raid"),
             "City buildings":sum(len(c.get("buildings",[])) for c in w.get("camps",[])),
             "Wood harvested":sum(d.get("timber",0) for d in ds),

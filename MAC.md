@@ -1,5 +1,9 @@
 # Founders on Mac
 
+**Try the 3D view immediately** by opening **Watch-3D.command** on Mac, or run `python3 showcase.py` (`py -3 showcase.py` on Windows). This scripted demo needs no Ollama or Codex account. Press **B** to jump to a battle, click a villager to follow, scroll to zoom and press **Q / E** to rotate. [See the controls, dialogue and army rules](MECHANICS.md#watching-the-island).
+
+Use the normal launcher for new AI experiments. Existing HTML recordings are standalone snapshots. To rebuild an old replay with the new viewer, target an already completed year, for example `python3 run.py smol --seed 42 --until 1` for an existing SmolLM seed 42 with at least one completed year. This preserves the recorded rules and choices.
+
 ## Quick start on an M5
 
 1. Open Terminal in the Founders folder. For this checkout, run `cd ~/Projects/Founders`. For another location, type `cd `, drag the folder from Finder into Terminal and press Return.

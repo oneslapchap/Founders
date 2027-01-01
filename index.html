@@ -7,12 +7,12 @@
 <header>
 <h1 aria-label="Crumb Island"><i data-i="logo"></i><span id="word"></span></h1>
 <div id="mode">Connecting…</div>
-<div class="buttons"><button id="family">Family</button><button id="info" title="Rules and keyboard"><i data-i="book"></i>Rules</button>
+<div class="buttons"><button id="battle" hidden title="Jump to the next battle (B)">⚔ Battle</button><button id="family">Family</button><button id="info" title="Rules and keyboard"><i data-i="book"></i>Rules</button>
 <button id="save">Download log</button><button id="restart" title="Start over"><i data-i="reset"></i><span>New run</span></button></div>
 </header>
 <div id="board">
 <section class="game">
-<div id="stage"><canvas id="island" width="640" height="400" aria-label="Pixel island. Drag to pan, scroll to zoom, select a villager to follow."></canvas>
+<div id="stage"><canvas id="island" width="640" height="400" aria-label="3D island. Drag to pan, scroll to zoom, select a villager to follow."></canvas>
 <div id="navigation" aria-label="Map controls">
 <canvas id="overview" width="384" height="225" title="Drag to navigate" aria-label="Island overview"></canvas>
 <div id="lens">
@@ -21,6 +21,8 @@
 <output id="magnification" aria-label="Zoom"></output>
 <button id="plus" aria-label="Zoom in" title="Zoom in (+)">+</button>
 </div></div>
+<div id="orbit"><button id="ccw" title="Rotate left (Q)">↶</button><button id="cw" title="Rotate right (E)">↷</button></div>
+<div id="voice" hidden><strong></strong><span></span></div>
 <div id="caption" hidden></div>
 <button id="film" title="Film mode (F)" aria-label="Film mode"><i data-i="expand"></i></button>
 </div>
@@ -45,5 +47,7 @@
 <script src="src/villages.js"></script>
 <script src="src/coast.js"></script>
 <script src="src/duo.js"></script>
+<script src="src/vendor/three.js"></script>
+<script src="src/world3d.js"></script>
 <script src="src/controller.js"></script>
 </body></html>

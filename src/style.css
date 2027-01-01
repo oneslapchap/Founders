@@ -106,3 +106,16 @@ body{font-size:14px}h1{font-size:1.28em}#mode{font-size:.7em;padding:.48em .62em
 @media(max-width:610px){.timeline.long .tick i{display:none}}
 
 #magnification{align-self:center;min-width:3.75em;text-align:center;padding:.34em .24em;background:#1c293c;color:#fff9df;border-radius:.5em;font-size:.88em}
+.terrain{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto;pointer-events:none}
+#island{image-rendering:auto}
+.film .terrain{top:-5.55556%;height:111.11111%}
+#orbit{position:absolute;right:1em;top:1em;display:flex;gap:.35em}
+#orbit button{font-size:1.35em;padding:.1em .4em}
+#voice{position:absolute;bottom:1.1em;right:5em;width:53%;padding:.69em 1em;color:#222f40;background:#fff9eafb;border:2px solid #222f40;border-radius:.9em;box-shadow:0 .2em #222f40;pointer-events:none;overflow-wrap:anywhere}
+#voice strong{display:block;color:#267361;font-size:.81em;letter-spacing:.055em;text-transform:uppercase;margin-bottom:.17em}
+#voice span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#caption{max-width:76%}
+.film #orbit{display:none}
+.film #voice{left:50%;transform:translateX(-50%);bottom:4%;font-size:1.25em;text-align:center}
+@media(max-width:850px){#voice{font-size:.8em;width:48%;right:4em}#orbit{font-size:.8em}}
+@media(max-width:610px){#voice{font-size:.72em;bottom:4em;left:2%;width:96%;padding:.35em .6em}#voice span{-webkit-line-clamp:2}#caption{font-size:.65em}#orbit{font-size:.65em}}

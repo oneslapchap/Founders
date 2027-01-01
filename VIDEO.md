@@ -2,6 +2,8 @@
 
 ## Recording the replay
 
+For a scripted camera rehearsal run `python3 showcase.py`. For footage of AI decisions use a fresh launcher experiment. Press **B** to skip to the next recorded army battle. **Home** restores automatic framing, **Q / E** rotates the scene and **H** hides labels and subtitles. The settlement panel shows battles and victories.
+
 Run the simulation first. For example, `py -3 run.py smol --seed 42 --until 10` runs through year ten with the local model. Open `runs/42/smol/replay.html` in a browser. Repeating the command for a completed stage rebuilds the viewer using saved decisions.
 
 1. Press Space to play. Use ] to scan up to 16x and [ to slow down to 0.25x. At 1x each year lasts 12 seconds.
