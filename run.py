@@ -68,6 +68,7 @@ def run(o):
             travel.begin(w)
         if o.mode in CODEX_MODES:
             model = subscription.selected_model()
+            w["reasoning_effort"] = subscription.selected_effort()
             for person in w["agents"]:
                 person["model"] = model
         # Persist the rules and model before any first-year decisions.
@@ -77,6 +78,9 @@ def run(o):
         raise ValueError("This older save uses a different starting population. Use --years for a fresh village.")
     if w["lineup"]!=o.mode or w["seed"]!=o.seed:
         raise ValueError("Checkpoint mismatch")
+    if o.mode in CODEX_MODES:
+        print("ChatGPT via Codex · Model", w["agents"][0]["model"],
+              "· Reasoning", subscription.effort_label(w), flush=True)
     target = o.until * simtime.period(w)
     from report import LiveReplay
     live=LiveReplay(w,folder) if o.mode in CODEX_MODES or o.mode in LOCAL_MODELS else None
@@ -84,8 +88,6 @@ def run(o):
         continue_village(w)
     if w["over"] or w["done"] >= target:
         return w
-    if o.mode in CODEX_MODES:
-        print("ChatGPT via Codex · Model", w["agents"][0]["model"], flush=True)
     key=None
     if o.mode in CLOUD_MODES:
         if not o.paid: raise ValueError("Paid requests disabled. Read README.md and explicitly pass --paid.")
@@ -167,6 +169,8 @@ def main():
     duration = parser.add_mutually_exclusive_group()
     duration.add_argument("--until", type=int, default=DAYS, help="Absolute target year (default 100)")
     duration.add_argument("--years","--days", type=int, help="Start a fresh village for this many years, using the first unused seed")
+    parser.add_argument("--resume", action="store_true", help="Require a saved experiment for this mode and seed")
+    duration.add_argument("--replay-only", action="store_true", help="Rebuild the saved replay without model calls")
     parser.add_argument("--threads",type=int,default=4)
     parser.add_argument("--paid",action="store_true")
     parser.add_argument("--max-calls",type=int,default=10000)
@@ -175,6 +179,10 @@ def main():
         parser.error("Years must be positive.")
     if not (1<=o.threads<=16 and 0<=o.seed<2**31):
         parser.error("Use threads 1–16 and seed 0–2147483647.")
+    if o.mode=="compare" and (o.resume or o.replay_only):
+        parser.error("Choose an experiment mode to resume or watch")
+    if o.resume and o.years is not None:
+        parser.error("Use --until to resume an experiment")
     if o.years is not None:
         if o.mode == "compare":
             parser.error("--years is for new simulations only")
@@ -191,6 +199,16 @@ def main():
         folder.mkdir(parents=True,exist_ok=True)
         with (folder/(o.mode+".lock")).open("a+b") as lock:
             lock_run(lock)
+            state=folder/o.mode/"world.json"
+            if (o.resume or o.replay_only) and not state.is_file():
+                parser.error("No saved experiment for this mode and seed")
+            if o.replay_only:
+                from report import render
+                saved=json.loads(state.read_text(encoding="utf-8"))
+                if not saved["done"]:
+                    parser.error("No completed turns to replay yet")
+                render(saved,folder/o.mode)
+                return
             try:
                 w=run(o)
             except (KeyboardInterrupt, SystemExit, Exception):
@@ -201,7 +219,7 @@ def main():
                         from report import render
                         print("Last completed turn",simtime.date(checkpoint,checkpoint["done"]),flush=True)
                         render(checkpoint,folder_mode)
-                print(f"Resume with python3 run.py {o.mode} --seed {o.seed} --until {o.until}",flush=True)
+                print(f"Resume with python3 run.py {o.mode} --resume --seed {o.seed} --until {o.until}",flush=True)
                 raise
             if not any(a["alive"] for a in w["agents"]):
                 print(f"Village extinct in {simtime.date(w,w['done'])}. No villagers remain to take turns.")

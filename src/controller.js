@@ -3,7 +3,8 @@
   const $=id=>document.getElementById(id), I=window.icon;
   const replay=window.CRUMB_RECORDING, draw=window.createWorld($('island'));
   const sound=window.createSound();
-  const model=t=>replay[0].lineup.startsWith('codex')?'Codex · '+escape(t):t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M'?'Qwen3 · 32B':t==='smollm:135m'?'SmolLM · 135M':t==='qwen3:8b'?'Qwen3 · 8B':t==='qwen3:0.6b'?'Qwen3 · 0.6B':t==='qwen3:4b'?'Qwen3 · 4B':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
+  const effort=replay[0].reasoning_effort===undefined?'CLI default (unrecorded)':replay[0].reasoning_effort||'CLI default';
+  const model=t=>replay[0].lineup.startsWith('codex')?'Codex · '+escape(t)+' · Reasoning '+escape(effort):t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M'?'Qwen3 · 32B':t==='smollm:135m'?'SmolLM · 135M':t==='qwen3:8b'?'Qwen3 · 8B':t==='qwen3:0.6b'?'Qwen3 · 0.6B':t==='qwen3:4b'?'Qwen3 · 4B':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
   const move={station:'Station',rail:'Railway',airport:'Airport',road:'Road',stable:'Stable',garage:'Garage',crossing:'River bridge',befriend:'Befriend',forgive:'Forgive',
     voyage:'Set sail',invent:'Invent',hunt:'Hunt',temple:'Temple',festival:'Festival',revolt:'Revolt',serve:'Sentence',escape:'Escape',wall:'Wall',catapult:'Catapult',tower:'Siege tower',rebuild:'Rebuild',ask:'Ask',wait:'Wait',raid:'Raid',farm:'Farm',give:'Give',steal:'Steal',build:'Well',
     house:'House',townhouse:'Townhouse',clinic:'Clinic',school:'School',workshop:'Workshop',bakery:'Bakery',

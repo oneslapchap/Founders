@@ -23,7 +23,8 @@ Intel Mac mini running Windows | Two founders per experiment
    1  Local SmolLM 135M, one private model loaded at a time
    2  GPT via Codex
    3  GPT via Codex with longer memory and room to grow to 500 villagers
-   All three start with two villagers, Pip and Bea.
+   4  Saved experiments (watch or continue)
+   Options 1-3 start with two villagers, Pip and Bea.
    Enter the total number of years. There are 12 monthly turns per year. Each run starts a fresh village in year 1
    using the first unused seed for that experiment. Extinction ends the run.
    Earlier saves and replays remain available in their own folders.
@@ -40,7 +41,8 @@ Intel Mac mini running Windows | Two founders per experiment
 5. Results and recovery
    The launcher requests that Windows stay awake while working. Keep the computer on.
    You can stop with Ctrl+C. Use the printed command to resume.
-   The launcher always starts a new village, even after an interrupted run.
+   Select 4, pick your village, then W to watch or C to continue to a target year.
+   See CONTINUING.md for details on partial months and reasoning effort.
    A request in flight might be repeated. Completed months persist in world.json.
    Replays are under runs\<seed>\smol, codex or codex-large in replay.html.
    Run py -3 run.py compare --seed 42 to score matched runs for seed 42. Back up runs separately from Git.

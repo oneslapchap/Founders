@@ -16,7 +16,7 @@ The launcher prints a permanent local replay URL for the seed. After the first c
 
 Press **Control+C** once to stop. If Codex fails or hits a usage limit, the same checkpoint remains available. Each completed month replaces the world and the standalone replay. Decisions from the unfinished month stay on disk for resuming and are excluded from playback. If the run stops before month one finishes there is no new replay yet.
 
-To resume after your allowance resets, use the exact command printed by the launcher, such as `python3 run.py codex-large --seed 42 --until 1000`. Choosing a launcher option again starts a fresh experiment. Keep the Mac plugged in with its lid open overnight.
+Choose **4 → Saved experiments**, pick the seed and mode, then **W** to watch or **C** to continue. Enter the year to reach. For example, enter **150** after year 100 to generate 50 more years. [Full instructions for saving, watching and continuing](CONTINUING.md).
 
 ## Mac quick start
 
@@ -24,7 +24,7 @@ On an M5, run `bash Start.command` in the project folder or double-click **Start
 
 ## Choose a village, then enter years
 
-Enter **1** for local SmolLM 135M, **2** for GPT via Codex or **3** for GPT via Codex with longer memory. Every village starts with Pip and Bea. Enter the **total number of years**. Every launch starts a fresh village in year 1. Entering 10 twice produces two separate ten-year experiments. Extinction ends a run immediately. Press Enter without a number to go back.
+Enter **1** for local SmolLM 135M, **2** for GPT via Codex or **3** for GPT via Codex with longer memory. Every village starts with Pip and Bea. Enter the **total number of years**. Each of options 1–3 starts a fresh village in year 1. Entering 10 twice produces two separate ten-year experiments. Extinction ends a run immediately. Press Enter without a number to go back.
 
 The launcher reserves the first unused seed for that mode starting at 42. Earlier villages, including interrupted runs, stay in their own folders. Replays are in `runs/<seed>/<mode>/replay.html`. For a fresh local experiment from Terminal use `python3 -B run.py smol --years 10`. The manual `--until` commands below target a specific seed and can resume its saved progress.
 
@@ -50,9 +50,9 @@ Other local experiments include `qwen` (Qwen3 0.6B), `qwen4`, `qwen8`, `qwen14` 
 
 Install the [Codex CLI](https://developers.openai.com/codex/cli/) and run `codex login` with ChatGPT. Check `codex login status`. Options **2** and **3** require ChatGPT sign-in and never fall back to API billing. Each living villager sends a separate game prompt to [Codex](https://developers.openai.com/codex/noninteractive/) each month. [Plan limits](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) apply. Start with one year and check usage, especially if extra credits are enabled.
 
-Founders prints and saves the top-level `model` from `~/.codex/config.toml` when starting a village. A chat-only model change has no effect. Set `FOUNDERS_MODEL` to an available Codex model ID to override it for new runs. Resuming keeps the original model. If the selected model is unavailable, the run stops.
+Founders prints and saves the top-level `model` and `model_reasoning_effort` from `~/.codex/config.toml` when starting a village. A chat-only model change has no effect. Override these with `FOUNDERS_MODEL` and `FOUNDERS_EFFORT` for new runs. Resuming reuses the saved model and any explicit effort. Older saves used the CLI default and have no recorded effort. If the selected model is unavailable, the run stops.
 
-Press **Ctrl+C** to stop. Use the exact resume command printed at launch from the project directory. A decision interrupted before saving may consume usage and run again. Menu selections always start fresh.
+Press **Ctrl+C** to stop. Use the exact resume command printed at launch from the project directory. A decision interrupted before saving may consume usage and run again. Options 1–3 start fresh. Option 4 opens saved experiments.
 
 For a fresh one-year pilot run `python3 -B run.py codex-large --years 1`. The legacy `cloud` and `cloud-large` commands still require explicit `--paid`, an API key and separate billing. They are outside the launcher.
 

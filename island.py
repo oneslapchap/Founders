@@ -71,6 +71,8 @@ def initial_world(w):
     state = new_world(w["initial"], w["seed"], w["lineup"], fast_growth="camps" in w, annual="calendar" in w)
     if w.get("calendar")=="month":
         state["calendar"]="month"
+    if "reasoning_effort" in w:
+        state["reasoning_effort"]=w["reasoning_effort"]
     if w.get("campaign"):
         state["campaign"]=True
     if w.get("chronicle"):
@@ -243,6 +245,8 @@ def request(w, a):
                       "The well resets every cycle. Jobs improve after three uses. Return JSON fields: "+", ".join(fields)+".")
     req = dict(**extra,partner=mate["id"] if mate else None, agent=a["id"], model=a["model"], target=target, seed=seed, choices=verbs,
                 messages=[dict(role="system", content=system), dict(role="user", content=prompt)])
+    if "reasoning_effort" in w:
+        req["reasoning_effort"]=w["reasoning_effort"]
     if "attack" in moves:
         req["rival"] = rival
     if w.get("campaign"):

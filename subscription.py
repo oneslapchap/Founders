@@ -11,20 +11,38 @@ import time
 from island import schema
 
 
-def selected_model():
-    model = os.getenv("FOUNDERS_MODEL")
+def setting(key):
     config = Path(os.getenv("CODEX_HOME") or Path.home()/".codex")/"config.toml"
-    if not model and config.is_file():
+    if config.is_file():
         source = config.read_text(encoding="utf-8")
         try:
             import tomllib
         except ImportError:
             # Python 3.9/3.10 support the usual quoted top-level model setting.
             top = re.split(r"(?m)^\s*\[", source, maxsplit=1)[0]
-            match = re.search(r"""(?m)^\s*model\s*=\s*["']([^"']+)["']""", top)
-            model = match.group(1) if match else None
+            match = re.search(rf"""(?m)^\s*{key}\s*=\s*["']([^"']+)["']""", top)
+            return match.group(1) if match else None
         else:
-            model = tomllib.loads(source).get("model")
+            return tomllib.loads(source).get(key)
+
+
+def selected_effort():
+    effort = os.getenv("FOUNDERS_EFFORT") or setting("model_reasoning_effort")
+    if effort is None:
+        return None
+    if not isinstance(effort,str) or not re.fullmatch(r"[a-zA-Z0-9_-]+", effort):
+        raise ValueError("Invalid reasoning effort")
+    return effort.lower()
+
+
+def effort_label(world):
+    if "reasoning_effort" not in world:
+        return "CLI default (unrecorded)"
+    return world["reasoning_effort"] or "CLI default"
+
+
+def selected_model():
+    model = os.getenv("FOUNDERS_MODEL") or setting("model")
     if not model:
         raise RuntimeError("Set a default Codex model or set FOUNDERS_MODEL to your Codex model ID")
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", model):
@@ -61,7 +79,9 @@ def decide(req):
         spec.write_text(json.dumps(schema(req)), encoding="utf-8")
         prompt = "Choose a simulation move using only this information. Use no tools. Return only JSON.\n"
         prompt += "\n".join(m["content"] for m in req["messages"])
-        result = invoke(["exec", "--ignore-user-config", "-c", 'forced_login_method="chatgpt"',
+        effort = req.get("reasoning_effort")
+        effort_args = ["--effort", effort] if effort else []
+        result = invoke(["exec", *effort_args, "--ignore-user-config", "-c", 'forced_login_method="chatgpt"',
                          "--model", req["model"], "--ephemeral", "--no-read-memories",
                          "--no-subagents", "--web-search", "disabled", "--sandbox", "read-only",
                          "--skip-git-repo-check", "--output-schema", str(spec),

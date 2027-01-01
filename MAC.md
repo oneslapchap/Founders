@@ -14,7 +14,7 @@ The launcher prints a permanent local replay URL for the seed. After the first c
 
 Press **Control+C** once to stop. If Codex fails or hits a usage limit, the same checkpoint remains available. Each completed month replaces the world and the standalone replay. Decisions from the unfinished month stay on disk for resuming and are excluded from playback. If the run stops before month one finishes there is no new replay yet.
 
-To resume after your allowance resets, use the exact command printed by the launcher, such as `python3 run.py codex-large --seed 42 --until 1000`. Choosing a launcher option again starts a fresh experiment. Keep the Mac plugged in with its lid open overnight.
+Choose **4 → Saved experiments**, pick the seed and mode, then **W** to watch or **C** to continue. Enter the year to reach. For example, enter **150** after year 100 to generate 50 more years. [Full instructions for saving, watching and continuing](CONTINUING.md).
 
 ## Quick start on an M5
 
@@ -22,7 +22,7 @@ To resume after your allowance resets, use the exact command printed by the laun
 2. Check `python3 --version`. Install [Python 3.9 or newer](https://www.python.org/downloads/macos/) if needed. No pip packages are required.
 3. For local AI, install [Ollama](https://ollama.com/download/mac) in Applications and open it once. Accept the command-line link if prompted. [Ollama supports Apple silicon GPU acceleration on macOS Sonoma 14 and newer](https://docs.ollama.com/macos). A native Homebrew install also works.
 4. Double-click **Start.command** or run `bash Start.command`. For offline setup checks use `bash Start.command --check`.
-5. Select **1** for local SmolLM 135M, **2** for GPT via Codex or **3** for GPT via Codex with longer memory. Every village starts with Pip and Bea. Enter the **total number of years**. Each selection starts a fresh village in year 1. Entering 10 twice gives two separate experiments.
+5. Select **1** for local SmolLM 135M, **2** for GPT via Codex or **3** for GPT via Codex with longer memory. Every village starts with Pip and Bea. Enter the **total number of years**. Each of options 1–3 starts a fresh village in year 1. Entering 10 twice gives two separate experiments.
 
 Extinction ends the run immediately. The launcher picks the first unused seed for that mode starting at 42 and keeps all previous results. Replays are in `runs/<seed>/<mode>/replay.html`. Press Enter at the year prompt to go back or at experiment selection to quit.
 
@@ -56,9 +56,9 @@ Allow **92 MB of additional disk space per villager** who takes a turn, starting
 
 Install the [Codex CLI](https://developers.openai.com/codex/cli/) and run `codex login` with ChatGPT. Check `codex login status`. Options **2** and **3** require ChatGPT sign-in and never fall back to API billing. Each living villager sends a separate game prompt to [Codex](https://developers.openai.com/codex/noninteractive/) each month. [Plan limits](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) apply. Start with one year and check usage, especially if extra credits are enabled.
 
-Founders prints and saves the top-level `model` from `~/.codex/config.toml` when starting a village. A chat-only model change has no effect. Set `FOUNDERS_MODEL` to an available Codex model ID to override it for new runs. Resuming keeps the original model. If the selected model is unavailable, the run stops.
+Founders prints and saves the top-level `model` and `model_reasoning_effort` from `~/.codex/config.toml` when starting a village. A chat-only model change has no effect. Override these with `FOUNDERS_MODEL` and `FOUNDERS_EFFORT` for new runs. Resuming reuses the saved model and any explicit effort. Older saves used the CLI default and have no recorded effort. If the selected model is unavailable, the run stops.
 
-Press **Ctrl+C** to stop. Use the exact resume command printed at launch from the project directory. A decision interrupted before saving may consume usage and run again. Menu selections always start fresh.
+Press **Ctrl+C** to stop. Use the exact resume command printed at launch from the project directory. A decision interrupted before saving may consume usage and run again. Options 1–3 start fresh. Option 4 opens saved experiments.
 
 Option **2** supports 100 villagers with two personal memories per turn. Option **3** includes seven months of personal memory and a village census, with up to 500 villagers including reserved births. At capacity that can mean 500 Codex sessions per month.
 
@@ -122,7 +122,7 @@ Back up the entire runs/42 folder to keep report links working. Each replay.html
 
 ## Manual checkpoint recovery
 
-For example, resume option 3 on seed 42 through year 100 with `python3 run.py codex-large --seed 42 --until 100`. Use the seed and mode printed for your run. Keep saved decisions and world.json together. Only one process can work on a village at a time. Using a target at or below the last completed year rebuilds the replay without new decisions.
+For example, resume option 3 on seed 42 through year 100 with `python3 run.py codex-large --resume --seed 42 --until 100`. Use the seed and mode printed for your run. Keep saved decisions and world.json together. Only one process can work on a village at a time. Using a target at or below the last completed year rebuilds the replay without new decisions.
 
 ## Game rules
 

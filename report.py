@@ -1,6 +1,7 @@
 """Offline video replays and side-by-side scorecard."""
 import json,base64,re,html
 from pathlib import Path
+from subscription import effort_label
 from island import DAYS, QWEN32, continue_village, initial_world, resolve
 ROOT=Path(__file__).resolve().parent
 
@@ -147,6 +148,8 @@ def compare(folder):
     score=lambda d:(d["Survivors"],d[f"Villager-{unit}s alive at dawn"])
     local = {"smollm:135m":"SmolLM 135M","qwen3:0.6b":"Qwen3 0.6B",QWEN32:"Qwen3 32B","qwen3:4b":"Qwen3 4B","qwen3:8b":"Qwen3 8B","qwen3:14b":"Qwen3 14B"}[a["agents"][0]["model"]]
     other = "Codex · " + html.escape(b["agents"][0]["model"]) if mode=="codex" else "GPT-6 Luna"
+    if mode=="codex":
+        other+=" · Reasoning "+html.escape(effort_label(b))
     winner="Draw" if score(x)==score(y) else local if score(x)>score(y) else other
     rows=''.join(f'<tr><th>{k}</th><td>{x[k]}</td><td>{y[k]}</td></tr>' for k in x)
     peak=max(5,x["Peak population"],y["Peak population"])
