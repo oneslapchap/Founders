@@ -13,7 +13,7 @@ import time
 import urllib.error
 import urllib.request
 
-from island import LOCAL_MODELS, QWEN, schema as decision_schema
+from island import LOCAL_MODELS, QWEN, QWEN32, schema as decision_schema
 
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -83,7 +83,7 @@ def copy_weights(source, destination, model=QWEN):
 
 def recover_metadata(store, model):
     """Some Ollama versions expect redirects even for small inline HF blobs."""
-    if model != QWEN:
+    if model != QWEN32:
         return False
     name, tag = model.removeprefix("hf.co/").split(":")
     registry = f"https://hf.co/v2/{name}"

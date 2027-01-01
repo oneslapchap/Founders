@@ -63,10 +63,15 @@ def harvest(w, a):
     event = weather(w["day"])
     irrigated = "irrigation" in camp["tech"]
     bridge = any(team in pair for pair in w["bridges"])
+    # Low stores unlock gathering alongside crops, even when fields dry up.
+    forage = 0
+    if w.get("family_food") and a["food"] <= 2:
+        forage = 5 if a["missed"] else 4
     if w["dry"] and w["well"] < 1 and not irrigated and not bridge:
-        return 0
+        return forage
     base = 1 if event in ("Frost","Heat wave") and not irrigated else 2
-    return base + bonus(w,a,"farm") + int(irrigated) + int(bridge)
+    amount = base + bonus(w,a,"farm") + int(irrigated) + int(bridge)
+    return max(forage + int(w["well"] == 1), amount) if forage else amount
 
 
 def candidates(w,a):

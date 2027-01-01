@@ -3,7 +3,8 @@ import argparse, getpass, json, os, random, time, urllib.request, urllib.error, 
 from pathlib import Path
 from contextlib import closing
 from engines import Engine
-from island import continue_village, new_world, request, resolve, DAYS, FOUNDERS, LOCAL_MODELS, MODELS, CLOUD_MODES, schema as decision_schema
+import subscription
+from island import continue_village, new_world, request, resolve, DAYS, FOUNDERS, LOCAL_MODELS, MODELS, CLOUD_MODES, CODEX_MODES, schema as decision_schema
 
 ROOT = Path(__file__).resolve().parent
 def reserve_seed(runs, mode, start=42):
@@ -57,6 +58,12 @@ def run(o):
         w=json.loads(state.read_text(encoding="utf-8"))
     else:
         w=new_world(FOUNDERS,o.seed,o.mode)
+        if o.mode in CODEX_MODES:
+            model = subscription.selected_model()
+            for person in w["agents"]:
+                person["model"] = model
+            # Keep the model fixed even if interrupted before the first full year.
+            save(state,w)
     if w["initial"] != FOUNDERS:
         raise ValueError("This older save uses a different starting population. Use --years for a fresh village.")
     if w["lineup"]!=o.mode or w["seed"]!=o.seed:
@@ -67,6 +74,8 @@ def run(o):
         continue_village(w)
     if w["over"] or w["done"] >= target:
         return w
+    if o.mode in CODEX_MODES:
+        print("ChatGPT via Codex · Model", w["agents"][0]["model"], flush=True)
     key=None
     if o.mode in CLOUD_MODES:
         if not o.paid: raise ValueError("Paid requests disabled. Read README.md and explicitly pass --paid.")
@@ -92,6 +101,8 @@ def run(o):
                     with closing(Engine(o.threads, i, folder/"models", req["model"])) as engine:
                         engine.ensure()
                         ans=engine.decide(req)
+                elif o.mode in CODEX_MODES:
+                    ans=subscription.decide(req)
                 elif o.mode in CLOUD_MODES:
                     if attempts>=o.max_calls: raise ValueError("Cloud request cap reached. Check usage before increasing.")
                     attempts+=1

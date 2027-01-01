@@ -9,16 +9,16 @@ import webbrowser
 
 from engines import executable
 from run import reserve_seed
-from island import BIRTH_YEARS, CLOUD_MODES, FOUNDERS, population_limit
+from island import CODEX_MODES, FOUNDERS
 
 ROOT = Path(__file__).resolve().parent
 RUNS = ROOT / "runs"
-MODES = {"1": "qwen", "2": "cloud", "3": "cloud-large"}
+MODES = {"1": "qwen", "2": "codex", "3": "codex-large"}
 MENU = """
 Founders · Pip and Bea start every village
- 1  Local Qwen3 32B (UD-IQ2_M)
- 2  GPT (paid)
- 3  GPT with longer memory (paid, up to 500 villagers)
+ 1  Local Qwen3 4B
+ 2  GPT via ChatGPT sign-in (Codex)
+ 3  GPT with longer memory (Codex, up to 500 villagers)
 """
 
 
@@ -44,7 +44,9 @@ def show(path):
 
 def play(mode):
     if mode == "qwen":
-        print("Allow 11.6 GB per villager on disk, plus 11.6 GB for the base model. Two founders need about 35 GB total.")
+        print("Allow 2.5 GB per villager on disk, plus 2.5 GB for the base model. Two founders need about 7.5 GB total.")
+    if mode in CODEX_MODES:
+        print("Uses your ChatGPT plan’s Codex allowance once per living villager per year. Limits may interrupt play.")
     print(f"Fresh experiment · {FOUNDERS} founders · Starting in year 1")
     while True:
         value = input("How many years? (Enter to go back) ").strip()
@@ -55,28 +57,12 @@ def play(mode):
             break
         print("Enter a positive whole number.")
 
-    options = []
-    if mode in CLOUD_MODES:
-        # At most one birth per pair during each birth interval.
-        limit = population_limit(mode)
-        possible = FOUNDERS
-        maximum = 0
-        for offset in range(0, years, BIRTH_YEARS):
-            maximum += possible * min(BIRTH_YEARS, years - offset)
-            if maximum >= 10000:
-                maximum = 10000
-                break
-            possible = min(limit, possible + possible // 2)
-        print(f"One paid OpenAI request per living villager per year through year {years}.")
-        print(f"At most {maximum} attempts. No dollar cap.")
-        if input("Type PAID to confirm: ").strip() != "PAID":
-            return
-        options += ["--paid", "--max-calls", str(maximum)]
-
     seed = reserve_seed(RUNS, mode)
     folder = RUNS / str(seed) / mode
-    cmd = [sys.executable, "-B", "run.py", mode, "--seed", str(seed), "--until", str(years), *options]
+    cmd = [sys.executable, "-B", "run.py", mode, "--seed", str(seed), "--until", str(years)]
     print(f"Seed {seed} · Fresh village · Target year {years} or extinction.", flush=True)
+    python = "py -3" if os.name == "nt" else "python3"
+    print(f"Stop with Ctrl+C. To resume, run {python} run.py {mode} --seed {seed} --until {years}", flush=True)
     if sys.platform == "darwin":
         cmd = ["caffeinate", "-i", *cmd]
     if os.name == "nt":

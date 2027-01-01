@@ -6,7 +6,11 @@ Tap a villager or their name on the map for a **5× follow camera**. Use **C** o
 
 ## Growth, building and combat
 
-Two eligible adults who both vote yes contribute one meal each. Their child arrives one year later if either parent survives and can work at age 18. Growth depends on the votes and food supply. Older recordings retain their original timing.
+New villages use household food reserves. Adults need at least four meals each and fewer than three living children under 18 each to vote on another birth. Two eligible adults who both vote yes contribute one meal each. Their child arrives one year later if either parent survives and can work at age 18. Growth depends on the votes and food supply. Older recordings retain their original timing.
+
+A parent supporting children with two meals or fewer must spend the turn on food if able. The same applies to adults who missed dinner and have at most two meals left. Farming with low supplies includes gathering wild food. It brings in at least four meals, or five after missing dinner, even when drought ruins the crops. A working well raises this minimum by one when crops can grow.
+
+Children with empty stores can receive spare food from a living parent even if they chose to wait. Parents eat first. Defeat can prevent farming, and two consecutive missed meals still cause starvation.
 
 Each settlement starts with five trees. A tree normally yields two wood and regrows in four years. A garden cabin costs four wood and feeds one hungry child each night. Each settlement can build two cabins and a three-wood guard post.
 
@@ -35,7 +39,7 @@ Housing gives children priority. Build the first home to unlock services. Each s
 | Barter | Set aside two wood for three years. Another settlement can buy it for two meals. Unsold wood returns to storage. |
 | Territory | The available flag rotates between fields, forest and ford. The side with the most claims takes it. Ties leave ownership unchanged. Each site adds one food, wood or well work respectively. |
 | Diplomacy | Chiefs can agree to five years of peace or ten years of mutual defense. Allied chiefs can each spend two wood on a permanent bridge that protects farming and adds one meal per harvest. |
-| Seasons | Each season lasts ten years. Days 4–9 bring spring drought, summer heat, autumn floods or winter frost. Farms need a well, irrigation or bridge during those years. Heat and frost reduce base yields without irrigation. Floods reduce timber by one. |
+| Seasons | Each season lasts ten years. Years 4–9 bring spring drought, summer heat, autumn floods or winter frost. Ordinary crops need a well, irrigation or bridge during those years. Heat and frost reduce base yields without irrigation. Floods reduce timber by one. |
 | Granaries | Three wood builds a store for up to twelve meals. It collects personal surpluses above five meals and feeds hungry residents. Coordinated raids every tenth year take stored meals first. |
 | Cattle | Taming costs one wood and one meal. Each pair produces a meal of milk daily and an unpaired cow produces milk on odd years. Herds with a pair add one calf every fifth year up to six cattle. |
 | Research | Spend two wood per discovery. Axes improve timber yield, irrigation protects and improves harvests, and masonry reduces attack damage by one, down to a minimum of one. |

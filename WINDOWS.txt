@@ -16,13 +16,13 @@ Intel Mac mini running Windows | Two founders per experiment
    https://git-scm.com/download/win
    Python runs the program. Ollama is only needed for local AI. Git is optional.
    No pip packages, Visual Studio, WSL, Bash or PowerShell policy changes needed.
-   Allow 12 GB for the base model plus 11.6 GB per Qwen villager, starting at 23.2 GB for two.
+   Allow 2.5 GB for the base model plus 2.5 GB per Qwen villager, starting at 5 GB for two.
    Open Ollama once after installation. Close and reopen the launcher after installs.
 
 3. Double-click Start-Windows.cmd and choose an experiment.
-   1  Local Qwen3 32B, one private model loaded at a time
-   2  Paid GPT
-   3  Paid GPT with longer memory and room to grow to 500 villagers
+   1  Local Qwen3 4B, one private model loaded at a time
+   2  GPT via Codex
+   3  GPT via Codex with longer memory and room to grow to 500 villagers
    All three start with two villagers, Pip and Bea.
    Enter the total number of years. Each run starts a fresh village in year 1
    using the first unused seed for that experiment. Extinction ends the run.
@@ -30,24 +30,19 @@ Intel Mac mini running Windows | Two founders per experiment
    Press Enter on an empty prompt to go back or quit.
    For offline checks run Start-Windows.cmd --check in Command Prompt.
 
-4. Paid GPT setup, for options 2 and 3
-   Set up separate OpenAI API billing, confirm access to gpt-6-luna and create a key.
-   https://platform.openai.com/settings/organization/billing/overview
-   https://platform.openai.com/api-keys
-   https://platform.openai.com/usage
-   Capture no video while pasting your key. Type PAID only if ready to incur charges.
-   Paste the key only at the hidden API key prompt, then press Enter. Per-run prompts
-   are normal. OPENAI_API_KEY is used automatically if present. Never save a key in Git.
-   The launcher limits each experiment to 10,000 attempts per seed. No dollar cap.
-   A failed request may count or incur a charge. Review usage after each pilot.
-   ChatGPT subscription credits do not cover the API.
+4. GPT setup for options 2 and 3
+   Install the Codex CLI from https://developers.openai.com/codex/cli/
+   Run codex login with ChatGPT and check codex login status.
+   Set your default Codex model or set FOUNDERS_MODEL to its model ID.
+   Each living villager uses one Codex session per year. Plan limits apply.
+   Start with one year. No API key is needed. See README.md for details.
 
 5. Results and recovery
    The launcher requests that Windows stay awake while working. Keep the computer on.
-   You can stop with Ctrl+C. Let the process close, then reopen Start-Windows.cmd.
+   You can stop with Ctrl+C. Use the printed command to resume.
    The launcher always starts a new village, even after an interrupted run.
    A request in flight might be repeated. Completed years persist in world.json.
-   Replays are under runs\<seed>\qwen, cloud or cloud-large in replay.html.
+   Replays are under runs\<seed>\qwen, codex or codex-large in replay.html.
    Run py -3 run.py compare --seed 42 to score matched runs for seed 42. Back up runs separately from Git.
    The app runs inference first and opens the animated replay at the end of each stage.
    For troubleshooting, commands, filming and GitHub instructions see README.md.

@@ -2,7 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id), I=window.icon;
   const replay=window.CRUMB_RECORDING, draw=window.createDuo($('island'));
-  const model=t=>t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M'?'Qwen3 · 32B':t==='qwen3:8b'?'Qwen3 · 8B':t==='qwen3:4b'?'Qwen3 · 4B':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
+  const model=t=>replay[0].lineup.startsWith('codex')?'Codex · '+escape(t):t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M'?'Qwen3 · 32B':t==='qwen3:8b'?'Qwen3 · 8B':t==='qwen3:4b'?'Qwen3 · 4B':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
   const move={ask:'Ask',wait:'Wait',raid:'Raid',farm:'Farm',give:'Give',steal:'Steal',build:'Well',
     house:'House',townhouse:'Townhouse',clinic:'Clinic',school:'School',workshop:'Workshop',bakery:'Bakery',
     attack:'Attack',guard:'Guard',rest:'Recover',chop:'Chop wood',post:'Guard post',cabin:'Cabin',
@@ -88,7 +88,7 @@
     camera.value=prior;
     if(camera.selectedIndex<0)camera.selectedIndex=0;
     const alive=w.agents.filter(a=>a.alive).length;
-    $('mode').textContent=w.lineup==='demo'?'DEMO · No AI':model(w.agents[0].model)+(w.lineup==='cloud-large'?' · Large village':' · Replay');
+    $('mode').textContent=w.lineup==='demo'?'DEMO · No AI':model(w.agents[0].model)+(w.lineup.endsWith('-large')?' · Large village':' · Replay');
     $('mode').classList.toggle('replay',!!replay);
     $('restart').querySelector('span').textContent=replay?'Restart':'New run';
     $('alive').textContent=alive+' alive · Gen '+Math.max(...w.agents.map(a=>a.generation));
@@ -141,7 +141,7 @@
         return '<details '+(!i?'open':'')+'><summary>'+title+' '+r.day+' · '+move[d.action]+' · '+Math.round(d.ms)+' ms</summary>'+
           '<p>'+escape(a.memory[r.day-a.born])+'</p><strong>Recorded reply</strong><pre>'+escape(d.raw)+'</pre>'+
           '<strong>Input sent to '+escape(a.name)+'</strong><p>'+escape(d.request.messages[0].content)+'</p><p>'+escape(d.request.messages[1].content)+'</p>'+
-          '<p>'+escape(d.version)+' · Server '+(d.pid||'—')+' · Request '+escape(d.call)+' · '+d.out_tokens+' output tokens</p></details>';
+          '<p>'+escape(d.version)+' · Server '+(d.pid||'—')+' · Request '+escape(d.call)+' · '+(d.out_tokens==null?'usage unavailable':d.out_tokens+' output tokens')+'</p></details>';
       }).join(''):'<p>Choose Next '+unit+' to see this villager’s first move. Each agent receives its own recent memories.</p>'));
   }
   $('family').onclick=()=>{

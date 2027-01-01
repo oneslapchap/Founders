@@ -1,7 +1,7 @@
 """Offline video replays and side-by-side scorecard."""
 import json,base64,re,html
 from pathlib import Path
-from island import DAYS, QWEN, continue_village, initial_world, resolve
+from island import DAYS, QWEN32, continue_village, initial_world, resolve
 ROOT=Path(__file__).resolve().parent
 
 def stats(w):
@@ -27,8 +27,8 @@ def stats(w):
             "Meals taken in combat":sum(d.get("loot",0) for d in ds if d["action"]=="attack"),
             "Trades completed":sum(d["action"]=="trade" and d["outcome"].startswith("bought") for d in ds),
             "Food Gini":round(g,3) if g is not None else "N/A",f"{unit.capitalize()}s played":w["done"],
-            "Input tokens reported":sum(d["in_tokens"] or 0 for d in ds),
-            "Output tokens reported":sum(d["out_tokens"] or 0 for d in ds)}
+            "Input tokens reported":"N/A" if w["lineup"].startswith("codex") else sum(d["in_tokens"] or 0 for d in ds),
+            "Output tokens reported":"N/A" if w["lineup"].startswith("codex") else sum(d["out_tokens"] or 0 for d in ds)}
 
 def render(w,folder):
     state=initial_world(w)
@@ -69,8 +69,9 @@ def render(w,folder):
     print("Open",folder/"replay.html")
 
 def compare(folder):
-    a,b=[json.loads((folder/m/"world.json").read_text(encoding="utf-8")) for m in ("qwen","cloud")]
-    if (a["lineup"],b["lineup"])!=("qwen","cloud") or a["seed"]!=b["seed"] or a["initial"]!=b["initial"]:
+    mode = "codex" if (folder/"codex"/"world.json").exists() else "cloud"
+    a,b=[json.loads((folder/m/"world.json").read_text(encoding="utf-8")) for m in ("qwen",mode)]
+    if (a["lineup"],b["lineup"])!=("qwen",mode) or a["seed"]!=b["seed"] or a["initial"]!=b["initial"]:
         raise ValueError("Incompatible runs")
     if a.get("calendar")!=b.get("calendar"):
         raise ValueError("Compare two runs with the same calendar")
@@ -96,8 +97,9 @@ def compare(folder):
         raise ValueError("Finish both experiments first, including any early extinction")
     x,y=stats(a),stats(b)
     score=lambda d:(d["Survivors"],d[f"Villager-{unit}s alive at dawn"])
-    local = {QWEN:"Qwen3 32B","qwen3:4b":"Qwen3 4B","qwen3:8b":"Qwen3 8B","qwen3:14b":"Qwen3 14B"}[a["agents"][0]["model"]]
-    winner="Draw" if score(x)==score(y) else local if score(x)>score(y) else "GPT-6 Luna"
+    local = {QWEN32:"Qwen3 32B","qwen3:4b":"Qwen3 4B","qwen3:8b":"Qwen3 8B","qwen3:14b":"Qwen3 14B"}[a["agents"][0]["model"]]
+    other = "Codex · " + html.escape(b["agents"][0]["model"]) if mode=="codex" else "GPT-6 Luna"
+    winner="Draw" if score(x)==score(y) else local if score(x)>score(y) else other
     rows=''.join(f'<tr><th>{k}</th><td>{x[k]}</td><td>{y[k]}</td></tr>' for k in x)
     peak=max(5,x["Peak population"],y["Peak population"])
     def graph(w,color):
@@ -106,11 +108,11 @@ def compare(folder):
         return f'<polyline points="{points}" stroke="{color}" stroke-width="3" fill="none"/>'
     page=f"""<!doctype html><meta charset="utf-8"><title>Twin Islands results</title>
 <style>body{{margin:4vw auto;max-width:920px;background:#102633;color:#fff3dc;font:18px system-ui;padding:20px}}h1{{font-size:clamp(34px,6vw,65px);margin:8px 0}}a,td:nth-child(2){{color:#6ee6be}}a+a,td:last-child{{color:#ffb45c}}table,svg{{width:100%}}td,th{{text-align:right;padding:10px;border-bottom:1px solid #33505a}}th:first-child{{text-align:left}}small{{letter-spacing:3px}}svg{{background:#163641;border-radius:20px;margin:15px 0}}a{{margin-right:24px}}</style>
-<small>PAID A BOT / TWIN ISLANDS / SEED {a['seed']}</small><h1>{winner} {'wins' if winner!='Draw' else ''}</h1>
+<small>TWIN ISLANDS / SEED {a['seed']}</small><h1>{winner} {'wins' if winner!='Draw' else ''}</h1>
 <p>Most survivors at {unit} {horizon} wins. Villager-{unit}s break ties.</p>
-<a href="qwen/replay.html">● {local} replay</a><a href="cloud/replay.html">● GPT-6 Luna replay</a>
+<a href="qwen/replay.html">● {local} replay</a><a href="{mode}/replay.html">● {other} replay</a>
 <svg viewBox="0 0 860 220"><g fill="#e1e8e7" font-size="12"><text x="5" y="34">{peak}</text><text x="8" y="192">0</text><text x="30" y="211">Start</text><text x="790" y="211">{unit.capitalize()} {horizon}</text></g><path stroke="#496472" d="M30 30H830M30 190H830"/>{graph(a,'#6ee6be')}{graph(b,'#ffb45c')}</svg>
-<table><tr><th>Measure</th><th>{local}</th><th>GPT-6 Luna</th></tr>{rows}</table>
+<table><tr><th>Measure</th><th>{local}</th><th>{other}</th></tr>{rows}</table>
 <p>Population lines end at extinction. Lower Gini means more equal food among survivors. Group raids count each side that mobilized, including raids without loot.</p>"""
     (folder/"comparison.html").write_text(page,encoding="utf-8")
     print("Open",folder/"comparison.html")

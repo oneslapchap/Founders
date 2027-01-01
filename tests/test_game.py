@@ -36,8 +36,31 @@ class Game(unittest.TestCase):
     def test_hunger(self):
         w=new_world()
         for a in w["agents"]: a["food"]=0
-        for _ in range(2): w=pick(w,lambda r:"build" if "build" in r["choices"] else "give")
+        w=pick(w,lambda r:"build")
+        for a in w["agents"]: a["hp"]=0
+        w=pick(w,lambda r:"rest")
         self.assertTrue(w["over"])
+    def test_chopping_families_survive_multiple_generations(self):
+        w=new_world(seed=45)
+        def prefer_chop(r):
+            return next(action for action in ("wait","chop","farm") if action in r["choices"])
+        for year in range(1,61):
+            w=pick(w,prefer_chop,range(1,101))
+            if year == 8:
+                self.assertEqual(w["log"][-1]["population"],5)
+                self.assertTrue(any(d["action"]=="farm" for row in w["log"] for d in row["decisions"]))
+        self.assertGreaterEqual(max(a["generation"] for a in w["agents"] if a["alive"]),4)
+
+    def test_old_annual_drought_rules(self):
+        w=new_world()
+        del w["family_food"]
+        for _ in range(6):
+            w=pick(w,lambda r:"chop")
+        w=pick(w,lambda r:"farm")
+        self.assertEqual(w["log"][-1]["decisions"][0]["harvest"],0)
+        with tempfile.TemporaryDirectory() as tmp:
+            report.render(w,Path(tmp))
+
     def test_raid(self):
         w=new_world(20)
         w["day"]=10
@@ -111,12 +134,12 @@ class Game(unittest.TestCase):
             for mode in ("qwen","cloud"):
                 w=new_world(lineup=mode)
                 for a in w["agents"]:a["food"]=0
-                for _ in range(2):w=pick(w,lambda r:"build")
+                w=pick(w,lambda r:"build")
                 run.save(f/mode/"world.json",w)
             report.compare(f)
             page = (f/"comparison.html").read_text(encoding="utf-8")
             self.assertIn("Draw",page)
-            self.assertIn("Qwen3 32B",page)
+            self.assertIn("Qwen3 4B",page)
             self.assertIn('href="qwen/replay.html"',page)
 
     def test_large_cloud_growth_and_privacy(self):
@@ -357,7 +380,7 @@ class Settlements(unittest.TestCase):
         self.assertEqual(w["camps"][0]["wood"],5)
 
     def test_qwen_model_selection(self):
-        for mode,tag in (("qwen","hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M"),("qwen8","qwen3:8b"),("qwen4","qwen3:4b"),("qwen14","qwen3:14b")):
+        for mode,tag in (("qwen","qwen3:4b"),("qwen32","hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M"),("qwen8","qwen3:8b"),("qwen4","qwen3:4b"),("qwen14","qwen3:14b")):
             w=pick(new_world(lineup=mode),lambda r:"farm",[1,2])
             self.assertEqual([a["model"] for a in w["agents"]],[tag]*3)
 

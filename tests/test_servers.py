@@ -8,7 +8,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 import run
-from island import QWEN
+from island import QWEN, QWEN32
 
 
 class LocalServers(TestCase):
@@ -47,7 +47,7 @@ class LocalServers(TestCase):
 
     def test_registry_paths(self):
         from engines import manifest_path
-        self.assertEqual(manifest_path(QWEN),
+        self.assertEqual(manifest_path(QWEN32),
                          Path("manifests/hf.co/unsloth/Qwen3-32B-GGUF/UD-IQ2_M"))
         self.assertEqual(manifest_path("qwen3:8b"),
                          Path("manifests/registry.ollama.ai/library/qwen3/8b"))
@@ -101,9 +101,9 @@ class LocalServers(TestCase):
                            side_effect=[io.BytesIO(manifest), io.BytesIO(payload)]) as fetch:
                     if payload != data:
                         with self.assertRaises(ValueError):
-                            engines.recover_metadata(store, QWEN)
+                            engines.recover_metadata(store, QWEN32)
                         self.assertFalse(blob.exists())
                     else:
-                        self.assertTrue(engines.recover_metadata(store, QWEN))
+                        self.assertTrue(engines.recover_metadata(store, QWEN32))
                         self.assertEqual(blob.read_bytes(), data)
                     self.assertEqual(fetch.call_count, 2)

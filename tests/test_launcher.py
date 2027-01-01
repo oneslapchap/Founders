@@ -28,22 +28,18 @@ class Launcher(TestCase):
         show.assert_called_with(self.root/"43"/"qwen"/"replay.html")
 
     def test_modes(self):
-        self.assertEqual(launcher.MODES, {"1": "qwen", "2": "cloud", "3": "cloud-large"})
+        self.assertEqual(launcher.MODES, {"1": "qwen", "2": "codex", "3": "codex-large"})
         for mode in launcher.MODES.values():
             w = run.new_world(lineup=mode)
             self.assertEqual([a["name"] for a in w["agents"]], ["Pip", "Bea"])
 
-    def test_paid_cancel(self):
-        for mode in ("cloud", "cloud-large"):
-            with patch("builtins.input",side_effect=["10",""]),patch("launcher.subprocess.run") as proc:
+    def test_subscription_only_asks_years(self):
+        for mode in ("codex", "codex-large"):
+            with patch("builtins.input", side_effect=["10"]), patch("launcher.show") as show, \
+                    patch("launcher.subprocess.run") as proc:
                 launcher.play(mode)
-                proc.assert_not_called()
-                self.assertEqual(list(self.root.iterdir()), [])
-
-    def test_paid_duration(self):
-        with patch("builtins.input",side_effect=["1","PAID"]),patch("launcher.subprocess.run") as proc,patch("launcher.show"):
-            launcher.play("cloud")
-            self.assertEqual(proc.call_args.args[0][-8:],["cloud","--seed","42","--until","1","--paid","--max-calls","2"])
+                self.assertEqual(proc.call_args.args[0][-5:], [mode,"--seed","42","--until","10"])
+                show.assert_called_once_with(self.root/"42"/mode/"replay.html")
 
     @patch("launcher.sys.platform", "darwin")
     def test_mac_local_command(self):
@@ -71,14 +67,6 @@ class Launcher(TestCase):
         show.assert_called_with(self.root/"45"/"qwen"/"replay.html")
         self.assertEqual(old.read_text(), original)
         self.assertEqual(run.reserve_seed(self.root, "cloud"), 42)
-
-    def test_large_village(self):
-        with patch("builtins.input", side_effect=["1","PAID"]), \
-                patch("launcher.subprocess.run") as proc, patch("launcher.show") as show:
-            launcher.play("cloud-large")
-            self.assertEqual(proc.call_args.args[0][-8:],
-                             ["cloud-large","--seed","42","--until","1","--paid","--max-calls","2"])
-            show.assert_called_once_with(self.root/"42"/"cloud-large"/"replay.html")
 
     def test_exclusive_lock(self):
         path = self.root/"test.lock"

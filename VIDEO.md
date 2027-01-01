@@ -43,8 +43,8 @@ In year four the rain stops. Farms need a well, irrigation or a shared bridge to
 
 The real test comes when the founders are gone. Did they leave anyone behind who could run the place?
 
-> Use the actual final year if either island went extinct early. Reveal peak population, then survivors, and use the stated tiebreak if needed. Show the bill from API usage with identifying information hidden.
+> Use the actual final year if either island went extinct early. Reveal peak population, then survivors, and use the stated tiebreak if needed. Report the model and number of villager decisions.
 
 ## Result · 2:40
 
-The local island finished with [number]. GPT finished with [number]. The moment that changed everything was [verified event]. I paid [amount] to answer one question. Next time, should I let the villagers talk before they vote?
+The local island finished with [number]. GPT finished with [number]. The moment that changed everything was [verified event]. The villagers made [number] decisions. Next time, should I let the villagers talk before they vote?

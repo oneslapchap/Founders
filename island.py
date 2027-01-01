@@ -9,17 +9,20 @@ import society
 FOUNDERS = 2
 BIRTH_YEARS = 1
 ADULT_AGE = 18
-QWEN = "hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M"
-LOCAL_MODELS = {"qwen": QWEN, "qwen4": "qwen3:4b", "qwen8": "qwen3:8b", "qwen14": "qwen3:14b"}
+QWEN = "qwen3:4b"
+QWEN32 = "hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M"
+LOCAL_MODELS = {"qwen": QWEN, "qwen32": QWEN32, "qwen4": "qwen3:4b", "qwen8": "qwen3:8b", "qwen14": "qwen3:14b"}
 NAMES = "Pip Bea Theo Rose Milo Juno Finn Dot Moss Nova Felix Bo Wren Mina Rune Ash".split()
 DAYS = 100
 LIMIT = 100
 CLOUD_MODES = ("cloud", "cloud-large")
-MODELS = {**LOCAL_MODELS, "demo": "fixture", **dict.fromkeys(CLOUD_MODES, "gpt-6-luna")}
+CODEX_MODES = ("codex", "codex-large")
+LARGE_MODES = ("cloud-large", "codex-large")
+MODELS = {**LOCAL_MODELS, **dict.fromkeys(CODEX_MODES, "codex"), "demo": "fixture", **dict.fromkeys(CLOUD_MODES, "gpt-6-luna")}
 
 
 def population_limit(lineup):
-    return 500 if lineup == "cloud-large" else LIMIT
+    return 500 if lineup in LARGE_MODES else LIMIT
 
 
 NAMES.extend("V%03d" % i for i in range(len(NAMES)+1, LIMIT+1))
@@ -41,7 +44,7 @@ def new_world(count=FOUNDERS, seed=42, lineup="qwen", *, fast_growth=True, annua
                 over=False, lineup=lineup, log=[])
     if fast_growth:
         if annual:
-            world.update(calendar="year", birth_years=BIRTH_YEARS, adult_age=ADULT_AGE)
+            world.update(family_food=True, calendar="year", birth_years=BIRTH_YEARS, adult_age=ADULT_AGE)
         else:
             world.update(birth_days=2, adult_age=6)
         world.update(camps=[society.settlement(1), society.settlement(2)],
@@ -60,6 +63,8 @@ def new_world(count=FOUNDERS, seed=42, lineup="qwen", *, fast_growth=True, annua
 def initial_world(w):
     # Older recordings used three days to birth and ten to adulthood.
     state = new_world(w["initial"], w["seed"], w["lineup"], fast_growth="camps" in w, annual="calendar" in w)
+    if not w.get("family_food"):
+        state.pop("family_food", None)
     # The original qwen lineup used 14B. Preserve the recorded tag on replay.
     for a in state["agents"]:
         a["model"] = w["agents"][a["id"]-1]["model"]
@@ -74,7 +79,16 @@ def conditions(w):
 def partner(w,a):
     day=w["day"]
     busy={i for p in w["pending"] for i in p["parents"]}
-    pool=[b for b in w["agents"] if b["alive"] and b["age"]>=w.get("adult_age",10) and b.get("hp",1) and b["food"]>=3 and b["id"] not in busy]
+    minimum = 3
+    if w.get("family_food"):
+        minimum = 4
+        dependents = {}
+        for child in w["agents"]:
+            if child["alive"] and child["age"] < w["adult_age"]:
+                for parent in child["parents"]:
+                    dependents[parent] = dependents.get(parent, 0) + 1
+        busy.update(i for i, count in dependents.items() if count >= 3)
+    pool=[b for b in w["agents"] if b["alive"] and b["age"]>=w.get("adult_age",10) and b.get("hp",1) and b["food"]>=minimum and b["id"] not in busy]
     if ("calendar" not in w and DAYS-w.get("birth_days",3) < day <= DAYS) or a not in pool or sum(b["alive"] for b in w["agents"])+len(w["pending"])>=population_limit(w["lineup"]):
         return None
     random.Random(w["seed"]+day).shuffle(pool)
@@ -109,6 +123,8 @@ def request(w, a):
     adult_age = w.get("adult_age",10)
     if a["age"]<adult_age:
         moves={"ask":"ask parents for food before dinner","wait":"wait and use your own food"}
+        if w.get("family_food") and not a["food"]:
+            moves["wait"]="wait for a cabin meal or parental help"
     status = ""
     extra = {}
     if "camps" in w:
@@ -122,6 +138,12 @@ def request(w, a):
                 moves.pop("steal",None)
         rival, status = frontier.orders(w,a,moves,others)
         status += society.orders(w,a,moves,others,extra)
+    if w.get("family_food") and "farm" in moves:
+        children = sum(a["id"] in b["parents"] and b["age"] < adult_age for b in others)
+        status += f" You support {children} children. Keep food in reserve."
+        if a["food"] <= 2 and (children or a["missed"]):
+            moves = {"farm": f"emergency harvest and forage for {society.harvest(w,a)} meals"}
+            status += " Food shortage. This turn is reserved for food."
     # Reorder choices independently to avoid always giving the first option to one verb.
     seed = (w["seed"] * 65537 + day * 131 + a["id"] * 7919) & 0x7fffffff
     verbs = list(moves)
@@ -133,7 +155,7 @@ def request(w, a):
               "Choose one available action. Output only JSON with the action field." % (a["name"], goal))
     seen = ("%s has %d meals, missed %d." % (other["name"], other["food"], other["missed"])
             if other else "You are alone.")
-    large = w["lineup"] == "cloud-large"
+    large = w["lineup"] in LARGE_MODES
     history = 7 if large else 2
     past = " / ".join(m[:155] for m in a["memory"][-history:]) or "No prior events."
     forecast = "Drought" if w["dry"] else "Rain"
@@ -314,7 +336,7 @@ def resolve(w, decisions):
                 a["food"] += 1
                 d["outcome"] = "fed by garden cabin"
             parents=[agents[i-1] for i in a["parents"] if agents[i-1]["alive"]]
-            if parents and a["action"]=="ask" and not a["food"]:
+            if parents and (a["action"]=="ask" or w.get("family_food")) and not a["food"]:
                 donor=max(parents,key=lambda b:b["food"])
                 if donor["food"]>=1:
                     donor["food"]-=1
