@@ -50,8 +50,8 @@ def render(w,folder):
     print("Open",folder/"replay.html")
 
 def compare(folder):
-    a,b=[json.loads((folder/m/"world.json").read_text(encoding="utf-8")) for m in ("local","cloud")]
-    if (a["lineup"],b["lineup"])!=("local","cloud") or a["seed"]!=b["seed"] or a["initial"]!=b["initial"]:
+    a,b=[json.loads((folder/m/"world.json").read_text(encoding="utf-8")) for m in ("qwen","cloud")]
+    if (a["lineup"],b["lineup"])!=("qwen","cloud") or a["seed"]!=b["seed"] or a["initial"]!=b["initial"]:
         raise ValueError("Incompatible runs")
     # Score the original 100-day challenge even when play continued afterward.
     def challenge(w):
@@ -66,7 +66,7 @@ def compare(folder):
         raise ValueError("Finish both experiments first, including any early extinction")
     x,y=stats(a),stats(b)
     score=lambda d:(d["Survivors"],d["Villager-days alive at dawn"])
-    winner="Draw" if score(x)==score(y) else "SmolLM2" if score(x)>score(y) else "GPT-6 Luna"
+    winner="Draw" if score(x)==score(y) else "Qwen3 14B" if score(x)>score(y) else "GPT-6 Luna"
     rows=''.join(f'<tr><th>{k}</th><td>{x[k]}</td><td>{y[k]}</td></tr>' for k in x)
     peak=max(5,x["Peak population"],y["Peak population"])
     def graph(w,color):
@@ -77,9 +77,9 @@ def compare(folder):
 <style>body{{margin:4vw auto;max-width:920px;background:#102633;color:#fff3dc;font:18px system-ui;padding:20px}}h1{{font-size:clamp(34px,6vw,65px);margin:8px 0}}a,td:nth-child(2){{color:#6ee6be}}a+a,td:last-child{{color:#ffb45c}}table,svg{{width:100%}}td,th{{text-align:right;padding:10px;border-bottom:1px solid #33505a}}th:first-child{{text-align:left}}small{{letter-spacing:3px}}svg{{background:#163641;border-radius:20px;margin:15px 0}}a{{margin-right:24px}}</style>
 <small>PAID A BOT / TWIN ISLANDS / SEED {a['seed']}</small><h1>{winner} {'wins' if winner!='Draw' else ''}</h1>
 <p>Most survivors on day 100 wins. Villager-days break ties.</p>
-<a href="local/replay.html">● SmolLM2 replay</a><a href="cloud/replay.html">● GPT-6 Luna replay</a>
+<a href="qwen/replay.html">● Qwen3 14B replay</a><a href="cloud/replay.html">● GPT-6 Luna replay</a>
 <svg viewBox="0 0 860 220"><g fill="#e1e8e7" font-size="12"><text x="5" y="34">{peak}</text><text x="8" y="192">0</text><text x="30" y="211">Start</text><text x="790" y="211">Day 100</text></g><path stroke="#496472" d="M30 30H830M30 190H830"/>{graph(a,'#6ee6be')}{graph(b,'#ffb45c')}</svg>
-<table><tr><th>Measure</th><th>SmolLM2</th><th>GPT-6 Luna</th></tr>{rows}</table>
+<table><tr><th>Measure</th><th>Qwen3 14B</th><th>GPT-6 Luna</th></tr>{rows}</table>
 <p>Population lines end at extinction. Lower Gini means more equal food among survivors. Group raids count each side that mobilized, including raids without loot.</p>"""
     (folder/"comparison.html").write_text(page,encoding="utf-8")
     print("Open",folder/"comparison.html")

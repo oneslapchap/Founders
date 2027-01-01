@@ -6,45 +6,27 @@
 2. Check `python3 --version`. Install [Python 3.9 or newer](https://www.python.org/downloads/macos/) if needed. No pip packages are required. For cloud play with python.org Python, also run Install Certificates.command in its Applications folder.
 3. For local AI, install [Ollama](https://ollama.com/download/mac) in Applications and open it once. Accept the command-line link if prompted. [Ollama supports Apple silicon GPU acceleration on macOS Sonoma 14 and newer](https://docs.ollama.com/macos). A native Homebrew install also works.
 4. Double-click **Start.command** or run `bash Start.command`. For offline setup checks use `bash Start.command --check`.
-5. Select **1** for local SmolLM2, **2** for paid GPT, **3** for the larger paid GPT village or **4** for local Qwen3 14B. Enter the **total number of days**. Each selection starts a fresh village on day 1. Entering 10 twice gives two separate experiments. Only paid runs ask you to confirm with PAID.
+5. Select **1** for local Qwen3 14B, **2** for paid GPT or **3** for paid GPT with longer memory. Every village starts with Pip and Bea. Enter the **total number of days**. Each selection starts a fresh village on day 1. Entering 10 twice gives two separate experiments. Only paid runs ask you to confirm with PAID.
 
 Extinction ends the run immediately. The launcher picks the first unused seed for that mode starting at 42 and keeps all previous results. Replays are in `runs/<seed>/<mode>/replay.html`. Press Enter at the day prompt to go back or at experiment selection to quit.
 
-Keep the lid open. The launcher keeps the Mac awake during a run. Control+C stops it. To start fresh from Terminal use `python3 -B run.py local --days 10`. The manual `--until` commands below can resume a specific seed. They default to seed 42 unless you supply `--seed`.
+Keep the lid open. The launcher keeps the Mac awake during a run. Control+C stops it. To start fresh from Terminal use `python3 -B run.py qwen --days 10`. The manual `--until` commands below can resume a specific seed. They default to seed 42 unless you supply `--seed`.
 
 ## Qwen3 14B on a 16 GB M5
 
-Choose **4**, then enter the total days. Try **2** first. The launcher opens the replay automatically. For a fresh two-day experiment from Terminal use
+Choose **1**, then enter the total days. Try **2** first. The launcher opens the replay automatically. For a fresh two-day experiment from Terminal use
 
 ```bash
 caffeinate -i python3 -B run.py qwen --days 2
 ```
 
-Qwen runs locally without an API key. Founders uses the installed `qwen3:14b` model or downloads it on first use. Each villager gets separate files and a private Ollama process. Founders loads one copy at a time and disables Qwen thinking for short JSON replies. Qwen ignores `--resident` and uses one server even if you request more.
+Qwen runs locally without an API key. Founders uses the installed `qwen3:14b` model or downloads it on first use. Each villager gets separate files and a private Ollama process. Founders loads one copy at a time and disables Qwen thinking for short JSON replies.
 
 Allow **9.3 GB of additional disk space per villager** who takes a turn, starting at **18.6 GB per experiment** for Pip and Bea. Previous runs keep their copies under `runs/<seed>/qwen/models/`. Watch free disk space as the village grows. The standalone `runs/<seed>/qwen/replay.html` works without those files.
 
-## How many SmolLM2 villagers fit on a 16 GB M5?
+## GPT with longer memory
 
-The island starts with two founders and allows **100 living villagers including reserved birth slots**. Each local villager runs a private Ollama server with its own [SmolLM2 360M](https://ollama.com/library/smollm2:360m) weight files. Each starts with the same pretrained values. Only their individual game memories change during play. Allow about 726 MB of disk space for every villager that has taken a turn, including those who have since died, plus the base download. Ten villagers use about 7.3 GB of disk. Each run keeps its own files in `runs/<seed>/local/models/`. Disk use adds up across experiments.
-
-Decisions run one at a time. More villagers than server slots means more time spent restarting servers.
-
-The Mac menu keeps up to **four** instances loaded between decisions. For a larger village on a 16 GB M5, try **six to eight**. From the project folder run
-
-```bash
-caffeinate -i python3 -B run.py local --resident --servers 8 --days 10
-```
-
-This changes how many servers stay available, leaving the starting population and save intact. Change 10 to the duration you want. With `--resident`, idle weights can stay loaded for up to 30 minutes while the run is active. The command line defaults to four servers and unloads weights after each decision unless you pass `--resident`.
-
-On a 16 GB M5 with Ollama 0.40.25 and 1,024-token contexts, ten private weight copies each answered two sequential requests. At ten, Ollama reported about 7.86 GB combined and macOS memory pressure rose above normal. The test stopped there. Eight stayed within normal pressure during this short test. Other apps can reduce headroom.
-
-Watch Activity Monitor → Memory. If pressure turns yellow or red, start a smaller run with `python3 -B run.py local --servers 2 --days 10`. For startup errors check `logs/agent-01.log`.
-
-## Large GPT village
-
-Choose **3** after checking the API setup in section 4. A new village starts with 20 adults. Enter 1 for a day with up to 20 paid requests. Review the displayed upper bound before confirming with PAID. The launcher stops at 10,000 cumulative attempts per seed and experiment. The replay is in `runs/<seed>/cloud-large/replay.html`.
+Choose **3** after checking the API setup in section 4. Pip and Bea start alone. Enter 1 for a day with up to two paid requests. Review the displayed upper bound before confirming with PAID. The launcher stops at 10,000 cumulative attempts per seed and experiment. The replay is in `runs/<seed>/cloud-large/replay.html`.
 
 Villagers use one GPT model with separate prompts, seven days of personal memory and a village census. Up to 500 living villagers and reserved birth slots are allowed in total. A full village can use 500 paid requests in a day. [See the command-line example](README.md#separate-experiments). The filming steps below use the original matched pair of experiments.
 
@@ -71,10 +53,10 @@ This tests the simulation and viewer with random choices. The yellow DEMO label 
 
 ## 3 · Start local with ten days
 
-Connect to power and Internet for the initial download. Use Activity Monitor → Memory to watch memory pressure. The launcher obtains smollm2:360m automatically, about 725 MB. Do not start a separate ollama run session. The caffeinate command keeps macOS from idle sleep for this job. Do not manually put the computer to sleep or close its Terminal window.
+Connect to power and Internet for the initial download. Use Activity Monitor → Memory to watch memory pressure. The launcher obtains qwen3:14b automatically, about 9.3 GB. Do not start a separate ollama run session. The caffeinate command keeps macOS from idle sleep for this job. Do not manually put the computer to sleep or close its Terminal window.
 
 ```bash
-caffeinate -i python3 run.py local --resident --until 10 && open runs/42/local/replay.html
+caffeinate -i python3 run.py qwen --until 10 && open runs/42/qwen/replay.html
 ```
 
 If both founders die early, that is a valid result. Otherwise watch the first ten days and check a villager's prompts and replies. The included Linux pilot had 31 decisions, two births, four survivors and one remaining meal. Your results may differ.
@@ -101,7 +83,7 @@ The counter counts all attempts for this seed, including failures and earlier pi
 Run sequentially for the easiest troubleshooting. Starting from a clean seed, leave both on default seed 42. A pilot is part of the full run. The same command never repeats a validated saved choice.
 
 ```bash
-caffeinate -i python3 run.py local --resident && open runs/42/local/replay.html
+caffeinate -i python3 run.py qwen && open runs/42/qwen/replay.html
 ```
 
 For cloud, a checkpoint at day ten lets you verify spending again. Both commands below run in the same project folder. Check the first result before running the second.
@@ -131,7 +113,7 @@ Back up the entire runs/42 folder to keep report links working. Each replay.html
 ## Manual checkpoint recovery and errors
 
 - Use Control+C, wait for the command prompt, then repeat the command. The runner saves each validated response immediately and world.json after each completed day. An in-flight request may be repeated. A terminal opened later needs the cd command again.
-- To regenerate playback without more model calls after at least one complete day, run `python3 run.py local --resident --until 1` or `python3 run.py cloud --until 1`. Open the corresponding HTML again. Refresh a tab if it still shows the earlier pilot.
+- To regenerate playback without more model calls after at least one complete day, run `python3 run.py qwen --until 1` or `python3 run.py cloud --until 1`. Open the corresponding HTML again. Refresh a tab if it still shows the earlier pilot.
 - If the cloud pilot fails after one or two attempts, review usage, fix the error and use --max-calls 4 for the same day. HTTP 401 suggests a key problem, 403 or 404 suggests access or model availability, 429 suggests rate limits or billing. For TLS errors use the Python certificate installer. Never disable verification.
 - If the lock is busy, check for a second runner with the same mode and seed. Never copy old Twin Islands checkpoints into this edition. Leave attempt counters and day files intact.
 - A new trial needs a new seed. Append --seed 43 to each local, cloud and compare invocation, then open runs/43. Each seed has its own cloud allowance. Report all attempts if you show multiple trials. Matching seeds fix game randomness, not cloud output.

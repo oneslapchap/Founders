@@ -92,18 +92,21 @@ class Game(unittest.TestCase):
     def test_compare(self):
         with tempfile.TemporaryDirectory() as tmp:
             f=Path(tmp)
-            for mode in ("local","cloud"):
+            for mode in ("qwen","cloud"):
                 (f/mode).mkdir()
                 w=new_world(lineup=mode)
                 run.save(f/mode/"world.json",w)
             with self.assertRaises(ValueError): report.compare(f)
-            for mode in ("local","cloud"):
+            for mode in ("qwen","cloud"):
                 w=new_world(lineup=mode)
                 for a in w["agents"]:a["food"]=0
                 for _ in range(2):w=pick(w,lambda r:"build")
                 run.save(f/mode/"world.json",w)
             report.compare(f)
-            self.assertIn("Draw",(f/"comparison.html").read_text(encoding="utf-8"))
+            page = (f/"comparison.html").read_text(encoding="utf-8")
+            self.assertIn("Draw",page)
+            self.assertIn("Qwen3 14B",page)
+            self.assertIn('href="qwen/replay.html"',page)
 
     def test_large_cloud_growth_and_privacy(self):
         w = new_world(100, lineup="cloud-large")
@@ -122,7 +125,7 @@ class Game(unittest.TestCase):
         def fake(req,key):
             return dict(agent=req["agent"], model=req["model"], raw='{"action":"farm","family":"yes"}',
                         in_tokens=1, out_tokens=1)
-        o = Namespace(seed=42, mode="cloud-large", founders=20, until=1, max_calls=2, paid=False)
+        o = Namespace(seed=42, mode="cloud-large", until=1, max_calls=1, paid=False)
         with tempfile.TemporaryDirectory() as tmp, patch.object(run,"ROOT",Path(tmp)), \
                 patch.dict("os.environ",OPENAI_API_KEY="fake"), patch.object(run,"Engine") as local, \
                 patch.object(run,"cloud",side_effect=fake) as post, contextlib.redirect_stdout(io.StringIO()):
@@ -132,11 +135,10 @@ class Game(unittest.TestCase):
             o.paid = True
             with self.assertRaisesRegex(ValueError,"cap reached"):
                 run.run(o)
-            o.founders = None
-            o.max_calls = 20
+            o.max_calls = 2
             w = run.run(o)
-            self.assertEqual(w["initial"],20)
-            self.assertEqual(post.call_count,20)
+            self.assertEqual(w["initial"],2)
+            self.assertEqual(post.call_count,2)
             local.assert_not_called()
             folder = Path(tmp)/"runs"/"42"
             self.assertFalse((folder/"cloud").exists())

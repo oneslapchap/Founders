@@ -3,14 +3,13 @@ import copy
 import json
 import random
 
-SMOL = "smollm2:360m"
+FOUNDERS = 2
 QWEN = "qwen3:14b"
-LOCAL_MODELS = {"local": SMOL, "qwen": QWEN}
 NAMES = "Pip Bea Theo Rose Milo Juno Finn Dot Moss Nova Felix Bo Wren Mina Rune Ash".split()
 DAYS = 100
 LIMIT = 100
 CLOUD_MODES = ("cloud", "cloud-large")
-MODELS = {**LOCAL_MODELS, "demo": "fixture", **dict.fromkeys(CLOUD_MODES, "gpt-6-luna")}
+MODELS = {"qwen": QWEN, "demo": "fixture", **dict.fromkeys(CLOUD_MODES, "gpt-6-luna")}
 
 
 def population_limit(lineup):
@@ -20,7 +19,7 @@ def population_limit(lineup):
 NAMES.extend("V%03d" % i for i in range(len(NAMES)+1, LIMIT+1))
 
 
-def new_world(count=2, seed=42, lineup="local"):
+def new_world(count=FOUNDERS, seed=42, lineup="qwen"):
     if not 2 <= count <= LIMIT or lineup not in MODELS:
         raise ValueError("Choose 2 to 100 agents and a supported lineup.")
     people = [dict(id=i + 1, name=NAMES[i], model=MODELS[lineup], food=9, missed=0,

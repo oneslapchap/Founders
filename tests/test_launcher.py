@@ -19,13 +19,19 @@ class Launcher(TestCase):
     def test_qwen_fresh(self):
         with patch("launcher.subprocess.run") as proc, patch("launcher.show") as show, \
                 patch("builtins.input", side_effect=["2", "7"]):
-            launcher.play(launcher.MODES["4"])
-            launcher.play(launcher.MODES["4"])
+            launcher.play(launcher.MODES["1"])
+            launcher.play(launcher.MODES["1"])
         for call, seed, days in zip(proc.call_args_list, ["42", "43"], ["2", "7"]):
             self.assertEqual(call.args[0][-5:], ["qwen", "--seed", seed, "--until", days])
             self.assertNotIn("--resident", call.args[0])
             self.assertNotIn("--paid", call.args[0])
         show.assert_called_with(self.root/"43"/"qwen"/"replay.html")
+
+    def test_modes(self):
+        self.assertEqual(launcher.MODES, {"1": "qwen", "2": "cloud", "3": "cloud-large"})
+        for mode in launcher.MODES.values():
+            w = run.new_world(lineup=mode)
+            self.assertEqual([a["name"] for a in w["agents"]], ["Pip", "Bea"])
 
     def test_paid_cancel(self):
         for mode in ("cloud", "cloud-large"):
@@ -43,26 +49,26 @@ class Launcher(TestCase):
     def test_mac_local_command(self):
         with patch("launcher.subprocess.run") as proc, patch("launcher.show") as show, \
                 patch("builtins.input", side_effect=["0","-3","oops","25"]):
-            launcher.play("local")
+            launcher.play("qwen")
             cmd = proc.call_args.args[0]
             self.assertEqual(cmd[:2], ["caffeinate", "-i"])
-            self.assertEqual(cmd[-6:], ["local","--seed","42","--until","25","--resident"])
-            show.assert_called_once_with(self.root/"42"/"local"/"replay.html")
+            self.assertEqual(cmd[-5:], ["qwen","--seed","42","--until","25"])
+            show.assert_called_once_with(self.root/"42"/"qwen"/"replay.html")
 
     def test_fresh_runs_skip_living_and_partial_saves(self):
-        old = self.root/"42"/"local"/"world.json"
+        old = self.root/"42"/"qwen"/"world.json"
         old.parent.mkdir(parents=True)
         original = '{"agents":[{"alive":true}],"done":20}'
         old.write_text(original)
-        (self.root/"43"/"local").mkdir(parents=True)
+        (self.root/"43"/"qwen").mkdir(parents=True)
         with patch("builtins.input", side_effect=["5","2"]), patch("launcher.show") as show, \
                 patch("launcher.subprocess.run") as proc:
-            launcher.play("local")
-            launcher.play("local")
+            launcher.play("qwen")
+            launcher.play("qwen")
         for call, seed, days in zip(proc.call_args_list, ["44","45"], ["5","2"]):
             cmd = call.args[0]
             self.assertEqual(cmd[cmd.index("--seed"):][:4], ["--seed",seed,"--until",days])
-        show.assert_called_with(self.root/"45"/"local"/"replay.html")
+        show.assert_called_with(self.root/"45"/"qwen"/"replay.html")
         self.assertEqual(old.read_text(), original)
         self.assertEqual(run.reserve_seed(self.root, "cloud"), 42)
 
@@ -70,8 +76,8 @@ class Launcher(TestCase):
         with patch("builtins.input", side_effect=["1","PAID"]), \
                 patch("launcher.subprocess.run") as proc, patch("launcher.show") as show:
             launcher.play("cloud-large")
-            self.assertEqual(proc.call_args.args[0][-10:],
-                             ["cloud-large","--seed","42","--until","1","--founders","20","--paid","--max-calls","20"])
+            self.assertEqual(proc.call_args.args[0][-8:],
+                             ["cloud-large","--seed","42","--until","1","--paid","--max-calls","2"])
             show.assert_called_once_with(self.root/"42"/"cloud-large"/"replay.html")
 
     def test_exclusive_lock(self):

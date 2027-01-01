@@ -9,17 +9,16 @@ import webbrowser
 
 from engines import executable
 from run import reserve_seed
-from island import CLOUD_MODES, population_limit
+from island import CLOUD_MODES, FOUNDERS, population_limit
 
 ROOT = Path(__file__).resolve().parent
 RUNS = ROOT / "runs"
-MODES = {"1": "local", "2": "cloud", "3": "cloud-large", "4": "qwen"}
+MODES = {"1": "qwen", "2": "cloud", "3": "cloud-large"}
 MENU = """
-Founders
- 1  Local SmolLM2
+Founders · Pip and Bea start every village
+ 1  Local Qwen3 14B
  2  GPT (paid)
- 3  GPT large village (paid, 20 founders)
- 4  Local Qwen3 14B (one private model loaded at a time)
+ 3  GPT with longer memory (paid, up to 500 villagers)
 """
 
 
@@ -44,10 +43,9 @@ def show(path):
 
 
 def play(mode):
-    founders = 20 if mode == "cloud-large" else 2
     if mode == "qwen":
         print("Each villager uses about 9.3 GB of disk, starting with 18.6 GB for two founders.")
-    print(f"Fresh experiment · {founders} founders · Starting on day 1")
+    print(f"Fresh experiment · {FOUNDERS} founders · Starting on day 1")
     while True:
         value = input("How many days? (Enter to go back) ").strip()
         if not value:
@@ -59,11 +57,9 @@ def play(mode):
 
     options = []
     if mode in CLOUD_MODES:
-        if mode == "cloud-large":
-            options += ["--founders", str(founders)]
         # At most one birth per pair every three days.
         limit = population_limit(mode)
-        possible = founders
+        possible = FOUNDERS
         maximum = 0
         for offset in range(0, days, 3):
             maximum += possible * min(3, days - offset)
@@ -83,8 +79,6 @@ def play(mode):
     print(f"Seed {seed} · Fresh village · Target day {days} or extinction.", flush=True)
     if sys.platform == "darwin":
         cmd = ["caffeinate", "-i", *cmd]
-        if mode == "local":
-            cmd.append("--resident")
     if os.name == "nt":
         import ctypes
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
