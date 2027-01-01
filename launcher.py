@@ -16,7 +16,7 @@ RUNS = ROOT / "runs"
 MODES = {"1": "qwen", "2": "cloud", "3": "cloud-large"}
 MENU = """
 Founders · Pip and Bea start every village
- 1  Local Qwen3 8B
+ 1  Local Qwen3 32B (UD-IQ2_M)
  2  GPT (paid)
  3  GPT with longer memory (paid, up to 500 villagers)
 """
@@ -44,7 +44,7 @@ def show(path):
 
 def play(mode):
     if mode == "qwen":
-        print("Each villager uses about 5.2 GB of disk, starting with 10.4 GB for two founders.")
+        print("Allow 11.6 GB per villager on disk, plus 11.6 GB for the base model. Two founders need about 35 GB total.")
     print(f"Fresh experiment · {FOUNDERS} founders · Starting in year 1")
     while True:
         value = input("How many years? (Enter to go back) ").strip()

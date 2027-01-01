@@ -1,7 +1,7 @@
 """Offline video replays and side-by-side scorecard."""
 import json,base64,re,html
 from pathlib import Path
-from island import DAYS, continue_village, initial_world, resolve
+from island import DAYS, QWEN, continue_village, initial_world, resolve
 ROOT=Path(__file__).resolve().parent
 
 def stats(w):
@@ -96,7 +96,7 @@ def compare(folder):
         raise ValueError("Finish both experiments first, including any early extinction")
     x,y=stats(a),stats(b)
     score=lambda d:(d["Survivors"],d[f"Villager-{unit}s alive at dawn"])
-    local = {"qwen3:4b":"Qwen3 4B","qwen3:8b":"Qwen3 8B","qwen3:14b":"Qwen3 14B"}[a["agents"][0]["model"]]
+    local = {QWEN:"Qwen3 32B","qwen3:4b":"Qwen3 4B","qwen3:8b":"Qwen3 8B","qwen3:14b":"Qwen3 14B"}[a["agents"][0]["model"]]
     winner="Draw" if score(x)==score(y) else local if score(x)>score(y) else "GPT-6 Luna"
     rows=''.join(f'<tr><th>{k}</th><td>{x[k]}</td><td>{y[k]}</td></tr>' for k in x)
     peak=max(5,x["Peak population"],y["Peak population"])

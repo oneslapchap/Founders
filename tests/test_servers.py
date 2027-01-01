@@ -8,6 +8,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 import run
+from island import QWEN
 
 
 class LocalServers(TestCase):
@@ -38,18 +39,27 @@ class LocalServers(TestCase):
                 contextlib.redirect_stdout(io.StringIO()):
             w = run.run(options)
             paid.assert_not_called()
-            self.assertEqual([a["model"] for a in w["agents"]], ["qwen3:8b"] * 3)
+            self.assertEqual([a["model"] for a in w["agents"]], [QWEN] * 3)
             sequence = [1,2, 1,2,3, 1,2,3]
             self.assertEqual(events, [(event,i) for i in sequence for event in ("open","close")])
             from report import render
             render(w, Path(tmp)/"runs"/"42"/"qwen")
+
+    def test_registry_paths(self):
+        from engines import manifest_path
+        self.assertEqual(manifest_path(QWEN),
+                         Path("manifests/hf.co/unsloth/Qwen3-32B-GGUF/UD-IQ2_M"))
+        self.assertEqual(manifest_path("qwen3:8b"),
+                         Path("manifests/registry.ollama.ai/library/qwen3/8b"))
+        with self.assertRaises(ValueError):
+            manifest_path("hf.co/../unknown:latest")
 
     def test_independent_weights(self):
         import engines
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             installed = root / "installed"
-            manifest = installed / engines.manifest_path("qwen3:8b")
+            manifest = installed / engines.manifest_path(QWEN)
             manifest.parent.mkdir(parents=True)
             blob = Path("blobs") / ("sha256-" + "a"*64)
             (installed / blob).parent.mkdir()
@@ -73,3 +83,27 @@ class LocalServers(TestCase):
                 self.assertEqual(start(1).read_bytes(), b"mine")
                 self.assertEqual(second.read_bytes(), b"base")
                 self.assertEqual((installed / blob).read_bytes(), b"base")
+
+    def test_metadata_recovery(self):
+        import engines
+        import hashlib
+        data = b"template"
+        digest = hashlib.sha256(data).hexdigest()
+        manifest = json.dumps({
+            "config": {"digest": "sha256:"+digest, "size": len(data)},
+            "layers": [{"digest": "sha256:"+"a"*64, "size": 11553366688}],
+        }).encode()
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp)
+            blob = store / "blobs" / ("sha256-"+digest)
+            for payload in (b"tampered", data):
+                with patch("engines.urllib.request.urlopen",
+                           side_effect=[io.BytesIO(manifest), io.BytesIO(payload)]) as fetch:
+                    if payload != data:
+                        with self.assertRaises(ValueError):
+                            engines.recover_metadata(store, QWEN)
+                        self.assertFalse(blob.exists())
+                    else:
+                        self.assertTrue(engines.recover_metadata(store, QWEN))
+                        self.assertEqual(blob.read_bytes(), data)
+                    self.assertEqual(fetch.call_count, 2)

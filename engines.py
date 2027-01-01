@@ -1,4 +1,5 @@
 """One dedicated Ollama server per agent, fresh message list for every decision."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -45,7 +46,11 @@ def local_port():
 def manifest_path(model):
     if model not in LOCAL_MODELS.values():
         raise ValueError("Unsupported local model")
-    return Path("manifests/registry.ollama.ai/library") / model.replace(":", "/")
+    # Ollama stores explicit registry names and namespaces in the manifest tree.
+    name, tag = model.rsplit(":", 1)
+    if "/" not in name:
+        name = "registry.ollama.ai/library/" + name
+    return Path("manifests") / name / tag
 
 
 def copy_weights(source, destination, model=QWEN):
@@ -74,6 +79,35 @@ def copy_weights(source, destination, model=QWEN):
             stage.replace(destination / blob)
         stage.write_bytes(manifest)
         stage.replace(destination / path)
+
+
+def recover_metadata(store, model):
+    """Some Ollama versions expect redirects even for small inline HF blobs."""
+    if model != QWEN:
+        return False
+    name, tag = model.removeprefix("hf.co/").split(":")
+    registry = f"https://hf.co/v2/{name}"
+    with urllib.request.urlopen(f"{registry}/manifests/{tag}", timeout=30) as response:
+        manifest = json.loads(response.read(65536))
+    restored = False
+    for layer in [manifest["config"], *manifest["layers"]]:
+        digest, size = layer["digest"], layer["size"]
+        if not re.fullmatch("sha256:[0-9a-f]{64}", digest) or not 0 < size <= 65536:
+            continue
+        path = store / "blobs" / digest.replace(":", "-")
+        if path.exists():
+            continue
+        with urllib.request.urlopen(f"{registry}/blobs/{digest}", timeout=30) as response:
+            data = response.read(size+1)
+        if len(data) != size or hashlib.sha256(data).hexdigest() != digest[7:]:
+            raise ValueError("Invalid Ollama metadata download")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=store) as tmp:
+            stage = Path(tmp) / "metadata"
+            stage.write_bytes(data)
+            stage.replace(path)
+        restored = True
+    return restored
 
 
 class Engine:
@@ -136,7 +170,14 @@ class Engine:
         if self.model in {m["name"] for m in self.api("tags")["models"]}:
             return
         print("One-time model download:", self.model, flush=True)
-        subprocess.run([executable(), "pull", self.model], env=self.env, check=True)
+        command = [executable(), "pull", self.model]
+        try:
+            subprocess.run(command, env=self.env, check=True)
+        except subprocess.CalledProcessError:
+            if not recover_metadata(self.store, self.model):
+                raise
+            # Let Ollama verify and publish the complete model.
+            subprocess.run(command, env=self.env, check=True)
         if not (self.template / self.manifest).exists():
             copy_weights(self.store, self.template, self.model)
 
