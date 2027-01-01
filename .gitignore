@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+logs/
+benchmark-results.json
+.DS_Store
+.env
+.env.*
+.venv/
+*.gguf
+*.safetensors
+.ollama/
+recordings/
+island-*.json
+*.mov
+*.mp4
+*.log
+runs/

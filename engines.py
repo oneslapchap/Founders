@@ -1,0 +1,124 @@
+"""One dedicated Ollama server per agent, fresh message list for every decision."""
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import socket
+import subprocess
+import time
+import urllib.error
+import urllib.request
+
+from island import SMOL, schema as decision_schema
+
+LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def executable():
+    path = shutil.which("ollama")
+    if not path:
+        for location in ("/Applications/Ollama.app/Contents/Resources/ollama",
+                         str(Path.home() / "Applications/Ollama.app/Contents/Resources/ollama")):
+            if os.access(location, os.X_OK):
+                return location
+        raise RuntimeError("Install and open Ollama from https://ollama.com/download/mac first.")
+    return path
+
+
+def local_port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+class Engine:
+    def __init__(self, threads, agent, resident=False):
+        self.agent = agent
+        self.resident = resident
+
+        self.calls = 0
+        self.threads = threads
+        self.port = local_port()
+        self.base = "http://127.0.0.1:%s" % self.port
+        self.env = dict(os.environ, OLLAMA_HOST="127.0.0.1:%d" % self.port,
+                        OLLAMA_MAX_LOADED_MODELS="1", OLLAMA_NUM_PARALLEL="1",
+                        OLLAMA_NO_CLOUD="1", OLLAMA_NOPRUNE="1",
+                        OLLAMA_CONTEXT_LENGTH="512", OLLAMA_KEEP_ALIVE="30m")
+        self.env.pop("OPENAI_API_KEY",None)
+        root = Path(__file__).resolve().parent / "logs"
+        root.mkdir(exist_ok=True)
+        self.path = root / ("agent-%02d.log" % agent)
+        with self.path.open("ab") as log:
+            self.proc = subprocess.Popen([executable(), "serve"], env=self.env,
+                                         stdout=log, stderr=log, start_new_session=True)
+        try:
+            until = time.monotonic() + 25
+            while self.proc.poll() is None and time.monotonic() < until:
+                try:
+                    self.version = self.api("version", timeout=1)["version"]
+                    return
+                except (OSError, RuntimeError):
+                    time.sleep(.12)
+            raise RuntimeError("Local model server did not start. Check %s" % self.path)
+        except BaseException:
+            self.close()
+            raise
+
+    def api(self, route, body=None, timeout=120):
+        req = urllib.request.Request(self.base + "/api/" + route,
+                                     data=None if body is None else json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"})
+        try:
+            with LOCAL.open(req, timeout=timeout) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            raise RuntimeError("Ollama %s: %s" % (error.code, error.read(450).decode(errors="replace"))) from error
+
+    def ensure(self, tags, pull):
+        available = {m["name"] for m in self.api("tags")["models"]}
+        for tag in sorted(set(tags)):
+            if tag != SMOL:
+                raise ValueError("Expected a local model from this kit.")
+            if tag in available:
+                continue
+            if not pull:
+                raise RuntimeError("Missing %s. Start with --pull to download the local weights." % tag)
+            print("One-time model download:", tag, flush=True)
+            subprocess.run([executable(), "pull", tag], env=self.env, check=True)
+
+    def decide(self, request):
+        if request["agent"] != self.agent or request["model"] != SMOL:
+            raise ValueError("Wrong agent or model.")
+        schema = decision_schema(request)
+        body = {"model": request["model"], "messages": request["messages"], "stream": False,
+                "format": schema, "keep_alive": "30m" if self.resident else 0,
+                "options": {"seed": request["seed"], "num_predict": 80, "num_ctx": 1024,
+                            "temperature": .82, "num_thread": self.threads}}
+        started = time.monotonic()
+        self.calls += 1
+        result = self.api("chat", body)
+        if not result.get("done") or result.get("done_reason") == "length":
+            raise ValueError("Incomplete response from agent %d. Retry this day." % request["agent"])
+        return dict(raw=result["message"]["content"], agent=request["agent"], call=self.calls, pid=self.proc.pid,
+                    model=result["model"], version=self.version,
+                    ms=round(1000 * (time.monotonic() - started), 1),
+                    in_tokens=result.get("prompt_eval_count"), out_tokens=result.get("eval_count"),
+                    load_ms=round(result.get("load_duration", 0) / 1e6, 1))
+
+    def close(self):
+        if self.proc.poll() is not None:
+            return
+        try:
+            os.killpg(self.proc.pid, signal.SIGTERM)
+            self.proc.wait(timeout=4)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(self.proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            self.proc.wait()
+        except ProcessLookupError:
+            pass
+
+

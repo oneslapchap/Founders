@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crumb Island · Twin Islands</title>
+<link rel="stylesheet" href="src/style.css"></head>
+<body>
+<main>
+<header>
+<h1 aria-label="Crumb Island"><i data-i="logo"></i><span id="word"></span></h1>
+<div id="mode">Connecting…</div>
+<div class="buttons"><button id="family">Family</button><button id="info" title="Rules and keyboard"><i data-i="book"></i>Rules</button>
+<button id="save">Download log</button><button id="restart" title="Start over"><i data-i="reset"></i><span>New run</span></button></div>
+</header>
+<div id="board">
+<section class="game">
+<div id="stage"><canvas id="island" width="640" height="400" aria-label="Pixel island. Click a villager to inspect its memory and model reply."></canvas>
+<div id="caption" hidden></div>
+<button id="film" title="Film mode (F)" aria-label="Film mode"><i data-i="expand"></i></button>
+</div>
+<svg id="trend" viewBox="0 0 300 30" style="width:100%;height:28px;display:block;background:#edf5dd;border-radius:8px" preserveAspectRatio="none"></svg><input id="seek" aria-label="Seek to day" type="range" min="0" style="width:100%;accent-color:#32856a"><div class="dock"><button id="step" class="green" disabled>Next day</button><button id="auto" disabled>Auto</button><div class="timeline" id="days"></div></div>
+</section>
+<aside>
+<div id="climate"><div><strong id="day">Day 1</strong><small> of 100</small></div><b id="weather"></b></div>
+<div class="header"><h2>Villagers</h2><span id="alive"></span></div>
+<div id="cast"></div>
+<div id="recap"><h3 id="latest"></h3><div id="events">Preparing the island…</div></div>
+<button id="ledger" class="flat">View decisions</button>
+</aside>
+</div>
+</main>
+<dialog id="modal"><div id="sheet"></div></dialog>
+<script src="src/icons.js"></script>
+<script src="src/island.js"></script>
+<script src="src/villages.js"></script>
+<script src="src/duo.js"></script>
+<script src="src/controller.js"></script>
+</body></html>
