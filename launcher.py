@@ -1,4 +1,4 @@
-"""Interactive Windows menu. All paths are relative to the extracted project."""
+"""Interactive Founders menu. All paths are relative to the extracted project."""
 import os
 import shutil
 import subprocess
@@ -32,6 +32,8 @@ JOBS = {"2": ("demo",100,None),"3": ("local",10,None),"4": ("local",100,None),
 def show(path):
     if not path.exists():
         print("No recording here yet. Run the corresponding experiment first.")
+    elif sys.platform == "darwin":
+        subprocess.run(["open", str(path)], check=True)
     elif os.name=="nt":
         os.startfile(str(path))
     else:
@@ -59,6 +61,10 @@ def choose(choice):
         return
     mode,day,cap=JOBS[choice]
     cmd=[sys.executable,"-B","run.py",mode,"--until",str(day)]
+    if sys.platform == "darwin":
+        cmd = ["caffeinate", "-i", *cmd]
+        if mode == "local":
+            cmd.append("--resident")
     if cap:
         print(f"Paid OpenAI API requests through day {day}. Up to {cap} cumulative attempts for seed 42. No dollar cap.")
         if input("Type PAID to proceed or press Enter to cancel: ").strip()!="PAID":
@@ -89,4 +95,4 @@ if __name__=="__main__":
                 except (OSError,subprocess.CalledProcessError) as err:
                     print("Check the previous message.",err)
         except (KeyboardInterrupt,EOFError):
-            print("Stopped. Reopen Start-Windows.cmd to resume.")
+            print("Stopped. Reopen the launcher to resume.")

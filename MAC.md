@@ -1,10 +1,32 @@
-# Founders · Two islands, two founders each, 100 days
+# Founders on Mac
 
-This is a new edition of Twin Islands for the 2018 Intel Mac mini. Use the Founders folder on its own. Leave earlier projects and their runs untouched. The initial pair is Pip and Bea on both islands. Red and blue are factions within each island. One experiment uses local SmolLM2 360M, the other uses GPT-6 Luna through the OpenAI API.
+## Quick start on an M5
 
-For the menu launcher see [START-HERE.md](START-HERE.md). Run `bash Start.command` inside the project folder.
+1. Open Terminal in the Founders folder. For this checkout, run `cd ~/Projects/Founders`. For another location, type `cd `, drag the folder from Finder into Terminal and press Return.
+2. Check `python3 --version`. Install [Python 3.9 or newer](https://www.python.org/downloads/macos/) if needed. No pip packages are required. For cloud play with python.org Python, also run Install Certificates.command in its Applications folder.
+3. For local AI, install [Ollama](https://ollama.com/download/mac) in Applications and open it once. Accept the command-line link if prompted. [Ollama supports Apple silicon GPU acceleration on macOS Sonoma 14 and newer](https://docs.ollama.com/macos). A native Homebrew install also works.
+4. Double-click **Start.command** or run `bash Start.command` in Terminal. Choose **1** to run offline tests and check the printed Ollama path. Choose **2** for a random demo or **9** for the included recording.
+5. Choose **3** to play ten days locally, then **4** to resume through day 100 or extinction. **L** reopens the local replay, **F** opens results and **Q** quits. Local play needs no API key. Options **5–7** send prompts to OpenAI and cost money.
 
-## Order for filming day
+The launcher keeps the Mac awake during a run. Keep the lid open. To pause, press Control+C and wait for cleanup. Reopen the launcher and choose the same option to resume. Results live in `runs/42/`. Starting another run with the same seed and mode resumes that save.
+
+## How many villagers fit on a 16 GB M5?
+
+The island starts with two founders and allows **100 living villagers including reserved birth slots**. Each villager gets a private Ollama server when needed. They use the same [SmolLM2 360M weights](https://ollama.com/library/smollm2:360m) with individual prompts and game memories. Decisions run one at a time. More villagers than server slots means more time spent restarting servers.
+
+The Mac menu keeps up to **four** instances loaded between decisions. For a larger village on a 16 GB M5, try **eight**. From the project folder run
+
+```bash
+caffeinate -i python3 -B run.py local --resident --servers 8
+```
+
+This changes how many servers stay available, leaving the starting population and save intact. Add `--until 10` for the pilot. With `--resident`, idle weights can stay loaded for up to 30 minutes while the run is active. The command line defaults to four servers and unloads weights after each decision unless you pass `--resident`.
+
+In a short test on a 16 GB M5 with Ollama 0.40.25 and 1,024-token contexts, **12** separate instances each answered two sequential requests. At the final load, Ollama reported about 0.79 GB per instance (9.44 GB summed), and macOS reported zero swap used. These estimates can include shared memory. Twelve was the highest count tested. Longer runs, different models and other apps can change the result.
+
+Watch Activity Monitor → Memory. If pressure turns yellow or red, pause and resume with `python3 -B run.py local --servers 2`. For startup errors check `logs/agent-01.log`.
+
+## 1 · Order for filming day
 
 | When | Task | Check before continuing |
 |---|---|---|
@@ -16,31 +38,6 @@ For the menu launcher see [START-HERE.md](START-HERE.md). Run `bash Start.comman
 | Last | Edit, narrate, back up and optionally push the source to Git | No API key, account details or private logs on camera |
 
 The time for full runs depends on births, deaths and hardware. Do not book a fixed duration. You can prepare the intro during simulation. Start recording gameplay after inference finishes. Playback is animated and deterministic from the saved decisions.
-
-## 1 · Unzip and install
-
-Download Founders-Windows.zip to Downloads and double-click once in Finder. Open Terminal with Command + Space, type Terminal and press Return. Run the commands in order, waiting for the prompt to return before the next block. Omit the triple backticks.
-
-```bash
-cd ~/Downloads/Founders-Windows
-ls
-sw_vers -productVersion
-python3 --version
-```
-
-Look for run.py, island.py and README.md. If the folder is elsewhere, type cd followed by a space, drag the extracted folder into Terminal and press Return. Repeat this cd step in every new Terminal window.
-
-Use [Python 3.9 or later](https://www.python.org/downloads/macos/). No pip, Node or virtual environment is needed. If installing Python from python.org, run Install Certificates.command in its Applications folder. [Ollama on macOS](https://docs.ollama.com/macos) requires Sonoma 14 or newer and runs on the CPU on Intel. If the Mac mini is on an older OS, use a supported Mac for local inference. The cloud experiment and replays do not require Ollama.
-
-Download [Ollama](https://ollama.com/download/mac), drag it into Applications, open it once and allow the CLI link if asked. Reopen Terminal in the project folder. Use the normal login account without sudo.
-
-```bash
-cd ~/Downloads/Founders-Windows
-ollama --version
-python3 -B -m unittest discover -s tests
-```
-
-Expect 17 passing tests. Open examples/Founders-Pilot.html in your browser for the real Linux pilot. It is separate from your own results.
 
 ## 2 · Rehearse for free
 
@@ -55,12 +52,10 @@ This tests the simulation and viewer with random choices. The yellow DEMO label 
 Connect to power and Internet for the initial download. Use Activity Monitor → Memory to watch memory pressure. The launcher obtains smollm2:360m automatically, about 725 MB. Do not start a separate ollama run session. The caffeinate command keeps macOS from idle sleep for this job. Do not manually put the computer to sleep or close its Terminal window.
 
 ```bash
-caffeinate -i python3 run.py local --until 10 && open runs/42/local/replay.html
+caffeinate -i python3 run.py local --resident --until 10 && open runs/42/local/replay.html
 ```
 
-If both founders die early, that is a valid result. Otherwise watch the first ten days and check a villager's prompts and replies. The included Linux pilot had 31 decisions, two births, four survivors and one remaining meal. Your results may differ. The exact mini has not been benchmarked.
-
-Each villager gets their own local inference server while active. To conserve memory, only four dedicated servers are kept at once. Older servers are closed and recreated for the same villager when needed. The default unloads weights after each response. This may get slower with a larger population. All use identical weights, individual prompts and game-managed memories. Avoid --resident on the mini. If memory pressure rises, pause with Control+C, quit other heavy apps and resume with --threads 2. Wait for shutdown to finish. Check logs/agent-01.log etc. if Ollama fails.
+If both founders die early, that is a valid result. Otherwise watch the first ten days and check a villager's prompts and replies. The included Linux pilot had 31 decisions, two births, four survivors and one remaining meal. Your results may differ.
 
 ## 4 · Start cloud with one paid day
 
@@ -84,7 +79,7 @@ The counter counts all attempts for this seed, including failures and earlier pi
 Run sequentially for the easiest troubleshooting. Starting from a clean seed, leave both on default seed 42. A pilot is part of the full run. The same command never repeats a validated saved choice.
 
 ```bash
-caffeinate -i python3 run.py local && open runs/42/local/replay.html
+caffeinate -i python3 run.py local --resident && open runs/42/local/replay.html
 ```
 
 For cloud, a checkpoint at day ten lets you verify spending again. Both commands below run in the same project folder. Check the first result before running the second.
@@ -114,7 +109,7 @@ Back up the entire runs/42 folder to keep report links working. Each replay.html
 ## Pause, resume and errors
 
 - Use Control+C, wait for the command prompt, then repeat the command. The runner saves each validated response immediately and world.json after each completed day. An in-flight request may be repeated. A terminal opened later needs the cd command again.
-- To regenerate playback without more model calls after at least one complete day, run `python3 run.py local --until 1` or `python3 run.py cloud --until 1`. Open the corresponding HTML again. Refresh a tab if it still shows the earlier pilot.
+- To regenerate playback without more model calls after at least one complete day, run `python3 run.py local --resident --until 1` or `python3 run.py cloud --until 1`. Open the corresponding HTML again. Refresh a tab if it still shows the earlier pilot.
 - If the cloud pilot fails after one or two attempts, review usage, fix the error and use --max-calls 4 for the same day. HTTP 401 suggests a key problem, 403 or 404 suggests access or model availability, 429 suggests rate limits or billing. For TLS errors use the Python certificate installer. Never disable verification.
 - If the lock is busy, check for a second runner with the same mode and seed. Never copy old Twin Islands checkpoints into this edition. Leave attempt counters and day files intact.
 - A new trial needs a new seed. Append --seed 43 to each local, cloud and compare invocation, then open runs/43. Each seed has its own cloud allowance. Report all attempts if you show multiple trials. Matching seeds fix game randomness, not cloud output.
@@ -127,31 +122,3 @@ Back up the entire runs/42 folder to keep report links working. Each replay.html
 - Eligible adults have at least three meals each and no pending child. They are paired by a seeded shuffle. Each can vote yes or no separately from the work decision. Two yes votes cost one meal each. Three days later a child joins with those two meals if either parent survives. The last possible vote is day 97. There is no immigration. This is an abstract population game with no ancestry exclusions.
 - The birth appears in the preceding evening recap. A day-four child makes its first decision on day four. Children can wait or ask for help. When out of food, asking draws a spare meal from a surviving parent after the parent's dinner if available. Children become adults at ten. They inherit one trait with a 20% chance of mutation. Traits influence the prompt only.
 - Everyone eats one meal each evening. Two consecutive missed meals cause death. Villagers die at age 60. The original founders reach that age after 50 days. The safety limit is 100 living villagers including reserved birth slots. Growth depends on choices. No child is guaranteed.
-
-## Optional Git upload
-
-The distribution ZIP includes a local Git repository on main. In GitHub create an empty repository named Founders, preferably private. Leave README, license and .gitignore initialization unchecked. In the extracted folder check the history and remote list.
-
-```bash
-git status
-git log -2 --oneline
-git remote -v
-```
-
-If Git reports no repository because the extraction tool stripped hidden files, re-extract the original archive with `unzip Founders-Windows.zip` in a fresh directory. If you already have a clone with origin configured, check its destination and skip adding origin. Otherwise replace YOUR-USERNAME below with your GitHub username.
-
-```bash
-git remote add origin https://github.com/YOUR-USERNAME/Founders.git
-git push -u origin main
-```
-
-Sign in through your Git credential manager if asked. Never put tokens in the remote URL. For later edits stage only intended paths and check the diff. For example after editing VIDEO.md run
-
-```bash
-git add VIDEO.md
-git diff --cached
-git commit -m "Update filming script"
-git push
-```
-
-The .gitignore excludes runs, logs, weights, recordings and .env files. Keep separate backups of results. The example pilot is intentional. DM Sans is bundled with its font license. No API credentials are required for tests or CI. The source has no open-source license assigned. Choose one before granting public reuse rights.

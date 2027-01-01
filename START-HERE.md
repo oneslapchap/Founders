@@ -1,3 +1,5 @@
+**On a Mac?** Follow the [Mac quick start](MAC.md). Run `bash Start.command` in the project folder.
+
 FOUNDERS | WINDOWS QUICK START
 Intel Mac mini running Windows | Two founders per experiment
 

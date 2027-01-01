@@ -1,14 +1,18 @@
 # Founders · Two islands, two founders each, 100 days
 
-This is a new edition of Twin Islands for the 2018 Intel Mac mini running Windows. Use the Founders folder on its own. Leave earlier projects and their runs untouched. The initial pair is Pip and Bea on both islands. Red and blue are factions within each island. One experiment uses local SmolLM2 360M, the other uses GPT-6 Luna through the OpenAI API.
+This is a new edition of Twin Islands for macOS and Windows. Use the Founders folder on its own. Leave earlier projects and their runs untouched. The initial pair is Pip and Bea on both islands. Red and blue are factions within each island. One experiment uses local SmolLM2 360M, the other uses GPT-6 Luna through the OpenAI API.
 
-## Windows first
+## Mac quick start
+
+On an M5, open Terminal in this folder and run `bash Start.command` or double-click **Start.command**. Choose **1** to check Python and Ollama, **3** for the local ten-day pilot and **4** to finish. See [Mac setup and 16 GB M5 capacity tests](MAC.md) for installation, replay controls and how to keep more villager models loaded.
+
+## Windows quick start
 
 Read [WINDOWS.txt](WINDOWS.txt) for every step. Extract All first, then double-click **Setup-Windows.cmd** for any missing prerequisites. Double-click **Start-Windows.cmd** for the menu. Use 1, 2, 3, 5, 4, 6, 7 and 8 in that order. Only 5, 6 and 7 make paid calls. Use 9 for an instant preview of the genuine ten-day local pilot.
 
-- [Ollama Windows requirements](https://docs.ollama.com/windows) include Windows 10 22H2 or newer. Python 3.12 x64 is recommended. There are no pip dependencies. The optional GitHub workflow includes Windows and Linux test jobs.
+- [Ollama Windows requirements](https://docs.ollama.com/windows) include Windows 10 22H2 or newer. Python 3.12 x64 is recommended. There are no pip dependencies. The optional GitHub workflow includes macOS, Windows and Linux test jobs.
 - [VIDEO.md](VIDEO.md) contains narration and filming instructions. [AI-HANDOFF.md](AI-HANDOFF.md) is for continuing in Codex or another IDE assistant.
-- Start-Windows.cmd requests that Windows stay awake while running simulations. Keep the computer powered on. The older Start.command and MAC.md files are only for macOS.
+- Start-Windows.cmd requests that Windows stay awake while running simulations. Keep the computer powered on.
 
 ## Manual commands on Windows
 

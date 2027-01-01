@@ -17,10 +17,19 @@ class Launcher(TestCase):
             launcher.choose("5")
             self.assertEqual(proc.call_args.args[0][-6:],["cloud","--until","1","--paid","--max-calls","2"])
 
+    @patch("launcher.sys.platform", "linux")
     def test_local_command(self):
         with patch("launcher.subprocess.run") as proc,patch("launcher.show"):
             launcher.choose("3")
             self.assertEqual(proc.call_args.args[0][-3:],["local","--until","10"])
+
+    @patch("launcher.sys.platform", "darwin")
+    def test_mac_local_command(self):
+        with patch("launcher.subprocess.run") as proc, patch("launcher.show"):
+            launcher.choose("3")
+            cmd = proc.call_args.args[0]
+            self.assertEqual(cmd[:2], ["caffeinate", "-i"])
+            self.assertEqual(cmd[-4:], ["local", "--until", "10", "--resident"])
 
     def test_exclusive_lock(self):
         with tempfile.TemporaryDirectory() as tmp:

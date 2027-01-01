@@ -4,11 +4,14 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - run: bash -n Start.command
-      - run: python3 -m unittest discover -s tests
+      - run: bash Start.command 1
       - run: python3 run.py demo > /dev/null
       - run: for f in src/*.js; do node --check "$f"; done
   windows:

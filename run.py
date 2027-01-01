@@ -3,7 +3,7 @@ import argparse, getpass, json, os, random, time, urllib.request, urllib.error, 
 from pathlib import Path
 from contextlib import ExitStack
 from engines import Engine
-from island import new_world, request, resolve, DAYS, SMOL, schema as decision_schema
+from island import new_world, request, resolve, DAYS, LIMIT, SMOL, schema as decision_schema
 
 ROOT = Path(__file__).resolve().parent
 def save(path, obj):
@@ -56,6 +56,10 @@ def run(o):
     attempts=json.loads(meter.read_text(encoding="utf-8")) if meter.exists() else 0
     with ExitStack() as stack:
         servers={}
+        def close_servers():
+            while servers:
+                servers.popitem()[1].close()
+        stack.callback(close_servers)
         while not w["over"] and w["done"]<o.until:
             start=time.monotonic()
             decisions=[]
@@ -71,10 +75,10 @@ def run(o):
                     print("Day %3d | %s | %s"%(w["day"],o.mode,a["name"]),flush=True)
                     if o.mode=="local":
                         if i not in servers:
-                            if len(servers)>=4:
-                                servers.pop(next(iter(servers))).close()
+                            if len(servers)>=o.servers:
+                                # Keep the first villagers warm across days and rotate the last slot.
+                                servers.popitem()[1].close()
                             eng=Engine(o.threads,i,o.resident)
-                            stack.callback(eng.close)
                             servers[i]=eng
                             eng.ensure([SMOL],True)
                         ans=servers[i].decide(req)
@@ -119,10 +123,16 @@ def main():
     parser.add_argument("--seed",type=int,default=42)
     parser.add_argument("--until",type=int,default=DAYS)
     parser.add_argument("--threads",type=int,default=4)
-    parser.add_argument("--resident",action="store_true")
+    parser.add_argument("--servers", type=int, default=4, metavar="N",
+                        help="Maximum private local servers retained (default 4)")
+    parser.add_argument("--resident",action="store_true",
+                        help="Keep local weights loaded between decisions for up to 30 minutes")
+
     parser.add_argument("--paid",action="store_true")
     parser.add_argument("--max-calls",type=int,default=10000)
     o=parser.parse_args()
+    if not 1 <= o.servers <= LIMIT:
+        parser.error(f"Use 1–{LIMIT} servers.")
     if not (1<=o.until<=DAYS and 1<=o.threads<=16 and 0<=o.seed<2**31):
         parser.error("Use days 1–100, threads 1–16 and seed 0–2147483647.")
     folder=ROOT/"runs"/str(o.seed)
