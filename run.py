@@ -6,6 +6,17 @@ from engines import Engine
 from island import continue_village, new_world, request, resolve, DAYS, LIMIT, SMOL, CLOUD_MODES, schema as decision_schema
 
 ROOT = Path(__file__).resolve().parent
+def reserve_seed(runs, mode, start=42):
+    """Claim an unused folder, including when two launchers start together."""
+    for seed in range(start, 2**31):
+        try:
+            (runs / str(seed) / mode).mkdir(parents=True)
+        except FileExistsError:
+            continue
+        return seed
+    raise RuntimeError("No unused seeds remain.")
+
+
 def save(path, obj):
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(obj,ensure_ascii=False),encoding="utf-8")
@@ -51,8 +62,7 @@ def run(o):
         raise ValueError("This seed already has a different founder count. Use a fresh seed.")
     if w["lineup"]!=o.mode or w["seed"]!=o.seed:
         raise ValueError("Checkpoint mismatch")
-    days = getattr(o, "days", None)
-    target = w["done"] + days if days else o.until
+    target = o.until
     if w["done"] < target:
         continue_village(w)
     if w["over"] or w["done"] >= target:
@@ -139,7 +149,7 @@ def main():
     parser.add_argument("--seed",type=int,default=42)
     duration = parser.add_mutually_exclusive_group()
     duration.add_argument("--until", type=int, default=DAYS, help="Absolute target day (default 100)")
-    duration.add_argument("--days", type=int, help="Additional days from the last completed day")
+    duration.add_argument("--days", type=int, help="Start a fresh village for this many days, using the first unused seed")
     parser.add_argument("--threads",type=int,default=4)
     parser.add_argument("--servers", type=int, default=4, metavar="N",
                         help="Maximum private local servers retained (default 4)")
@@ -157,6 +167,14 @@ def main():
         parser.error("Days must be positive.")
     if not (1<=o.threads<=16 and 0<=o.seed<2**31):
         parser.error("Use threads 1–16 and seed 0–2147483647.")
+    if o.days is not None:
+        if o.mode == "compare":
+            parser.error("--days is for new simulations only")
+        if o.mode in CLOUD_MODES and not o.paid:
+            parser.error("Paid requests disabled. Read README.md and explicitly pass --paid.")
+        o.seed = reserve_seed(ROOT/"runs", o.mode, o.seed)
+        o.until = o.days
+        print(f"Fresh experiment · Seed {o.seed} · Target day {o.until}", flush=True)
     folder=ROOT/"runs"/str(o.seed)
     if o.mode=="compare":
         from report import compare

@@ -6,29 +6,29 @@
 2. Check `python3 --version`. Install [Python 3.9 or newer](https://www.python.org/downloads/macos/) if needed. No pip packages are required. For cloud play with python.org Python, also run Install Certificates.command in its Applications folder.
 3. For local AI, install [Ollama](https://ollama.com/download/mac) in Applications and open it once. Accept the command-line link if prompted. [Ollama supports Apple silicon GPU acceleration on macOS Sonoma 14 and newer](https://docs.ollama.com/macos). A native Homebrew install also works.
 4. Double-click **Start.command** or run `bash Start.command`. For offline setup checks use `bash Start.command --check`.
-5. Select **1** for local SmolLM2, **2** for paid GPT or **3** for the larger paid GPT village. Enter the number of **additional days** to simulate. For example, enter 10 on day 20 to reach day 30. There is no day-100 cutoff for survivors. Only paid runs ask you to confirm with PAID.
+5. Select **1** for local SmolLM2, **2** for paid GPT or **3** for the larger paid GPT village. Enter the **total number of days**. Each selection starts a fresh village on day 1. Entering 10 twice gives two separate experiments. Only paid runs ask you to confirm with PAID.
 
-Extinction stops that run. Replays are in `runs/<seed>/<mode>/replay.html`. Each experiment resumes independently, starting at seed 42. Choosing the experiment again after extinction and entering days uses the next seed and keeps the previous replay. Press Enter on a blank day prompt to go back, or at experiment selection to quit.
+Extinction ends the run immediately. The launcher picks the first unused seed for that mode starting at 42 and keeps all previous results. Replays are in `runs/<seed>/<mode>/replay.html`. Press Enter at the day prompt to go back or at experiment selection to quit.
 
-The launcher keeps the Mac awake during a run. Keep the lid open. To pause, press Control+C and wait for cleanup. Reopen the launcher and enter how many more days you want from the displayed save. For manual commands below, `--days 10` adds ten days and `--until 10` targets day ten. Commands default to seed 42. Use `--seed 43` or the displayed seed to match the launcher.
+Keep the lid open. The launcher keeps the Mac awake during a run. Control+C stops it. To start fresh from Terminal use `python3 -B run.py local --days 10`. The manual `--until` commands below can resume a specific seed. They default to seed 42 unless you supply `--seed`.
 
 ## How many villagers fit on a 16 GB M5?
 
-The island starts with two founders and allows **100 living villagers including reserved birth slots**. Each local villager runs a private Ollama server with its own [SmolLM2 360M](https://ollama.com/library/smollm2:360m) weight files. Each starts with the same pretrained values. Only their individual game memories change during play. Allow about 726 MB of disk space for every villager that has taken a turn, including those who have since died, plus the base download. Ten villagers use about 7.3 GB of disk. Files stay in `runs/42/local/models/` for reuse on resume.
+The island starts with two founders and allows **100 living villagers including reserved birth slots**. Each local villager runs a private Ollama server with its own [SmolLM2 360M](https://ollama.com/library/smollm2:360m) weight files. Each starts with the same pretrained values. Only their individual game memories change during play. Allow about 726 MB of disk space for every villager that has taken a turn, including those who have since died, plus the base download. Ten villagers use about 7.3 GB of disk. Each run keeps its own files in `runs/<seed>/local/models/`. Disk use adds up across experiments.
 
 Decisions run one at a time. More villagers than server slots means more time spent restarting servers.
 
 The Mac menu keeps up to **four** instances loaded between decisions. For a larger village on a 16 GB M5, try **six to eight**. From the project folder run
 
 ```bash
-caffeinate -i python3 -B run.py local --resident --servers 8
+caffeinate -i python3 -B run.py local --resident --servers 8 --days 10
 ```
 
-This changes how many servers stay available, leaving the starting population and save intact. Add `--until 10` for the pilot. With `--resident`, idle weights can stay loaded for up to 30 minutes while the run is active. The command line defaults to four servers and unloads weights after each decision unless you pass `--resident`.
+This changes how many servers stay available, leaving the starting population and save intact. Change 10 to the duration you want. With `--resident`, idle weights can stay loaded for up to 30 minutes while the run is active. The command line defaults to four servers and unloads weights after each decision unless you pass `--resident`.
 
 On a 16 GB M5 with Ollama 0.40.25 and 1,024-token contexts, ten private weight copies each answered two sequential requests. At ten, Ollama reported about 7.86 GB combined and macOS memory pressure rose above normal. The test stopped there. Eight stayed within normal pressure during this short test. Other apps can reduce headroom.
 
-Watch Activity Monitor → Memory. If pressure turns yellow or red, pause and resume with `python3 -B run.py local --servers 2`. For startup errors check `logs/agent-01.log`.
+Watch Activity Monitor → Memory. If pressure turns yellow or red, start a smaller run with `python3 -B run.py local --servers 2 --days 10`. For startup errors check `logs/agent-01.log`.
 
 ## Large GPT village
 
@@ -116,7 +116,7 @@ Open both linked replays in separate tabs. Use the day slider to align the cuts.
 
 Back up the entire runs/42 folder to keep report links working. Each replay.html also plays on its own without Python or Ollama. On your editing computer open the HTML file in a browser. Do not upload private logs to a public repo.
 
-## Pause, resume and errors
+## Manual checkpoint recovery and errors
 
 - Use Control+C, wait for the command prompt, then repeat the command. The runner saves each validated response immediately and world.json after each completed day. An in-flight request may be repeated. A terminal opened later needs the cd command again.
 - To regenerate playback without more model calls after at least one complete day, run `python3 run.py local --resident --until 1` or `python3 run.py cloud --until 1`. Open the corresponding HTML again. Refresh a tab if it still shows the earlier pilot.

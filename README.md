@@ -8,9 +8,9 @@ On an M5, run `bash Start.command` in the project folder or double-click **Start
 
 ## Choose a village, then enter days
 
-Enter **1** for local SmolLM2, **2** for paid GPT or **3** for the larger paid GPT village. Then enter the number of **additional days**. If the save is on day 20, entering 10 runs through day 30. Press Enter without a number to go back. A surviving village can continue past day 100.
+Enter **1** for local SmolLM2, **2** for paid GPT or **3** for the larger paid GPT village. Enter the **total number of days**. Every launch starts a fresh village on day 1. Entering 10 twice produces two separate ten-day experiments. Extinction ends a run immediately. Press Enter without a number to go back.
 
-Extinction ends the run immediately. The replay stays in `runs/<seed>/<mode>/replay.html`. Each experiment starts with seed 42 and resumes its own living village. After extinction, selecting that experiment again and entering days starts a fresh village with the next seed. The launcher shows the seed and saved progress before you enter days.
+The launcher reserves the first unused seed for that mode starting at 42. Earlier villages, including interrupted runs, stay in their own folders. Replays are in `runs/<seed>/<mode>/replay.html`. For a fresh local experiment from Terminal use `python3 -B run.py local --days 10`. The manual `--until` commands below target a specific seed and can resume its saved progress.
 
 ## Separate experiments
 
@@ -23,7 +23,7 @@ GPT sends one paid OpenAI request per living villager per day. The launcher show
 For the larger experiment from Terminal, this paid pilot allows 20 attempts. Review usage before increasing the limit. The limit counts requests including failed attempts and does not cap dollars.
 
 ```bash
-python3 -B run.py cloud-large --founders 20 --until 1 --max-calls 20 --paid
+python3 -B run.py cloud-large --founders 20 --days 1 --max-calls 20 --paid
 ```
 
 ## Windows quick start

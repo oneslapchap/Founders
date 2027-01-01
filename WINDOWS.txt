@@ -23,9 +23,9 @@ Intel Mac mini running Windows | Two founders per experiment
    1  Local SmolLM2 with private weights per villager
    2  Paid GPT with two founders
    3  Paid GPT large village with 20 founders
-   Enter the number of additional days. On day 20, enter 10 to reach day 30.
-   Extinction ends the run. Selecting that experiment again and entering days
-   starts a new seed, preserving the previous replay. Survivors can pass day 100.
+   Enter the total number of days. Each run starts a fresh village on day 1
+   using the first unused seed for that experiment. Extinction ends the run.
+   Earlier saves and replays remain available in their own folders.
    Press Enter on an empty prompt to go back or quit.
    For offline checks run Start-Windows.cmd --check in Command Prompt.
 
@@ -44,7 +44,7 @@ Intel Mac mini running Windows | Two founders per experiment
 5. Results and recovery
    The launcher requests that Windows stay awake while working. Keep the computer on.
    You can stop with Ctrl+C. Let the process close, then reopen Start-Windows.cmd.
-   Choose the experiment and enter additional days from the displayed save.
+   The launcher always starts a new village, even after an interrupted run.
    A request in flight might be repeated. Completed days persist in world.json.
    Replays are under runs\<seed>\local, cloud or cloud-large in replay.html.
    Run py -3 run.py compare --seed 42 to score the first 100 days for seed 42. Back up runs separately from Git.

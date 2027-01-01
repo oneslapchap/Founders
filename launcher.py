@@ -1,6 +1,5 @@
-"""Select an experiment and run additional days."""
+"""Start a fresh experiment for a chosen number of days."""
 import argparse
-import json
 import os
 from pathlib import Path
 import shutil
@@ -9,6 +8,7 @@ import sys
 import webbrowser
 
 from engines import executable
+from run import reserve_seed
 from island import CLOUD_MODES, population_limit
 
 ROOT = Path(__file__).resolve().parent
@@ -33,18 +33,6 @@ def check():
         print(err)
 
 
-def current_village(mode):
-    seed = 42
-    while True:
-        path = RUNS / str(seed) / mode / "world.json"
-        if not path.exists():
-            return seed, None
-        world = json.loads(path.read_text(encoding="utf-8"))
-        if any(a["alive"] for a in world["agents"]):
-            return seed, world
-        seed += 1
-
-
 def show(path):
     if sys.platform == "darwin":
         subprocess.run(["open", str(path)], check=True)
@@ -55,16 +43,10 @@ def show(path):
 
 
 def play(mode):
-    seed, world = current_village(mode)
-    folder = RUNS / str(seed) / mode
-    done = world["done"] if world else 0
     founders = 20 if mode == "cloud-large" else 2
-    alive = sum(a["alive"] for a in world["agents"]) if world else founders
-    if not world and seed > 42:
-        print(f"Previous village extinct. Replay saved in runs/{seed-1}/{mode}/.")
-    print(f"Seed {seed} · {done} days completed · {alive} villagers")
+    print(f"Fresh experiment · {founders} founders · Starting on day 1")
     while True:
-        value = input("How many additional days? (Enter to go back) ").strip()
+        value = input("How many days? (Enter to go back) ").strip()
         if not value:
             return
         if value.isdecimal() and int(value) > 0:
@@ -72,33 +54,30 @@ def play(mode):
             break
         print("Enter a positive whole number.")
 
-    cmd = [sys.executable, "-B", "run.py", mode, "--seed", str(seed), "--days", str(days)]
+    options = []
     if mode in CLOUD_MODES:
-        if mode == "cloud-large" and not world:
-            cmd += ["--founders", str(founders)]
-        meter = folder / "attempts.json"
-        used = json.loads(meter.read_text()) if meter.exists() else 0
-        if used >= 10000:
-            print("Request limit reached. Review usage before changing --max-calls in run.py.")
-            return
-        # Births take three days. Include pending children, then bound new
-        # births by one per pair in each three-day interval.
+        if mode == "cloud-large":
+            options += ["--founders", str(founders)]
+        # At most one birth per pair every three days.
         limit = population_limit(mode)
-        possible = alive + (len(world["pending"]) if world else 0)
+        possible = founders
         maximum = 0
-        for offset in range(days):
-            if offset and offset % 3 == 0:
-                possible = min(limit, possible + possible // 2)
-            maximum += possible if offset else alive
-            if maximum >= 10000 - used:
-                maximum = 10000 - used
+        for offset in range(0, days, 3):
+            maximum += possible * min(3, days - offset)
+            if maximum >= 10000:
+                maximum = 10000
                 break
-        print(f"Days {done+1}–{done+days} send one paid OpenAI request per living villager each day.")
-        print(f"At most {maximum} more attempts. No dollar cap.")
+            possible = min(limit, possible + possible // 2)
+        print(f"One paid OpenAI request per living villager per day through day {days}.")
+        print(f"At most {maximum} attempts. No dollar cap.")
         if input("Type PAID to confirm: ").strip() != "PAID":
             return
-        cmd += ["--paid", "--max-calls", str(used + maximum)]
-    print(f"Running days {done+1} through {done+days}, or until extinction.", flush=True)
+        options += ["--paid", "--max-calls", str(maximum)]
+
+    seed = reserve_seed(RUNS, mode)
+    folder = RUNS / str(seed) / mode
+    cmd = [sys.executable, "-B", "run.py", mode, "--seed", str(seed), "--until", str(days), *options]
+    print(f"Seed {seed} · Fresh village · Target day {days} or extinction.", flush=True)
     if sys.platform == "darwin":
         cmd = ["caffeinate", "-i", *cmd]
         if mode == "local":
