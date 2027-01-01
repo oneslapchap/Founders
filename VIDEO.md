@@ -25,7 +25,7 @@ I gave two AI villagers enough food to start a civilization. They have a hundred
 
 I ran the same island twice. One pair runs locally on my Mac mini. The other gets GPT. Same food, same weather, same rules. To have a child, both villagers have to say yes without seeing the other vote.
 
-> Click Pip and Bea. Zoom in on the two raw family fields. Label these replays. Use the Mac line only for a Mac run.
+> Click Pip and Bea on the map for close-ups. Open their sidebar cards to show both raw family fields. Label these replays. Use the Mac line only for a Mac run.
 
 ## The decision · 0:50
 

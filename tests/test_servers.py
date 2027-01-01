@@ -38,7 +38,7 @@ class LocalServers(TestCase):
                 contextlib.redirect_stdout(io.StringIO()):
             w = run.run(options)
             paid.assert_not_called()
-            self.assertEqual([a["model"] for a in w["agents"]], ["qwen3:4b"] * 3)
+            self.assertEqual([a["model"] for a in w["agents"]], ["qwen3:8b"] * 3)
             sequence = [1,2, 1,2,3, 1,2,3]
             self.assertEqual(events, [(event,i) for i in sequence for event in ("open","close")])
             from report import render
@@ -49,7 +49,7 @@ class LocalServers(TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             installed = root / "installed"
-            manifest = installed / engines.manifest_path("qwen3:4b")
+            manifest = installed / engines.manifest_path("qwen3:8b")
             manifest.parent.mkdir(parents=True)
             blob = Path("blobs") / ("sha256-" + "a"*64)
             (installed / blob).parent.mkdir()

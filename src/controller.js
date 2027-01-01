@@ -2,16 +2,16 @@
   'use strict';
   const $=id=>document.getElementById(id), I=window.icon;
   const replay=window.CRUMB_RECORDING, draw=window.createDuo($('island'));
-  const model=t=>t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='qwen3:4b'?'Qwen3 · 4B':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
+  const model=t=>t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='qwen3:8b'?'Qwen3 · 8B':t==='qwen3:4b'?'Qwen3 · 4B':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
   const move={ask:'Ask',wait:'Wait',raid:'Raid',farm:'Farm',give:'Give',steal:'Steal',build:'Well',
     house:'House',townhouse:'Townhouse',clinic:'Clinic',school:'School',workshop:'Workshop',bakery:'Bakery',
     attack:'Attack',guard:'Guard',rest:'Recover',chop:'Chop wood',post:'Guard post',cabin:'Cabin',
     trade:'Trade',offer:'Offer wood',claim:'Claim land',granary:'Granary',tame:'Herd cattle',research:'Research',
     truce:'Truce',alliance:'Alliance',bridge:'Bridge',migrate:'Migrate',settle:'Settle'};
   const symbol={ask:'heart',wait:'bread',raid:'theft',farm:'bread',give:'heart',steal:'theft',build:'hammer',
-    house:'castle',townhouse:'castle',clinic:'heart',school:'scroll',workshop:'hammer',bakery:'bread',
-    attack:'sword',guard:'shield',rest:'heart',chop:'wood',post:'shield',cabin:'castle',trade:'crate',offer:'wood',
-    claim:'flag',granary:'crate',tame:'bread',research:'flask',truce:'scroll',alliance:'scroll',bridge:'hammer',migrate:'people',settle:'castle'};
+    house:'house',townhouse:'house',clinic:'heart',school:'scroll',workshop:'hammer',bakery:'bread',
+    attack:'sword',guard:'shield',rest:'heart',chop:'wood',post:'shield',cabin:'house',trade:'crate',offer:'wood',
+    claim:'flag',granary:'crate',tame:'bread',research:'flask',truce:'scroll',alliance:'scroll',bridge:'hammer',migrate:'people',settle:'house'};
   const colors=['Red','Blue','Gold'],paint=['#ed6150','#4284f4','#f4ac22'];
   const jobs={farm:'Farmer',build:'Builder',chop:'Forester',attack:'Fighter'};
   const team=a=>a.team??(a.id-1)%2;
@@ -222,16 +222,20 @@
       '<p>Practice a job three times to specialize. Adults elect chiefs every five turns. Matching the chief’s last job gives a bonus. Claim fields for food, forests for wood or the ford for faster construction. Research axes, irrigation and masonry for 2 wood each.</p>'+
       '<p>Trade 2 wood for 2 meals. Chiefs can negotiate truces or alliances and build a joint bridge. Guards protect allies. At zero health, adults rest for a turn. Hungry or injured adults can migrate or found Gold settlement.</p>':'')+
       (annual?'<p>Houses and townhouses provide beds and emergency meals. A bakery feeds a hungry resident, a school speeds up training, a workshop increases wood production and a clinic improves recovery. Five buildings form a town. Twelve buildings including three different services form a city.</p>':'')+
-      '<p>Drag or scroll to pan the map. Use the overview to jump, + and − to zoom, and Home to recenter. Click a villager to inspect its inputs and outputs. Each '+unit+' lasts 12 seconds at 1x. Routes illustrate recorded actions. Cards and the log show the last completed '+unit+'. Drag the timeline to pause anywhere. Space or A plays and pauses. Use [ and ] for speed, arrows to jump '+unit+'s, C to cycle cameras, H to toggle labels, and F for clean 16:9 film mode. Press F or Escape to exit.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');
+      '<p>Tap a villager to follow up close. Pinch, scroll vertically, or use + and − to adjust zoom. Drag to pan, tap the minimap to jump or press Home to recenter. Select a sidebar card to inspect the recorded decisions. Each '+unit+' lasts 12 seconds at 1x. Routes illustrate recorded actions. Cards and the log show the last completed '+unit+'. Drag the timeline to pause anywhere. Space or A plays and pauses. Use [ and ] for speed, arrows to jump '+unit+'s, C to cycle cameras, H to toggle labels, and F for clean 16:9 film mode. Press F or Escape to exit.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');
   }
   function film(){document.body.classList.toggle('film');}
   $('step').onclick=step;$('auto').onclick=autoplay;$('restart').onclick=reset;$('save').onclick=save;$('ledger').onclick=history;
   $('info').onclick=info;$('film').onclick=film;
   const island=$('island'),overview=$('overview'),camera=$('camera');
   const manual=()=>{camera.value='0';};
-  function zoom(factor,x,y){
-    manual();draw.zoom(factor,x,y);
+  function zoom(factor,x,y){draw.zoom(factor,x,y);}
+  function follow(id){
+    camera.value=String(id);
+    if(+camera.value)draw.closeUp();
+    else center();
   }
+  camera.onchange=()=>follow(camera.value);
   function center(){manual();draw.center();}
   $('minus').onclick=()=>zoom(.8);
   $('plus').onclick=()=>zoom(1.25);
@@ -245,13 +249,29 @@
   }
   overview.onpointerdown=e=>{overview.setPointerCapture(e.pointerId);jump(e);};
   overview.onpointermove=e=>{if(overview.hasPointerCapture(e.pointerId))jump(e);};
-  let drag=null;
+  const fingers=new Map();
+  let drag=null,span=0;
+  function spacing(){
+    const [a,b]=fingers.values();
+    return Math.hypot(a.x-b.x,a.y-b.y);
+  }
   island.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0)return;
+    if(e.button!==0)return;
     island.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId,e);
+    if(fingers.size>1){drag=null;span=spacing();return;}
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
   };
   island.onpointermove=e=>{
+    if(!fingers.has(e.pointerId))return;
+    fingers.set(e.pointerId,e);
+    if(fingers.size===2){
+      const [a,b]=[...fingers.values()].map(f=>point(f,island));
+      const next=spacing();
+      if(span&&next)zoom(next/span,(a[0]+b[0])*320,(a[1]+b[1])*200);
+      span=next;
+      return;
+    }
     if(!drag||drag.id!==e.pointerId)return;
     const dx=drag.x-e.clientX,dy=drag.y-e.clientY;
     if(!drag.moved&&Math.hypot(dx,dy)<4)return;
@@ -260,19 +280,25 @@
     manual();draw.pan(dx*640/rect.width,dy*400/rect.height);
     drag.x=e.clientX;drag.y=e.clientY;
   };
-  island.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null;};
+  island.onlostpointercapture=island.onpointercancel=e=>{
+    fingers.delete(e.pointerId);
+    if(drag?.id===e.pointerId)drag=null;
+  };
   island.onpointerup=e=>{
     if(!drag||drag.id!==e.pointerId||drag.moved)return;
     const [u,v]=point(e,island);
     const id=draw.hit(u*640,v*400);
     if(document.body.classList.contains('film'))film();
-    else if(id)inspect(id);
+    else if(id){
+      if(w.agents[id-1].alive)follow(id);
+      else inspect(id);
+    }
   };
   island.addEventListener('wheel',e=>{
     e.preventDefault();
     const [u,v]=point(e,island);
     const unit=e.deltaMode===1?16:e.deltaMode===2?400:1;
-    if(e.ctrlKey||e.metaKey)zoom(Math.exp(-e.deltaY*unit*.01),u*640,v*400);
+    if(e.ctrlKey||e.metaKey||Math.abs(e.deltaY)>Math.abs(e.deltaX))zoom(Math.exp(-e.deltaY*unit*(e.ctrlKey ? .01 : .0025)),u*640,v*400);
     else{
       manual();
       draw.pan((e.deltaX||e.deltaY)*unit*.75,0);
@@ -293,7 +319,7 @@
     if(key==='f')film();
     if(key==='h')labels=!labels;
     if(key==='escape')document.body.classList.remove('film');
-    if(key==='c')$('camera').selectedIndex=($('camera').selectedIndex+1)%$('camera').length;
+    if(key==='c')follow(camera.options[(camera.selectedIndex+1)%camera.length].value);
     if(key==='['||key===']'){
       const speed=$('speed');
       speed.selectedIndex=Math.max(0,Math.min(speed.length-1,speed.selectedIndex+(key===']'?1:-1)));

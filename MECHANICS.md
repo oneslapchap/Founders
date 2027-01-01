@@ -2,7 +2,7 @@
 
 On Mac, open **Start.command**, select Qwen or a GPT experiment, then enter the total years. Each new experiment begins with Pip and Bea. Playback ends at the requested year or extinction. The models choose actions each morning. You control the replay camera.
 
-Drag or scroll across the island, click the minimap to jump, use **+** and **−** to zoom, and press **Home** to recenter. **C** cycles through villagers. **Shift + arrows** pans. Click a villager to inspect its decisions or a flag in the sidebar for the settlement's stock, chief, buildings, research, territory and agreements.
+Tap a villager or their name on the map for a **5× follow camera**. Use **C** or the camera menu to switch villagers. Scroll vertically, pinch, or use **+** and **−** to zoom up to **9×** while following. Drag the map or click the minimap to return to free movement. **Home** recenters the island and **Shift + arrows** pans. Open a sidebar card for the villager’s decisions or a flag for stock, leadership, buildings and agreements.
 
 ## Growth, building and combat
 

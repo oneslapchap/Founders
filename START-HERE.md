@@ -18,11 +18,11 @@ Intel Mac mini running Windows | Two founders per experiment
    https://git-scm.com/download/win
    Python runs the program. Ollama is only needed for local AI. Git is optional.
    No pip packages, Visual Studio, WSL, Bash or PowerShell policy changes needed.
-   Allow 6 GB for setup plus 2.5 GB per Qwen villager, starting at 5 GB for two.
+   Allow 6 GB for setup plus 5.2 GB per Qwen villager, starting at 10.4 GB for two.
    Open Ollama once after installation. Close and reopen the launcher after installs.
 
 3. Double-click Start-Windows.cmd and choose an experiment.
-   1  Local Qwen3 4B, one private model loaded at a time
+   1  Local Qwen3 8B, one private model loaded at a time
    2  Paid GPT
    3  Paid GPT with longer memory and room to grow to 500 villagers
    All three start with two villagers, Pip and Bea.

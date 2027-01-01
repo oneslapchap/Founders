@@ -16,7 +16,7 @@
     skull:['..kkkkkk..','.kwwwwwwk.','kwwwwwwwwk','kwkkwwkkwk','kwkkwwkkwk','.kwwkkwwk.','..kwwwwk..','..kwkkwk..','..kkkkkk..'],
     hammer:['....kkkk...','...kWwWWk..','..kWwWWWBk.','...kWWBBBWk','....kBBBWk.','...kokkkk..','..koOk.....','.koOk......','koOk.......','kok........','.k.........'],
     people:['.....kkk.....','....kYYYk....','.kk.kTTTk.kk.','kOokktTtkkooK','kTTk.kkk.kTTk','.kk.krrrk.kk.','kBkkRRwRRkkGk','kBBkRRRRRkGGk','kkkkrRRRrkkkk','...kkkkkkk...'],
-    castle:['......krrr....','......kRRrr...','......k.......','.k.k.kYk..k.k.','kWkWkYYYkkWkWk','kWWBkYYYkBWWWk','.kWkkkkkkkkWk.','.kWkWwwwwkWk.','.kWkWkkkkkWk.','.kWkWkoookWk.','kWWWkoooookWWk','kkkkkkkkkkkkkk'],
+    house:['......k..kk..','.....krk.kk..','....krrrkRk..','...krrRrrkk..','..krrRRRrrk..','.krrRRRRRrrk.','kkkkkkkkkkkkk','.kWWWWWWWWWk.','.kWkkkWkkkWk.','.kWkOkWkYkWk.','.kWkOkWkkkWk.','.kkkkkkkkkkk.'],
     scroll:['..kkkkkkkkkk.','.kYYYYYYYYYYk','kYkwwwwwwwkYk','kkkwooooowkkk','..kwwwwwwwk..','..kwoooowwk..','..kwwwwwwwk..','..kwooooowk..','..kwwwwwwwk..','.kkkkkkkkwk..','kYYYYYYYYkk..','.kkkkkkkkk...'],
     flag:['.kkk.........','.kYk.kkk.....','.kkkkaaakkkkk','..kkaaAaaaaak','..kkaaAAAAaak','..kkkaaaaAAak','..kk.kkkaaakk','..kk....kkk..','..kk.........','..kk.........','..kk.........','..kk.........','.kkkk........'],
     rain:['....kkkkk....','...kwwwwwk...','.kkwwwwwwwkk.','kwwwwwwwwwwWk','kWWWWWWWWWWWk','.kkkkkkkkkkk.','...b...b..b..','..b...b..b...','....b...b....','...b...b.....']

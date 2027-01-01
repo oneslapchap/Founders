@@ -104,3 +104,5 @@ body{font-size:14px}h1{font-size:1.28em}#mode{font-size:.7em;padding:.48em .62em
 .timeline.long .tick{padding:.5em 0;font-size:.65em;letter-spacing:-.05em;min-width:0}
 #climate{gap:.45em;flex-wrap:wrap}
 @media(max-width:610px){.timeline.long .tick i{display:none}}
+
+#magnification{align-self:center;min-width:3.75em;text-align:center;padding:.34em .24em;background:#1c293c;color:#fff9df;border-radius:.5em;font-size:.88em}

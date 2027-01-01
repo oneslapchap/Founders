@@ -1,4 +1,4 @@
-// Painted into the scenery cache. All units are whole pixels in the 1200 × 576 world.
+// Painted into the scenery cache. All units are whole pixels in the 1536 × 900 world.
 (() => {
   'use strict';
   // Ink, shade, midtone, lit face, trim, glint for the glazed roof tiles.
@@ -36,104 +36,6 @@
     r(x-4,y,4,1,face); r(x+1,y+1,3,1,plaster);
     r(x-6,y+2,2,1,clay); r(x-2,y+2,3,1,plaster);
     r(x+3,y+3,2,1,face);
-  }
-
-  function flag(r,x,y,p) {
-    r(x,y-7,1,8,ink);
-    r(x,y-7,9,4,p[0]); r(x+1,y-6,9,2,p[3]);
-    r(x+1,y-7,4,1,p[4]); r(x+1,y-4,2,2,p[1]); r(x+3,y-4,3,1,p[2]);
-    r(x+2,y-6,1,2,gold); r(x+5,y-7,2,1,p[2]);
-    r(x+8,y-5,1,1,p[0]); r(x-1,y-8,3,2,wood); r(x-1,y-8,2,1,gold);
-  }
-
-  function spire(r,x,y,p) {
-    // Conical cap, tapered in uneven steps for a slightly flared eave.
-    const half = [6,6,5,4,4,3,3,2,2,1,1,1];
-    r(x-5,y+1,11,1,p[0]);
-    for(let i=0;i<half.length;i++) {
-      const w=half[i];
-      r(x-w,y-i,2*w+1,1,ink);
-      if (i===0) continue;
-      r(x-w+1,y-i,2*w-1,1,i%3===0 ? p[0]:p[1]);
-      r(x-w+1,y-i,w,1,i%3===0 ? p[2]:p[3]);
-      r(x-w+1,y-i,1,1,p[4]);
-      if (w>2) r(x+1,y-i,1,1,p[2]);
-    }
-    r(x-1,y-11,3,2,brass); r(x-1,y-12,2,2,gold); r(x-1,y-12,1,1,cream);
-  }
-
-  function turret(r,x,p,level) {
-    r(x-4,-17,9,18,ink); r(x-3,-16,7,16,ash);
-    r(x-3,-16,5,15,face); r(x-3,-16,2,15,cream);
-    r(x+1,-16,2,15,stone);
-    for(let i=0;i<3;i++) {
-      r(x+1,-4-i*5,2,1,ash);
-      r(x-3+i%2,-4-i*4,2,1,plaster);
-      r(x-1,-6-i*4,2,1,clay);
-    }
-    r(x-4,-2,9,2,ash); r(x-4,-2,6,1,face); r(x-4,-1,2,1,stone);
-    // Lancet and stone sill.
-    r(x-2,-12,3,4,ash); r(x-1,-13,1,5,ink); r(x-1,-10,1,2,gold);
-    r(x-2,-8,3,1,cream);
-    r(x-5,-17,11,3,ink); r(x-4,-16,8,2,stone); r(x-4,-16,5,1,cream);
-    r(x-3,-14,1,1,ash); r(x+2,-14,1,1,ash);
-    if (level>=2) {
-      r(x-3,-7,5,4,p[0]); r(x-2,-3,3,1,p[0]);
-      r(x-3,-7,4,3,p[3]); r(x-2,-4,2,1,p[2]); r(x-2,-6,2,1,gold);
-    }
-    spire(r,x,-18,p);
-  }
-
-  function hall(r,p,level) {
-    stones(r,1,2);
-    shadow(r,-17,0,35);
-    // Bell tower peeking above the ridge.
-    r(-4,-29,9,10,ink); r(-3,-28,7,7,stone);
-    r(-3,-28,5,7,cream); r(-2,-27,4,5,ash); r(-1,-28,2,6,ink);
-    r(-1,-26,2,3,brass); r(-1,-26,1,2,gold); r(-2,-24,4,1,gold);
-    r(-3,-23,7,1,wood);
-    flag(r,0,-38,p);
-    spire(r,0,-29,p);
-    // Main roof and masonry.
-    r(-12,-14,25,15,ink); r(-11,-13,23,13,stone);
-    r(-11,-12,20,10,face); r(-10,-12,18,9,cream);
-    r(-11,-13,23,2,ash); r(-10,-11,19,1,plaster);
-    r(-9,-7,2,1,plaster); r(6,-6,2,1,plaster);
-    r(-8,-2,17,1,ash); r(-9,-4,18,1,clay);
-    for(let i=0;i<10;i++) {
-      const w=13-Math.floor(i/2);
-      r(-w,-14-i,w*2+1,1,ink);
-      r(-w+1,-14-i,w*2-1,1,p[i%3===0?1:3]);
-      for(let j=-w+2+i%4;j<w-2;j+=4)
-        r(j,-14-i,i%3===0?2:1,1,p[i%3===0?2:4]);
-    }
-    r(-8,-23,17,1,p[0]); r(-8,-22,17,1,p[4]);
-    r(-8,-14,17,1,ink); r(-8,-13,17,1,beam);
-    for(const x of [-12,12]) turret(r,x,p,level);
-    for(const x of [-7,6]) {
-      r(x,-11,2,5,ink); r(x,-10,1,3,gold); r(x,-6,2,1,oak);
-    }
-    // Projecting gable above the main arch.
-    for(let i=0;i<8;i++) {
-      r(-i,-20+i,i*2+1,3,ink);
-      r(-i+1,-19+i,i*2+1,1,wood);
-      r(-i,-20+i,i*2+1,1,p[0]);
-      r(-i+1,-20+i,i*2,1,plaster);
-      r(-i,-20+i,1,1,p[4]); r(i,-20+i,1,1,p[2]);
-    }
-    r(-1,-17,3,5,wood); r(-2,-16,5,3,wood); r(-1,-16,3,3,brass);
-    r(0,-16,1,3,gold); r(-1,-15,3,1,gold); r(0,-15,1,1,cream);
-    r(-7,-12,15,2,wood); r(-6,-12,12,1,oak);
-    r(-5,-8,11,8,ash); r(-4,-9,9,9,ink); r(-3,-10,7,9,ink);
-    r(-3,-7,7,7,wood); r(-2,-8,5,7,beam);
-    r(-3,-6,1,6,beam); r(0,-8,1,8,ink); r(-2,-6,5,1,wood);
-    r(-1,-4,1,1,gold); r(1,-4,1,1,gold);
-    r(-5,0,11,1,stone); r(-6,1,13,1,ash); r(-5,0,8,1,face);
-    if(level>0) {
-      for(const x of [-6,5]) {
-        r(x,-3,2,2,brass); r(x,-4,2,2,gold); r(x,-4,1,1,cream);
-      }
-    }
   }
 
   function chimney(r,x,y) {
@@ -208,32 +110,6 @@
     }
   }
 
-  function mill(r,p) {
-    shadow(r,-6,0,14);
-    for(let i=0;i<16;i++) {
-      const w=7-Math.floor(i/5);
-      r(-w,-i,w*2+1,1,ink);
-      r(-w+1,-i,w*2-1,1,stone); r(-w+1,-i,w+1,1,cream);
-      r(0,-i,2,1,plaster);
-    }
-    r(-7,-1,15,2,wood); r(-6,-1,9,1,beam);
-    r(-4,-5,4,6,wood); r(-3,-6,2,6,ink);
-    r(-6,-10,13,2,wood); r(-5,-10,8,1,oak);
-    spire(r,0,-15,p);
-    // Four diagonal linen sails.
-    for(const dx of [-1,1]) for(const dy of [-1,1]) {
-      for(let i=0;i<10;i++) {
-        const x=i*dx, y=-14+i*dy;
-        r(x-1,y-1,3,3,wood); r(x,y,1,1,oak);
-        if (i>3) {
-          r(x+dy-1,y-dx-1,3,3,wood);
-          r(x+dy-1,y-dx,3,1,cream); r(x+dy,y-dx-1,1,3,plaster);
-        }
-      }
-    }
-    r(-2,-16,5,5,wood); r(-1,-15,3,3,oak); r(-1,-15,2,2,gold);
-  }
-
   function barrel(r,x,y) {
     r(x-2,y-5,5,6,wood); r(x-3,y-4,7,4,ink); r(x-2,y-4,5,4,beam);
     r(x-2,y-4,2,4,oak); r(x-2,y-5,4,1,plaster);
@@ -287,16 +163,26 @@
 
   window.paintVillage = function paintVillage(ctx,index,level,dry) {
     const p=roofs[index];
-    place(ctx,0,-2,false,hall,p,level);
+    // Shared fire ring and benches between the two founding cottages.
+    const r=brush(ctx);
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5;
+      const x=Math.round(9*Math.cos(a)),y=Math.round(4*Math.sin(a));
+      r(x-2,y-2,5,4,ink);r(x-1,y-2,3,2,face);
+    }
+    for(const d of [-1,1]){
+      r(d*16-1,-5,4,10,wood);r(d*16,-5,2,9,oak);
+    }
+    r(-5,-4,11,5,wood);r(-3,-8,6,8,'#ec5334');r(-1,-12,3,11,oak);
+    r(-2,-6,5,6,gold);r(-1,-4,2,4,cream);
     place(ctx,-34,-9+index,false,cottage,p,index!==2);
     place(ctx,index===2?42:34,-7-index,true,cottage,p,index===2);
-    if(level>=3) place(ctx,index===1?57:-57,1,false,mill,p);
     place(ctx,-54,index===1?33:16,false,field,dry,index,0);
     place(ctx,54,index===0?33:16,true,field,dry,index,1);
     if(level>=1) place(ctx,-26,31,false,cottage,p,true);
     if(level>=2) place(ctx,26,31,true,cottage,p,false);
   };
-  // Lots fan out beside the hall. The same coordinates guide builders.
+  // Lots fan out beside the fire. The same coordinates guide builders.
   const outskirts=[
     [68,-10],[96,-10],[124,-10],[-68,-10],[-96,-10],
     [96,-43],[124,-43],[152,-43],[68,-43],[-68,-43],

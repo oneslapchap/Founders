@@ -3,21 +3,16 @@
  * Separate, fixed scenery seed so drawing never consumes the agents' RNG.
  */
 window.islandMap = {
-  width:1200, height:576,
-  y:v=>Math.round(v*1.44),
-  originalY:y=>y/1.44,
-  // Spread the villages apart, keeping the fields close to their houses.
-  x:u=>Math.round((u+112+Math.max(-56,Math.min(56,(u-320)/2)))*25/18),
-  original:px=>{
-    const x=px*18/25;
-    return x<264?x-56:x>600?x-168:320+(x-432)/1.5;
-  }
+  // Logical waypoints are shared with the actor paths and the coastal props.
+  width:1536, height:900,
+  x:u=>Math.round(768+(u-320)*2.12), y:v=>Math.round(v*2.25),
+  original:px=>320+(px-768)/2.12, originalY:y=>y/2.25
 };
 window.paintIsland = function paintIsland(ctx, dry = false) {
   const {width:W,height:H,x:X,y:Y,original,originalY} = window.islandMap, length = W * H;
   const image = ctx.createImageData(W, H);
   const buffer = new Uint32Array(image.data.buffer);
-  let seed = 72431;
+  let seed = 81567;
   function rand() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
@@ -69,29 +64,25 @@ window.paintIsland = function paintIsland(ctx, dry = false) {
       for(let j=0; j<hits.length; j+=2) inside.fill(1,y*W+hits[j],y*W+hits[j+1]);
     }
   }
+  // Two headlands shelter the lake. Terraced orchards fill the south coast.
   contour([
-    [24,128],[46,112],[41,98],[53,82],[81,72],[92,47],[114,37],[153,38],
-    [170,30],[205,34],[227,45],[241,43],[270,21],[296,25],[326,17],
-    [360,20],[384,37],[396,48],[418,45],[446,30],[476,36],[488,30],
-    [531,38],[543,51],[548,68],[570,74],[594,94],[589,108],[615,131],
-    [612,156],[595,180],[602,202],[582,218],[546,230],[534,247],
-    [507,249],[496,239],[469,252],[461,269],[472,290],[456,307],
-    [426,321],[418,341],[394,356],[364,353],[348,371],[321,377],
-    [294,370],[266,376],[240,367],[231,355],[208,341],[201,318],
-    [183,310],[185,288],[170,278],[122,274],[113,258],[81,256],
-    [68,243],[74,231],[50,223],[27,200],[36,180],[24,166],[16,149]
+    [-24,173],[-12,140],[20,132],[15,111],[47,86],[72,83],[82,61],
+    [120,49],[152,59],[177,50],[184,26],[233,13],[267,27],[288,54],
+    [318,47],[335,59],[358,42],[382,45],[415,20],[464,14],[487,43],
+    [483,66],[509,71],[533,59],[565,66],[587,110],[623,106],[649,133],
+    [638,151],[662,181],[638,200],[621,233],[584,242],[550,227],[534,241],
+    [520,263],[494,268],[488,297],[459,321],[461,348],[418,375],[377,364],
+    [352,382],[292,376],[272,356],[246,369],[203,350],[191,316],[167,306],
+    [149,276],[134,274],[114,302],[69,314],[35,287],[42,260],[21,231],
+    [31,216],[-5,207]
   ]);
-  contour([[56,300],[71,293],[102,298],[110,312],[95,325],[65,323],[51,313]]);
-  contour([[486,320],[504,305],[531,311],[550,306],[575,316],[578,332],
-           [566,340],[530,344],[499,338]]);
-  contour([[559,37],[571,28],[591,31],[598,39],[589,49],[570,47]]);
-  contour([[22,57],[28,39],[49,38],[61,49],[48,58],[35,63]]);
-  contour([[555,263],[579,254],[592,264],[581,273],[564,274]]);
-  // Sheltered coves and outlying rocks at the two ends of the bay.
-  contour([[-39,133],[-24,106],[2,104],[42,114],[48,183],[9,193],[-22,175]]);
-  contour([[593,110],[642,98],[674,124],[674,150],[656,172],[602,191]]);
-  contour([[-27,238],[-12,226],[7,231],[14,247],[-5,257],[-27,253]]);
-  contour([[632,269],[650,254],[668,257],[678,275],[648,284]]);
+  contour([[5,48],[44,29],[69,46],[55,60],[22,76],[3,66]]);
+  contour([[585,47],[615,28],[642,42],[637,68],[610,81],[593,70]]);
+  contour([[545,294],[575,278],[615,302],[611,338],[580,348],[548,332]]);
+  contour([[480,349],[499,338],[518,343],[510,367],[487,368]]);
+  contour([[111,351],[138,330],[166,348],[154,370],[122,371]]);
+  contour([[-18,316],[-1,308],[13,328],[4,341],[-19,336]]);
+  contour([[630,262],[653,253],[664,277],[643,282]]);
   const distance = new Float32Array(length).fill(1000);
   for(let i=W+1;i<length-W-1;i++){
     if(inside[i]!==inside[i-1] || inside[i]!==inside[i-W]) distance[i]=0;
@@ -109,7 +100,7 @@ window.paintIsland = function paintIsland(ctx, dry = false) {
   const shore = colours('cb9561 e3ad70 f3ce82 f9e29b fff0b2');
   const cliff = colours('603e49 895244 a96247 c97c4b d99454 e9b767 f3d580');
   const lawn = colours(dry ? 'b07743 c88a45 d89c50 e1ac57 e9b962 eec96d f3d77e ffe2a3' :
-                            '4e9442 6bab42 84be49 9ccb53 a8d85c b5de62 c2e974 d5f385');
+                            '328756 509f55 74b955 8bcb5a a1d860 b1e16b c6ec79 e0f99a');
   const trail = colours(dry ? 'b57f4d cf9757 e5b56d efc783 f8d894' :
                              'ad954a cea75b e3bd6c efcf81 fae096');
   for(let y=0,k=0;y<H;y++){
@@ -151,7 +142,7 @@ window.paintIsland = function paintIsland(ctx, dry = false) {
       buffer[k]=c;
     }
   }
-  for(let i=0;i<7400;i++){
+  for(let i=0;i<15000;i++){
     const x=int(W),y=int(H),k=x+y*W;
     if(d[k]<-11){
       const j = d[k]<-27?2:5;
@@ -163,7 +154,7 @@ window.paintIsland = function paintIsland(ctx, dry = false) {
     } else if(d[k]>1 && !grass[k]) line(x,y,1+int(3),shore[1+int(4)]);
   }
   // Delicate, broken meadow texture. Use restrained contrast behind villagers.
-  for(let i=0;i<33800;i++){
+  for(let i=0;i<71000;i++){
     const x=int(W),y=int(H),level=grass[x+y*W];
     if(!level) continue;
     const c=lawn[max(1,min(6,level+(rand()<.48?-1:1)))];
@@ -190,11 +181,27 @@ window.paintIsland = function paintIsland(ctx, dry = false) {
       x=u;y=v;
     }
   }
-  path([[-6,143],[39,154],[73,140],[111,146],[156,145]]);
-  path([[483,145],[525,141],[565,156],[612,136],[650,147]]);
-  path([[156,145],[187,147],[227,161],[255,161],[276,171],[297,184],[320,188]]);
-  path([[483,145],[448,148],[419,160],[390,161],[365,176],[340,185],[320,188]]);
-  path([[321,302],[337,302],[344,295],[342,272],[333,258],[322,247],[324,233],[320,211],[320,188]]);
+  // The market sits at the fork of the lake trail and the southern road.
+  path([[0,172],[41,164],[74,147],[104,152],[133,143],[164,150],[182,166],
+        [206,162],[228,170],[255,172],[269,188],[295,201],[320,198],
+        [349,203],[371,187],[386,170],[412,170],[444,157],[472,154],
+        [507,145],[533,153],[558,143],[586,150],[620,139],[634,137]]);
+  path([[95,156],[86,180],[105,207],[136,206],[169,210],[210,205],[228,170]]);
+  path([[551,147],[564,178],[542,207],[504,206],[476,212],[434,202],[412,170]]);
+  path([[170,154],[186,126],[207,112],[235,121],[254,141],[246,158],[228,170]]);
+  path([[412,170],[392,139],[405,116],[424,112],[458,125],[472,154]]);
+  path([[320,198],[314,219],[320,247],[307,273],[311,288],[320,304],
+        [338,316],[370,320],[408,304],[435,277],[448,241],[434,202]]);
+  path([[320,304],[291,314],[257,313],[231,296],[219,266],[189,242],[169,210]]);
+  path([[189,242],[155,247],[114,265],[84,285]]);
+  path([[448,241],[475,229],[497,231],[511,235],[544,209]]);
+  path([[254,141],[275,153],[303,160],[320,188],[320,198]]);
+  path([[303,160],[332,155],[366,147],[392,139]]);
+  path([[333,315],[315,335],[318,367]]);
+  for(let a=0;a<6.3;a+=.1){
+    const u=320+18*Math.cos(a),v=194+11*sine(a);
+    path([[320,194],[u,v]]);
+  }
   for(let k=0;k<length;k++) if(roads[k]){
     const x=k%W,y=floor(k/W);
     const r=roads[k]+n(x/10,y/8)*23+rand()*12;
@@ -202,34 +209,26 @@ window.paintIsland = function paintIsland(ctx, dry = false) {
     else if(r>54 && rand()<.2) buffer[k]=trail[2];
   }
 
-  // Brook retains a small spring during a drought. Keep the same random
-  // sequence in both seasons, so a change of weather never moves a tree.
-  const creek = y=>round(X(511)+6*sine((min(y,Y(240))-Y(218))*.14));
-  const split = colours('33717a 188e9e 12afbd 39d2cf 81eade d2fbea fffff1');
-  const pool = (x,y)=>((x-X(505))/24)**2+((y-Y(218))/19)**2;
-  for(let y=Y(201);y<=Y(250);y++){
-    for(let x=X(471);x<X(539);x++){
-      const r=min((pool(x,y)-1)*8,y>Y(218)?abs(x-creek(y))-7:30)+
-        2.8*n(x/7,y/5)+2*n(x/3,y/3);
-      if(r>3 || (y>Y(229) && d[x+y*W]<-.2)) continue;
-      const ripple=n(x/6,y/2)+rand()*.3;
-      const bank=r+(dry?4:0);
-      buffer[x+y*W]=bank>2?lawn[1]:bank>1?shore[2]:bank>0?split[0]:bank>-1?split[4]:
-        split[ripple<-.2?1:ripple<.2?2:ripple<.5?3:4];
+  // Spring-fed lagoon, with a small wooded island and a ford on the east.
+  const teal=colours('175e7c 157d99 129eb4 26bfca 4bdcd3 88eee0 e8fff1');
+  for(let y=Y(58);y<Y(272);y++){
+    for(let x=X(238);x<X(552);x++){
+      const u=original(x), v=originalY(y),k=x+y*W;
+      const basin=Math.hypot((u-313)/65,(v-107)/39);
+      const islet=Math.hypot((u-330)/14,(v-101)/10);
+      const inlet=Math.hypot((u-267)/22,(v-117)/19);
+      const stream=abs(u-510-9*sine((v-235)/13));
+      const spring=Math.hypot((u-502)/18,(v-216)/9);
+      let depth=max(min(max((1-basin)*70,(1-inlet)*40),(islet-1)*23),
+                    (1-spring)*28,v>215?14-2*stream:-50);
+      depth+=n(x/19,y/13)*10+n(x/4,y/5)*3;
+      if(depth< -5||d[k]<0)continue;
+      grass[k]=0;
+      const level=depth+(dry?-3:0)+n(x/12,y/3)*3;
+      buffer[k]=level< -2?lawn[1]:level<0?shore[2]:level<2?teal[6]:
+        teal[level<4?5:level<9?4:level<15?3:level<22?2:level<30?1:0];
+      if(level>6&&n(x/6,y*2)>.41)buffer[k]=teal[level>20?2:5];
     }
-  }
-  {
-    const x=creek(Y(244)), size=dry?4:9;
-    oval(x,Y(259),2*size,4,water[6]); oval(x+2,Y(259),size+5,3,split[5]);
-    oval(x+3,Y(259),size+3,2,water[5]);
-    for(let a=-9;a<9;a++){
-      const tint=2+int(4);
-      for(let y=Y(243);y<Y(259);y++){
-        const c=split[min(6,tint+(y<Y(246) || y>Y(256) || rand()<.22?1:0))];
-        if(abs(a)<=size) dot(x+a,y,c);
-      }
-    }
-    for(let a=0;a<37;a++) oval(x+int(2*size+3)-size-1,Y(256)+int(4),int(3)+1,int(2)+1,split[4+int(3)]);
   }
 
   // Hand-positioned peaks, with coloured facets following each ridge.
@@ -237,7 +236,7 @@ window.paintIsland = function paintIsland(ctx, dry = false) {
                             '3c4855 555366 716575 8b7b79 a38c7d bea181 d5b98d f3dca7');
   const snow = colours('6286a0 82aac5 9cc5d9 bce4ed e6faf3 fffdf3 fffef9');
   function mountain(cx,top,h,w,hill=false) {
-    cx=X(cx);top=Y(top);h=Y(h);w=round(w*25/18);
+    cx=X(cx);top=Y(top);h=Y(h);w=round(w*2.12);
     for(let b=0;b<h+10;b++){
       for(let a=-w-10;a<=w+10;a++){
         const x=cx+a, y=top+b, t=b/h;
@@ -262,17 +261,18 @@ window.paintIsland = function paintIsland(ctx, dry = false) {
       }
     }
   }
-  mountain(221,54,38,39);
-  mountain(407,45,46,47);
-  mountain(276,34,52,48);
-  mountain(354,23,56,48);
-  mountain(306,11,83,72);
-  mountain(340,48,48,43);
-  mountain(256,59,32,31);
-
-  mountain(127,221,34,32,true);
-  mountain(104,228,20,20,true);
-  mountain(150,236,19,21,true);
+  mountain(196,37,44,36);
+  mountain(260,42,37,32);
+  mountain(228,10,69,55);
+  mountain(246,49,35,27);
+  mountain(407,35,45,38);
+  mountain(449,13,62,47);
+  mountain(470,38,43,33);
+  mountain(427,51,33,27);
+  mountain(60,223,46,31,true);
+  mountain(85,243,21,23,true);
+  mountain(583,294,34,23,true);
+  const cherry=colours('843a5e b54c6b d76b83 f58c9c ffafb1 ffd0c6 fff0db');
   const woods = (dry ? [
     '604031 824936 a76631 c38435 d8a345 eab74b f7da68',
     '67443c 844533 ac5836 d38238 e69536 f9b446 ffd663',
@@ -400,20 +400,18 @@ window.paintIsland = function paintIsland(ctx, dry = false) {
     if(roads[u+y*W]) return true;
     const x=original(u);
     y=originalY(y);
-    if((x<35||x>607)&&y>99&&y<168)return true;
-    // Preserve two separate exclusion zones for paths and working areas.
-    if((x-320)**2/43**2+(y-188)**2/34**2 < 1) return true;
-    if(abs(x-320)<23 && y>183 && y<298) return true;
-    if(y>=139 && y<=158 && x>157 && x<483) return true;
-    if(x>=156 && x<=483 && abs(155-abs(x-320)*.94-(y-145))<17) return true;
-
-    if((x-156)**2/91**2+(y-145)**2/60**2<1 ||
-       (x-483)**2/91**2+(y-145)**2/60**2<1 ||
-       (x-321)**2/93**2+(y-300)**2/60**2<1) return true;
+    const west=min(x,640-x);
+    if(west<35 && y>118&&y<188)return true;
+    if(west>82 && west<235 && y>96 && y<194)return true;
+    if(west>41 && west<121 && y>165 && y<207)return true;
+    if(abs(x-320)<112 && y>219 && y<268)return true;
+    if((x-320)**2/52**2+(y-195)**2/32**2 < 1)return true;
+    if((x-320)**2/100**2+(y-302)**2/40**2 < 1)return true;
+    if((x-313)**2/17**2+(y-165)**2/14**2 < 1)return true;
     return false;
   }
   const blossom = colours('fff8cf ffc043 fd8361 fde2da f55b6e d8e8ff 879aff');
-  for(let i=0;i<1200;i++){
+  for(let i=0;i<2600;i++){
     const x=int(W),y=int(H),pal=int(4);
     if(!grass[x+y*W] || clearing(x,y) && rand()<.85) continue;
     for(let j=0;j<4;j++){
@@ -424,29 +422,30 @@ window.paintIsland = function paintIsland(ctx, dry = false) {
       dot(a+1,b-1,blossom[(pal*2+1)%7]);
     }
   }
-  const grid=[];
-  for(let i=0; i<18000; i++){
+  const crowded=new Uint8Array(length);
+  for(let i=0; i<36000; i++){
     const x=9+int(W-18),y=27+int(H-34),k=x+y*W;
     if(d[k]<10 || !grass[k]) continue;
     const mass=n(x/48,y/33)+.45*n(x/17,y/19);
     const tall=rand()>.42;
     if(mass<-.14 && rand()<.86) continue;
     if(clearing(x,y) || tall && (clearing(x,y-15) || clearing(x-7,y) || clearing(x+7,y))) continue;
-    if((pool(x,y-6)<1.95 || (abs(x-creek(y))<15 && y>Y(211) && y<Y(267)))) continue;
-    if(x>X(200) && x<X(430) && y<Y(95-max(0,abs(original(x)-314)-15)*.27)) continue;
-    if(grid.some(p=>abs(p.x-x)<(tall&&p.tall?11:7) && abs(p.y-y)<(tall&&p.tall?8:6))) continue;
-    grid.push({x,y,tall});
+    if(crowded[k])continue;
+    const rx=tall?11:7,ry=tall?8:6;
+    for(let row=y-ry;row<=y+ry;row++)
+      crowded.fill(1,row*W+x-rx,row*W+x+rx+1);
     const conifer=(y<Y(102) && x>X(204) && x<X(418)) || (y<Y(245) && n(x/93+44,y/82)>.21);
     const autumn=x<333 && y<Y(256) && n(x/44,y/53)>.01;
     const species=autumn?(rand()<.72?3:4):conifer?(rand()<.68?2:1):
                   rand()<.26?1:rand()<.91?0:4;
     const stone=rand()<((y<Y(102) && x>X(204) && x<X(418)) || (y>200 && x<150) ? .27 : .16);
     const shape=stone?(rand()<.54?boulder:pebbles):tall?(conifer?pine:rand()<.45?oak:leafy):bush;
-    tree(x,y,shape,stone?rock:woods[species]);
+    const pink=!dry && ((y<Y(170)&&x>X(220)&&x<X(400)) || n(x/97,y/76)>.25);
+    tree(x,y,shape,stone?rock:pink?cherry:woods[species]);
   }
   plants.sort((a,b)=>a.y-b.y).forEach(plant);
   // Reefs. Small pale ripples set the rocks into the water.
-  for(let i=0;i<240;i++){
+  for(let i=0;i<440;i++){
     const x=10+int(W-20), y=10+int(H-20),k=x+y*W;
     if(d[k]>-14 || d[k]<-41 || y>Y(230) && x>X(470) && x<X(550) && y<Y(273)) continue;
     oval(x+1,y+1,7,1,water[6]); line(x+3,y+2,6,water[8]);

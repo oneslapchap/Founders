@@ -81,15 +81,39 @@
       }
     }
   }
+  function jetty(r,x,y,length){
+    r(x-9,y,20,length+1,'#153e5777');
+    for(let i=0;i<length;i+=4){
+      r(x-8,y+i,16,4,cedar);r(x-7,y+i,14,3,oak);
+      r(x-6,y+i,8,1,shade);
+      if(i%16===0)for(const d of [-9,6]){
+        r(x+d,y+i-4,4,9,ink);r(x+d+1,y+i-3,2,7,cedar);
+        r(x+d+1,y+i-3,2,2,straw);
+      }
+    }
+  }
   window.paintCoast=(r,t,dry)=>{
-    mill(r,475,395,t);
-    garden(r,486,419,dry);
-    garden(r,685,410,dry);
-    garden(r,764,410,dry);
-    beacon(r,1132,209,t);
-    mill(r,71,210,-t);
-    boat(r,208+Math.round(14*Math.sin(t*.12)),511,t,red);
-    boat(r,1124+Math.round(15*Math.sin(t*.15)),320,t,blue);
-    boat(r,833+Math.round(17*Math.sin(t*.13)),528,t,blue);
+    const {x:X,y:Y}=window.islandMap;
+    mill(r,X(254),Y(290),t);
+    mill(r,X(398),Y(291),-t);
+    for(const u of [238,266,371,399]){
+      garden(r,X(u),Y(298),dry);
+      garden(r,X(u),Y(318),dry);
+    }
+    beacon(r,X(627),Y(138),t);
+    beacon(r,X(30),Y(57),-t);
+    jetty(r,X(300),Y(128),62);
+    jetty(r,X(317),Y(366),58);
+    jetty(r,X(82),Y(301),48);
+    boat(r,X(282)+Math.round(20*Math.sin(t*.16)),Y(111),t,red);
+    boat(r,X(344)+Math.round(13*Math.sin(t*.12)),Y(122),t,blue);
+    boat(r,X(105)+Math.round(22*Math.sin(t*.09)),Y(323),t,red);
+    boat(r,X(538)+Math.round(24*Math.sin(t*.13)),Y(278),t,blue);
+    for(let i=0;i<24;i++){
+      const x=X(310)+Math.round(103*Math.sin(i*42.5)+3*Math.sin(t+i));
+      const y=Y(110)+Math.round(43*Math.sin(i*15.3));
+      if(x>X(310)&&x<X(350)&&y<Y(115))continue;
+      r(x,y,4+Math.round(3*Math.sin(i+t)),1,'#cefff688');
+    }
   };
 })();

@@ -96,7 +96,7 @@ def compare(folder):
         raise ValueError("Finish both experiments first, including any early extinction")
     x,y=stats(a),stats(b)
     score=lambda d:(d["Survivors"],d[f"Villager-{unit}s alive at dawn"])
-    local = "Qwen3 14B" if a["agents"][0]["model"]=="qwen3:14b" else "Qwen3 4B"
+    local = {"qwen3:4b":"Qwen3 4B","qwen3:8b":"Qwen3 8B","qwen3:14b":"Qwen3 14B"}[a["agents"][0]["model"]]
     winner="Draw" if score(x)==score(y) else local if score(x)>score(y) else "GPT-6 Luna"
     rows=''.join(f'<tr><th>{k}</th><td>{x[k]}</td><td>{y[k]}</td></tr>' for k in x)
     peak=max(5,x["Peak population"],y["Peak population"])

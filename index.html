@@ -12,12 +12,13 @@
 </header>
 <div id="board">
 <section class="game">
-<div id="stage"><canvas id="island" width="640" height="400" aria-label="Pixel island. Drag to pan, scroll to move, click a villager to inspect."></canvas>
+<div id="stage"><canvas id="island" width="640" height="400" aria-label="Pixel island. Drag to pan, scroll to zoom, select a villager to follow."></canvas>
 <div id="navigation" aria-label="Map controls">
-<canvas id="overview" width="300" height="144" title="Drag to navigate" aria-label="Island overview"></canvas>
+<canvas id="overview" width="384" height="225" title="Drag to navigate" aria-label="Island overview"></canvas>
 <div id="lens">
 <button id="minus" aria-label="Zoom out" title="Zoom out (−)">−</button>
 <button id="center" aria-label="Center camera" title="Center camera (Home)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M10 0v6m0 8v6M0 10h6m8 0h6"/></svg></button>
+<output id="magnification" aria-label="Zoom"></output>
 <button id="plus" aria-label="Zoom in" title="Zoom in (+)">+</button>
 </div></div>
 <div id="caption" hidden></div>
