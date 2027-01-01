@@ -1,7 +1,7 @@
 """Offline video replays and side-by-side scorecard."""
 import json,base64,re,html
 from pathlib import Path
-from island import new_world,resolve
+from island import DAYS, continue_village, new_world, resolve
 ROOT=Path(__file__).resolve().parent
 
 def stats(w):
@@ -32,6 +32,8 @@ def render(w,folder):
     frame()
     for r in w["log"]:
         state=resolve(state,r["decisions"])
+        if state["done"] == DAYS and w["done"] > DAYS:
+            continue_village(state)
         frame()
     if state!=w: raise ValueError("Replay validation failed")
     text=(ROOT/"index.html").read_text(encoding="utf-8")
@@ -51,6 +53,15 @@ def compare(folder):
     a,b=[json.loads((folder/m/"world.json").read_text(encoding="utf-8")) for m in ("local","cloud")]
     if (a["lineup"],b["lineup"])!=("local","cloud") or a["seed"]!=b["seed"] or a["initial"]!=b["initial"]:
         raise ValueError("Incompatible runs")
+    # Score the original 100-day challenge even when play continued afterward.
+    def challenge(w):
+        if w["done"] <= DAYS:
+            return w
+        state = new_world(w["initial"], w["seed"], w["lineup"])
+        for row in w["log"][:DAYS]:
+            state = resolve(state, row["decisions"])
+        return state
+    a, b = challenge(a), challenge(b)
     if not (a["over"] and b["over"]):
         raise ValueError("Finish both experiments first, including any early extinction")
     x,y=stats(a),stats(b)

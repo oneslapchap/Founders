@@ -22,5 +22,5 @@ echo WinGet unavailable. Install prerequisites from the official links in WINDOW
 start "" notepad.exe "%~dp0WINDOWS.txt"
 :done
 echo If an install failed, see WINDOWS.txt for manual downloads.
-echo Close this window and double-click Start-Windows.cmd. Choose 1 to verify.
+echo Close this window and double-click Start-Windows.cmd. Enter the number of days to play.
 pause

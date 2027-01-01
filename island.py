@@ -38,7 +38,7 @@ def partner(w,a):
     day=w["day"]
     busy={i for p in w["pending"] for i in p["parents"]}
     pool=[b for b in w["agents"] if b["alive"] and b["age"]>=10 and b["food"]>=3 and b["id"] not in busy]
-    if day>DAYS-3 or a not in pool or sum(b["alive"] for b in w["agents"])+len(w["pending"])>=population_limit(w["lineup"]):
+    if DAYS-3 < day <= DAYS or a not in pool or sum(b["alive"] for b in w["agents"])+len(w["pending"])>=population_limit(w["lineup"]):
         return None
     random.Random(w["seed"]+day).shuffle(pool)
     j=pool.index(a)^1
@@ -73,10 +73,11 @@ def request(w, a):
     seed = (w["seed"] * 65537 + day * 131 + a["id"] * 7919) & 0x7fffffff
     verbs = list(moves)
     random.Random(seed).shuffle(verbs)
-    system = ("You are %s on Crumb Island. Maximize your village population at day 100. You eat 1 meal at sunset. "
+    goal = "at day 100" if day <= DAYS else "over the coming seasons"
+    system = ("You are %s on Crumb Island. Maximize your village population %s. You eat 1 meal at sunset. "
               "Miss two meals in a row and you die. You may help others or betray them. "
               "Drought days 4-9 each 10-day season. Wells reset after day 10 of each season. A finished well lets everyone farm 2 meals starting the next day. "
-              "Choose one available action. Output only JSON with the action field." % a["name"])
+              "Choose one available action. Output only JSON with the action field." % (a["name"], goal))
     seen = ("%s has %d meals, missed %d." % (other["name"], other["food"], other["missed"])
             if other else "You are alone.")
     large = w["lineup"] == "cloud-large"
@@ -97,6 +98,13 @@ def request(w, a):
         prompt+=" Also output family yes or no. If both you and %s say yes, each pays 1 meal today and a child arrives in 3 days. Help feed children until age 10." % mate["name"]
     return dict(partner=mate["id"] if mate else None, agent=a["id"], model=a["model"], target=target, seed=seed, choices=verbs,
                 messages=[dict(role="system", content=system), dict(role="user", content=prompt)])
+
+
+def continue_village(w):
+    """Resume a surviving day-100 village without rewriting its scored history."""
+    if w["done"] == DAYS and w["over"] and any(a["alive"] for a in w["agents"]):
+        w.update(day=DAYS+1, over=False, dry=False, work=0, well=0.0, complete_day=None,
+                 needed=(3*sum(a["alive"] for a in w["agents"])+1)//2)
 
 
 def resolve(w, decisions):
@@ -236,12 +244,12 @@ def resolve(w, decisions):
         agents.append(baby)
         events.append(baby["name"]+" born for day "+str(day+1)+".")
     row["population"]=sum(a["alive"] for a in agents)
-    if day % 10 == 0 and day < DAYS and row["population"]:
+    if day % 10 == 0 and day != DAYS and row["population"]:
         out.update(work=0,well=0.0,needed=(3*sum(a["alive"] for a in agents)+1)//2,complete_day=None)
         events.append("Season ended. The well needs rebuilding.")
     out["log"].append(row)
     out["done"] = day
-    out["over"] = day >= DAYS or not row["population"]
+    out["over"] = day == DAYS or not row["population"]
     out["day"] = day if out["over"] else day + 1
     out["dry"] = 4 <= out["day"] % 10 <= 9
     return out

@@ -1,3 +1,4 @@
+import json
 from unittest import TestCase
 from unittest.mock import patch
 from pathlib import Path
@@ -5,47 +6,58 @@ import tempfile
 import launcher
 import run
 
+
 class Launcher(TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        runs = patch.object(launcher, "RUNS", self.root)
+        runs.start()
+        self.addCleanup(runs.stop)
+
     def test_paid_cancel(self):
-        with patch("builtins.input",return_value=""),patch("launcher.subprocess.run") as proc:
-            for option in ("5","6","7"):
-                launcher.choose(option)
-            proc.assert_not_called()
+        for mode in ("cloud", "cloud-large"):
+            with patch("builtins.input",side_effect=["10",""]),patch("launcher.subprocess.run") as proc:
+                launcher.play(mode)
+                proc.assert_not_called()
 
-    def test_pilot_limits(self):
-        with patch("builtins.input",return_value="PAID"),patch("launcher.subprocess.run") as proc,patch("launcher.show"):
-            launcher.choose("5")
-            self.assertEqual(proc.call_args.args[0][-6:],["cloud","--until","1","--paid","--max-calls","2"])
-
-    @patch("launcher.sys.platform", "linux")
-    def test_local_command(self):
-        with patch("launcher.subprocess.run") as proc,patch("launcher.show"):
-            launcher.choose("3")
-            self.assertEqual(proc.call_args.args[0][-3:],["local","--until","10"])
+    def test_paid_duration(self):
+        with patch("builtins.input",side_effect=["1","PAID"]),patch("launcher.subprocess.run") as proc,patch("launcher.show"):
+            launcher.play("cloud")
+            self.assertEqual(proc.call_args.args[0][-8:],["cloud","--seed","42","--days","1","--paid","--max-calls","2"])
 
     @patch("launcher.sys.platform", "darwin")
     def test_mac_local_command(self):
-        with patch("launcher.subprocess.run") as proc, patch("launcher.show"):
-            launcher.choose("3")
+        with patch("launcher.subprocess.run") as proc, patch("launcher.show") as show, \
+                patch("builtins.input", side_effect=["0","-3","oops","25"]):
+            launcher.play("local")
             cmd = proc.call_args.args[0]
             self.assertEqual(cmd[:2], ["caffeinate", "-i"])
-            self.assertEqual(cmd[-4:], ["local", "--until", "10", "--resident"])
+            self.assertEqual(cmd[-6:], ["local","--seed","42","--days","25","--resident"])
+            show.assert_called_once_with(self.root/"42"/"local"/"replay.html")
 
-    def test_exclusive_lock(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path=Path(tmp)/"test.lock"
-            with path.open("a+b") as a,path.open("a+b") as b:
-                run.lock_run(a)
-                with self.assertRaises(OSError):
-                    run.lock_run(b)
-            with path.open("a+b") as c:
-                run.lock_run(c)
+    def test_extinction_and_separate_seeds(self):
+        path = self.root/"42"/"local"/"world.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"agents":[{"alive":False}], "done":15}))
+        self.assertEqual(launcher.current_village("local"), (43, None))
+        self.assertEqual(launcher.current_village("cloud"), (42, None))
+        self.assertEqual(json.loads(path.read_text())["done"], 15)
 
     def test_large_village(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(launcher, "RUNS", Path(tmp)), \
-                patch("builtins.input", side_effect=["20","1","20","PAID"]), \
+        with patch("builtins.input", side_effect=["1","PAID"]), \
                 patch("launcher.subprocess.run") as proc, patch("launcher.show") as show:
-            launcher.choose("B")
-            self.assertEqual(proc.call_args.args[0][-8:],
-                             ["cloud-large","--until","1","--founders","20","--paid","--max-calls","20"])
-            show.assert_called_once_with(Path(tmp)/"cloud-large"/"replay.html")
+            launcher.play("cloud-large")
+            self.assertEqual(proc.call_args.args[0][-10:],
+                             ["cloud-large","--seed","42","--days","1","--founders","20","--paid","--max-calls","20"])
+            show.assert_called_once_with(self.root/"42"/"cloud-large"/"replay.html")
+
+    def test_exclusive_lock(self):
+        path = self.root/"test.lock"
+        with path.open("a+b") as a,path.open("a+b") as b:
+            run.lock_run(a)
+            with self.assertRaises(OSError):
+                run.lock_run(b)
+        with path.open("a+b") as c:
+            run.lock_run(c)

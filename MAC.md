@@ -5,10 +5,12 @@
 1. Open Terminal in the Founders folder. For this checkout, run `cd ~/Projects/Founders`. For another location, type `cd `, drag the folder from Finder into Terminal and press Return.
 2. Check `python3 --version`. Install [Python 3.9 or newer](https://www.python.org/downloads/macos/) if needed. No pip packages are required. For cloud play with python.org Python, also run Install Certificates.command in its Applications folder.
 3. For local AI, install [Ollama](https://ollama.com/download/mac) in Applications and open it once. Accept the command-line link if prompted. [Ollama supports Apple silicon GPU acceleration on macOS Sonoma 14 and newer](https://docs.ollama.com/macos). A native Homebrew install also works.
-4. Double-click **Start.command** or run `bash Start.command` in Terminal. Choose **1** to run offline tests and check the printed Ollama path. Choose **2** for a random demo or **9** for the included recording.
-5. Choose **3** to play ten days locally, then **4** to resume through day 100 or extinction. **L** reopens the local replay, **F** opens results and **Q** quits. Local play needs no API key. Options **5–7** and **B** send prompts to OpenAI and cost money.
+4. Double-click **Start.command** or run `bash Start.command`. For offline setup checks use `bash Start.command --check`.
+5. Select **1** for local SmolLM2, **2** for paid GPT or **3** for the larger paid GPT village. Enter the number of **additional days** to simulate. For example, enter 10 on day 20 to reach day 30. There is no day-100 cutoff for survivors. Only paid runs ask you to confirm with PAID.
 
-The launcher keeps the Mac awake during a run. Keep the lid open. To pause, press Control+C and wait for cleanup. Reopen the launcher and choose the same option to resume. Results live in `runs/42/`. Starting another run with the same seed and mode resumes that save.
+Extinction stops that run. Replays are in `runs/<seed>/<mode>/replay.html`. Each experiment resumes independently, starting at seed 42. Choosing the experiment again after extinction and entering days uses the next seed and keeps the previous replay. Press Enter on a blank day prompt to go back, or at experiment selection to quit.
+
+The launcher keeps the Mac awake during a run. Keep the lid open. To pause, press Control+C and wait for cleanup. Reopen the launcher and enter how many more days you want from the displayed save. For manual commands below, `--days 10` adds ten days and `--until 10` targets day ten. Commands default to seed 42. Use `--seed 43` or the displayed seed to match the launcher.
 
 ## How many villagers fit on a 16 GB M5?
 
@@ -30,7 +32,7 @@ Watch Activity Monitor → Memory. If pressure turns yellow or red, pause and re
 
 ## Large GPT village
 
-For a separate paid experiment choose **B** after checking the API setup in section 4. For example, enter **20** starting adults, **1** day and **20** cumulative attempts. Confirm with PAID only if ready to spend. Check usage before choosing B again. A repeated run keeps the same founders and counts previous attempts. The replay is in `runs/42/cloud-large/replay.html`.
+Choose **3** after checking the API setup in section 4. A new village starts with 20 adults. Enter 1 for a day with up to 20 paid requests. Review the displayed upper bound before confirming with PAID. The launcher stops at 10,000 cumulative attempts per seed and experiment. The replay is in `runs/<seed>/cloud-large/replay.html`.
 
 Villagers use one GPT model with separate prompts, seven days of personal memory and a village census. Up to 500 living villagers and reserved birth slots are allowed in total. A full village can use 500 paid requests in a day. [See the command-line example](README.md#separate-experiments). The filming steps below use the original matched pair of experiments.
 
@@ -127,6 +129,6 @@ Back up the entire runs/42 folder to keep report links working. Each replay.html
 
 - Both islands begin with two adults aged ten and nine meals each. Every living villager receives one decision request per dawn with the same rules, their trait, two recent memories, public conditions and one neighbor. The game selects targets. The AI selects from legal actions.
 - Adults can farm, build, give or steal when available. Group raids need two eligible allies on the tenth day. Farms produce two meals except during drought on days 4–9 of each ten-day season without a working well. Construction needs 1.5 times the season's initial population rounded up. Irrigation starts next day. Wells reset after the season.
-- Eligible adults have at least three meals each and no pending child. They are paired by a seeded shuffle. Each can vote yes or no separately from the work decision. Two yes votes cost one meal each. Three days later a child joins with those two meals if either parent survives. The last possible vote is day 97. There is no immigration. This is an abstract population game with no ancestry exclusions.
+- Eligible adults have at least three meals each and no pending child. They are paired by a seeded shuffle. Each can vote yes or no separately from the work decision. Two yes votes cost one meal each. Three days later a child joins with those two meals if either parent survives. The last vote before scoring is day 97. Voting resumes on day 101 if you continue. There is no immigration. This is an abstract population game with no ancestry exclusions.
 - The birth appears in the preceding evening recap. A day-four child makes its first decision on day four. Children can wait or ask for help. When out of food, asking draws a spare meal from a surviving parent after the parent's dinner if available. Children become adults at ten. They inherit one trait with a 20% chance of mutation. Traits influence the prompt only.
 - Everyone eats one meal each evening. Two consecutive missed meals cause death. Villagers die at age 60. The original founders reach that age after 50 days. The safety limit is 100 living villagers including reserved birth slots. Growth depends on choices. No child is guaranteed.

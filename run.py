@@ -3,7 +3,7 @@ import argparse, getpass, json, os, random, time, urllib.request, urllib.error, 
 from pathlib import Path
 from contextlib import ExitStack
 from engines import Engine
-from island import new_world, request, resolve, DAYS, LIMIT, SMOL, CLOUD_MODES, schema as decision_schema
+from island import continue_village, new_world, request, resolve, DAYS, LIMIT, SMOL, CLOUD_MODES, schema as decision_schema
 
 ROOT = Path(__file__).resolve().parent
 def save(path, obj):
@@ -51,7 +51,11 @@ def run(o):
         raise ValueError("This seed already has a different founder count. Use a fresh seed.")
     if w["lineup"]!=o.mode or w["seed"]!=o.seed:
         raise ValueError("Checkpoint mismatch")
-    if w["over"] or w["done"]>=o.until:
+    days = getattr(o, "days", None)
+    target = w["done"] + days if days else o.until
+    if w["done"] < target:
+        continue_village(w)
+    if w["over"] or w["done"] >= target:
         return w
     key=None
     if o.mode in CLOUD_MODES:
@@ -69,7 +73,7 @@ def run(o):
             while servers:
                 servers.popitem()[1].close()
         stack.callback(close_servers)
-        while not w["over"] and w["done"]<o.until:
+        while not w["over"] and w["done"]<target:
             start=time.monotonic()
             decisions=[]
             for a in w["agents"]:
@@ -113,6 +117,8 @@ def run(o):
                 if not a["alive"] and a["id"] in servers:
                     servers.pop(a["id"]).close()
             save(state,w)
+            if w["done"] < target:
+                continue_village(w)
             print("Day %d saved | %d alive | %.1fs"%(w["done"],sum(a["alive"] for a in w["agents"]),time.monotonic()-start),flush=True)
     return w
 
@@ -131,7 +137,9 @@ def main():
     parser.add_argument("mode",choices=["demo","local",*CLOUD_MODES,"compare"])
     parser.add_argument("--founders", type=int, help="Starting adults for cloud-large (2–100, default 2)")
     parser.add_argument("--seed",type=int,default=42)
-    parser.add_argument("--until",type=int,default=DAYS)
+    duration = parser.add_mutually_exclusive_group()
+    duration.add_argument("--until", type=int, default=DAYS, help="Absolute target day (default 100)")
+    duration.add_argument("--days", type=int, help="Additional days from the last completed day")
     parser.add_argument("--threads",type=int,default=4)
     parser.add_argument("--servers", type=int, default=4, metavar="N",
                         help="Maximum private local servers retained (default 4)")
@@ -145,8 +153,10 @@ def main():
         parser.error("--founders requires cloud-large and 2–100 adults")
     if not 1 <= o.servers <= LIMIT:
         parser.error(f"Use 1–{LIMIT} servers.")
-    if not (1<=o.until<=DAYS and 1<=o.threads<=16 and 0<=o.seed<2**31):
-        parser.error("Use days 1–100, threads 1–16 and seed 0–2147483647.")
+    if o.until < 1 or (o.days is not None and o.days < 1):
+        parser.error("Days must be positive.")
+    if not (1<=o.threads<=16 and 0<=o.seed<2**31):
+        parser.error("Use threads 1–16 and seed 0–2147483647.")
     folder=ROOT/"runs"/str(o.seed)
     if o.mode=="compare":
         from report import compare
@@ -156,6 +166,8 @@ def main():
         with (folder/(o.mode+".lock")).open("a+b") as lock:
             lock_run(lock)
             w=run(o)
+            if not any(a["alive"] for a in w["agents"]):
+                print(f"Village extinct on day {w['done']}. No villagers remain to take turns.")
             from report import render
             render(w,folder/o.mode)
 

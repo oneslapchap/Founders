@@ -141,3 +141,25 @@ class Game(unittest.TestCase):
             folder = Path(tmp)/"runs"/"42"
             self.assertFalse((folder/"cloud").exists())
             report.render(w,folder/"cloud-large")
+
+    def test_additional_days_cross_and_resume_past_100(self):
+        w = new_world(lineup="demo")
+        for day in range(1,100):
+            votes = range(1,100) if day in (21,31,51,61) else ()
+            w = pick(w, lambda r: next(action for action in ("ask","build","farm") if action in r["choices"]), votes)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(run,"ROOT",Path(tmp)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            folder = Path(tmp)/"runs"/"42"/"demo"
+            folder.mkdir(parents=True)
+            run.save(folder/"world.json",w)
+            o = Namespace(seed=42, mode="demo", days=1)
+            self.assertEqual(run.run(o)["done"],100)
+            o.days = 3
+            after = run.run(o)
+            self.assertEqual(after["done"],103)
+            self.assertEqual(after["log"][100]["work"],0)
+            report.render(after, folder)
+            self.assertTrue((folder/"replay.html").is_file())
+            run.save(folder/"world.json",w)
+            o.days = 4
+            self.assertEqual(run.run(o),after)

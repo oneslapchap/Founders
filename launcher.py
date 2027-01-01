@@ -1,115 +1,140 @@
-"""Interactive Founders menu. All paths are relative to the extracted project."""
+"""Select an experiment and run additional days."""
+import argparse
+import json
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
 import webbrowser
-from pathlib import Path
+
 from engines import executable
+from island import CLOUD_MODES, population_limit
 
 ROOT = Path(__file__).resolve().parent
-RUNS = ROOT / "runs" / "42"
+RUNS = ROOT / "runs"
+MODES = {"1": "local", "2": "cloud", "3": "cloud-large"}
 MENU = """
-Founders  |  Seed 42
- 1  Check installation and run offline tests
- 2  Random demo (free)
- 3  Private SmolLM2 models, two founders through day 10
- 4  Finish or resume local
- 5  Paid GPT comparison, two founders, day 1 (2 attempts total)
- 6  Paid GPT through day 10 (100 attempts total)
- 7  Finish or resume GPT (10,000 attempts total)
- 8  Compare finished islands
- 9  Open the included ten-day AI recording
- B  Separate large GPT village (paid, configurable starting population)
- L  Open saved local replay
- G  Open saved GPT replay
- F  Open results folder
- Q  Quit
+Founders
+ 1  Local SmolLM2
+ 2  GPT (paid)
+ 3  GPT large village (paid, 20 founders)
 """
-JOBS = {"2": ("demo",100,None),"3": ("local",10,None),"4": ("local",100,None),
-        "5": ("cloud",1,2),"6": ("cloud",10,100),"7": ("cloud",100,10000),
-        "8": ("compare",100,None)}
+
+
+def check():
+    print("Python", sys.version.split()[0], flush=True)
+    subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests"],
+                   cwd=ROOT, check=True)
+    print("Git:", shutil.which("git") or "optional, missing")
+    try:
+        print("Ollama:", executable())
+    except RuntimeError as err:
+        print(err)
+
+
+def current_village(mode):
+    seed = 42
+    while True:
+        path = RUNS / str(seed) / mode / "world.json"
+        if not path.exists():
+            return seed, None
+        world = json.loads(path.read_text(encoding="utf-8"))
+        if any(a["alive"] for a in world["agents"]):
+            return seed, world
+        seed += 1
+
 
 def show(path):
-    if not path.exists():
-        print("No recording here yet. Run the corresponding experiment first.")
-    elif sys.platform == "darwin":
+    if sys.platform == "darwin":
         subprocess.run(["open", str(path)], check=True)
-    elif os.name=="nt":
+    elif os.name == "nt":
         os.startfile(str(path))
     else:
         webbrowser.open(path.as_uri())
 
-def choose(choice):
-    if choice=="1":
-        print("Python",sys.version.split()[0],flush=True)
-        subprocess.run([sys.executable,"-B","-m","unittest","discover","-s","tests"],cwd=ROOT,check=True)
-        print("Git:",shutil.which("git") or "optional, missing")
-        try:
-            print("Ollama:",executable())
-        except RuntimeError as err:
-            print(err)
-        return
-    if choice=="9":
-        return show(ROOT/"examples"/"Founders-Pilot.html")
-    if choice in ("L","G"):
-        return show(RUNS/("local" if choice=="L" else "cloud")/"replay.html")
-    if choice=="F":
-        RUNS.mkdir(parents=True,exist_ok=True)
-        return show(RUNS)
-    if choice == "B":
-        mode = "cloud-large"
-        founders = None
-        if not (RUNS / mode / "world.json").exists():
-            founders = input("Starting adults (2–100, default 2): ").strip() or "2"
-            if not founders.isdecimal() or not 2 <= int(founders) <= 100:
-                print("Choose 2–100 adults.")
-                return
-        day = input("Run through day (1–100, default 1): ").strip() or "1"
-        cap = input("Cumulative paid attempt limit for this village: ").strip()
-        if not day.isdecimal() or not 1 <= int(day) <= 100 or not cap.isdecimal() or not int(cap):
-            print("Choose a valid day and a positive attempt limit.")
+
+def play(mode):
+    seed, world = current_village(mode)
+    folder = RUNS / str(seed) / mode
+    done = world["done"] if world else 0
+    founders = 20 if mode == "cloud-large" else 2
+    alive = sum(a["alive"] for a in world["agents"]) if world else founders
+    if not world and seed > 42:
+        print(f"Previous village extinct. Replay saved in runs/{seed-1}/{mode}/.")
+    print(f"Seed {seed} · {done} days completed · {alive} villagers")
+    while True:
+        value = input("How many additional days? (Enter to go back) ").strip()
+        if not value:
             return
-    elif choice not in JOBS:
-        print("Select a listed option.")
-        return
-    else:
-        mode,day,cap=JOBS[choice]
-    cmd=[sys.executable,"-B","run.py",mode,"--until",str(day)]
-    if choice == "B" and founders:
-        cmd += ["--founders", founders]
+        if value.isdecimal() and int(value) > 0:
+            days = int(value)
+            break
+        print("Enter a positive whole number.")
+
+    cmd = [sys.executable, "-B", "run.py", mode, "--seed", str(seed), "--days", str(days)]
+    if mode in CLOUD_MODES:
+        if mode == "cloud-large" and not world:
+            cmd += ["--founders", str(founders)]
+        meter = folder / "attempts.json"
+        used = json.loads(meter.read_text()) if meter.exists() else 0
+        if used >= 10000:
+            print("Request limit reached. Review usage before changing --max-calls in run.py.")
+            return
+        # Births take three days. Include pending children, then bound new
+        # births by one per pair in each three-day interval.
+        limit = population_limit(mode)
+        possible = alive + (len(world["pending"]) if world else 0)
+        maximum = 0
+        for offset in range(days):
+            if offset and offset % 3 == 0:
+                possible = min(limit, possible + possible // 2)
+            maximum += possible if offset else alive
+            if maximum >= 10000 - used:
+                maximum = 10000 - used
+                break
+        print(f"Days {done+1}–{done+days} send one paid OpenAI request per living villager each day.")
+        print(f"At most {maximum} more attempts. No dollar cap.")
+        if input("Type PAID to confirm: ").strip() != "PAID":
+            return
+        cmd += ["--paid", "--max-calls", str(used + maximum)]
+    print(f"Running days {done+1} through {done+days}, or until extinction.", flush=True)
     if sys.platform == "darwin":
         cmd = ["caffeinate", "-i", *cmd]
         if mode == "local":
             cmd.append("--resident")
-    if cap:
-        print(f"Paid OpenAI API requests through day {day}. Up to {cap} cumulative attempts for {mode}, seed 42. No dollar cap.")
-        if input("Type PAID to proceed or press Enter to cancel: ").strip()!="PAID":
-            return
-        cmd+=["--paid","--max-calls",str(cap)]
-    if os.name=="nt":
+    if os.name == "nt":
         import ctypes
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
     try:
-        subprocess.run(cmd,cwd=ROOT,check=True)
+        subprocess.run(cmd, cwd=ROOT, check=True)
     finally:
-        if os.name=="nt":
+        if os.name == "nt":
             ctypes.windll.kernel32.SetThreadExecutionState(0x80000000)
-    show(RUNS/"comparison.html" if mode=="compare" else RUNS/mode/"replay.html")
+    show(folder / "replay.html")
 
-if __name__=="__main__":
-    if len(sys.argv)>1:
-        choose(sys.argv[1].upper())
-    else:
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Run offline checks and exit")
+    if parser.parse_args().check:
+        return check()
+    while True:
+        print(MENU)
+        choice = input("Experiment (Enter to quit) ").strip()
+        if not choice or choice.upper() == "Q":
+            return
+        if choice not in MODES:
+            print("Choose a listed experiment.")
+            continue
         try:
-            while True:
-                print(MENU)
-                option=input("Select: ").strip().upper()
-                if option=="Q":
-                    break
-                try:
-                    choose(option)
-                except (OSError,subprocess.CalledProcessError) as err:
-                    print("Check the previous message.",err)
-        except (KeyboardInterrupt,EOFError):
-            print("Stopped. Reopen the launcher to resume.")
+            play(MODES[choice])
+        except (OSError, subprocess.CalledProcessError) as err:
+            print("Check the previous message.", err)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        print("Stopped. Completed days are saved.")

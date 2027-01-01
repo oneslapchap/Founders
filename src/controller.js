@@ -34,6 +34,7 @@
   function climate(){
     const n=day(),dry=n%10>=4;
     $('day').textContent='Day '+n;
+    $('duration').textContent=' of '+(replay.length-1);
     $('weather').innerHTML=I(dry?'dry':'sun')+(dry?'Drought':'Fertile');
     $('days').innerHTML=Array.from({length:10},(_,i)=>{
       const d=10*Math.floor((n-1)/10)+i+1,drought=d%10>=4;
@@ -68,7 +69,7 @@
       b.onclick=()=>inspect(id);
     }
     const row=w.log[w.log.length-1];
-    $('latest').textContent=w.over?'Playback end · '+alive+' survived':w.done?'Day '+w.done+' · After dinner':'Can they last 100 days?';
+    $('latest').textContent=w.over?(alive?'Playback end · '+alive+' survived':'Village extinct · Day '+w.done):w.done?'Day '+w.done+' · After dinner':'Can they last 100 days?';
     if(row){
       const recap=row.decisions.map(d=>d.name+' '+d.outcome+'.');
       const counts=Object.keys(move).map(k=>move[k]+' '+row.decisions.filter(d=>d.action===k).length).join(' · ');
@@ -164,7 +165,7 @@
     else if(replay.length>1)play(replay.length-1);
   }
   function info(){
-    open('Survive 100 days','<p>'+(replay?'Playback shows saved decisions. DEMO uses random choices. Every ten days the well resets. Day ten allows a raid if two allies join. Two eligible adults must both vote yes. Each contributes one meal. Birth takes three days. Children can ask for food or wait. Adulthood begins at age 10 and life ends at 60.':'Local villagers each have a private SmolLM2 model. It sees its own last two memories and one neighbor’s food and hunger. All actions resolve together after the final response.')+'</p>'+
+    open('Survival rules','<p>'+(replay?'Playback shows saved decisions. DEMO uses random choices. Every ten days the well resets. Day ten allows a raid if two allies join. Two eligible adults must both vote yes. Each contributes one meal. Birth takes three days. Children can ask for food or wait. Adulthood begins at age 10 and life ends at 60.':'Local villagers each have a private SmolLM2 model. It sees its own last two memories and one neighbor’s food and hunger. All actions resolve together after the final response.')+'</p>'+
       '<p><strong>Farm</strong> grows two meals. During drought on days 4–9 of each season, unprotected farms produce nothing. <strong>Build</strong> adds one unit of work to the shared well. Irrigation starts the next day.</p>'+
       '<p><strong>Give</strong> or <strong>Steal</strong> transfers one existing meal to or from the displayed neighbor. Dinner costs one meal. Two consecutive misses are fatal.</p>'+
       '<p>Click a villager to inspect its actual inputs and outputs. Each day lasts 12 seconds at 1x. Routes illustrate recorded actions. Cards and the log show the last completed day. Drag the timeline to pause anywhere. Space or A plays and pauses. Use [ and ] for speed, arrows to jump days, C to cycle cameras, H to toggle labels, and F for clean 16:9 film mode. Press F or Escape to exit.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');

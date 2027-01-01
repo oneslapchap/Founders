@@ -19,23 +19,17 @@ Intel Mac mini running Windows | Two founders per experiment
    Allow 6 GB for setup plus 726 MB per local villager ever activated.
    Open Ollama once after installation. Close and reopen the launcher after installs.
 
-3. Double-click Start-Windows.cmd. Enter a menu number and press Enter.
-   1  Check Python, run offline tests and check for Ollama and Git.
-   2  Rehearse with a random demo. This is not AI footage.
-   3  Start the local AI pilot through day ten. First use downloads smollm2:360m
-      through Ollama (about 725 MB). Keep the PC online for this download.
-      Check Task Manager > Performance > Memory. Do not start your own model chat.
-   5  Optional paid GPT one-day pilot. Read the API notes below before running.
-   4  Resume local and finish through day 100 or extinction.
-   6  Continue paid GPT through day ten. Check usage before continuing.
-   7  Finish paid GPT through day 100 or extinction.
-   8  Compare after BOTH finish. View population, survivor counts and other outcomes.
-   9  Open the included real Linux pilot from examples.
-   B  Separate paid GPT village with 2–100 starting adults. See README.md.
-   L  Open your local replay. G opens your GPT replay. F opens the results folder.
-   Q  Quit when back at the menu.
+3. Double-click Start-Windows.cmd and choose an experiment.
+   1  Local SmolLM2 with private weights per villager
+   2  Paid GPT with two founders
+   3  Paid GPT large village with 20 founders
+   Enter the number of additional days. On day 20, enter 10 to reach day 30.
+   Extinction ends the run. Selecting that experiment again and entering days
+   starts a new seed, preserving the previous replay. Survivors can pass day 100.
+   Press Enter on an empty prompt to go back or quit.
+   For offline checks run Start-Windows.cmd --check in Command Prompt.
 
-4. Paid GPT setup, for options 5, 6, 7 and B
+4. Paid GPT setup, for options 2 and 3
    Set up separate OpenAI API billing, confirm access to gpt-6-luna and create a key.
    https://platform.openai.com/settings/organization/billing/overview
    https://platform.openai.com/api-keys
@@ -43,17 +37,17 @@ Intel Mac mini running Windows | Two founders per experiment
    Capture no video while pasting your key. Type PAID only if ready to incur charges.
    Paste the key only at the hidden API key prompt, then press Enter. Per-run prompts
    are normal. OPENAI_API_KEY is used automatically if present. Never save a key in Git.
-   The 2 / 100 / 10000 caps count cumulative attempts for seed 42, not dollars.
+   The launcher limits each experiment to 10,000 attempts per seed. No dollar cap.
    A failed request may count or incur a charge. Review usage after each pilot.
    ChatGPT subscription credits do not cover the API.
 
 5. Results and recovery
    The launcher requests that Windows stay awake while working. Keep the computer on.
    You can stop with Ctrl+C. Let the process close, then reopen Start-Windows.cmd.
-   Pick the same option to resume from saved decisions or a higher stage to continue.
+   Choose the experiment and enter additional days from the displayed save.
    A request in flight might be repeated. Completed days persist in world.json.
-   Results are under runs\42\local and runs\42\cloud, each with a replay.html.
-   runs\42\comparison.html links to both replays. Back up runs separately from Git.
+   Replays are under runs\<seed>\local, cloud or cloud-large in replay.html.
+   Run py -3 run.py compare --seed 42 to score the first 100 days for seed 42. Back up runs separately from Git.
    The app runs inference first and opens the animated replay at the end of each stage.
    For troubleshooting, commands, filming and GitHub instructions see README.md.
 
