@@ -2,6 +2,9 @@
   'use strict';
   const ink='#222f40';
   const icons={
+    wood:['.........kkk.','.......kkTOOk','.....kkTTooOk','...kkTTToook.','.kkTTTooook..','kOOTToookk...','kYYOkoook....','kYOkOok......','.kkk.k.......'],
+    sword:['.........kk','........kwk','.......kwWk','......kwWk.','..k..kwWk..','..kkkwWk...','...kYWk....','...kOk.k...','..kok..kk..','.kok.......','kkk........'],
+    shield:['....kkk....','.kkkYYYkkk.','kYYbbYbbYYk','kYbbbYbbbYk','kYbbbYbbbYk','kYbbwwwbbYk','kYbbbYbbbYk','.kYbbYbbYk.','..kYbYbYk..','...kkYkk...','.....k.....'],
     logo:['.......ggg..gg...','......gGGgggGg...','.......gglGGg....','.........gg......','.....kkkkkkk.....','...kkOYYYOook....','..kYwYOOYYOook...','.kYOwYYOOYYOook..','kYwYOYYYOYYYOook.','kYwwYYYYYYYYYoook','kYYYYYYYkYYYkokok','kOYYYYYYkYYYkokok','koOYPPYYYYPPPook.','.kooOYYYYYYOoook.','..kkoOOOOOoookk..','....kkkkkkkkk....'],
     bread:['....kkkkk...','..kkYYOOOk..','.kYwOYYOOOk.','kYYwYOYYOook','kYYYYYYYYOok','kOYYYYYYOOok','.koOOOOoook.','..kkkkkkkk..'],
     crate:['.....kkkkk.....','...kkRRwRRkk...','..kRRwwwRRRRk..','.kRRwwwRRRRRRk.','.kkkkkkkkkkkkk.','..k....k....k..','...k...k...k...','....k..k..k....','...kkkkkkkkk...','...kYOOOOOYk...','...kOYoooYOk...','...koOYwYOok...','...kooOYOook...','...kYYYYYYYk...','...kkkkkkkkk...'],

@@ -22,7 +22,7 @@ class LocalServers(TestCase):
                 pass
 
             def decide(self, req):
-                reply = {"action": "farm"}
+                reply = {"action": "ask" if "ask" in req["choices"] else "farm"}
                 if req["partner"]:
                     reply["family"] = "yes"
                 return dict(agent=self.agent, model="qwen3:14b", raw=json.dumps(reply), ms=1,
@@ -39,7 +39,7 @@ class LocalServers(TestCase):
             paid.assert_not_called()
             self.assertEqual([a["model"] for a in w["agents"]], ["qwen3:14b"] * 3)
             self.assertEqual(events, [("open", 1), ("close", 1),
-                                      ("open", 2), ("close", 2)] * 3)
+                                      ("open", 2), ("close", 2)] * 3 + [("open", 3), ("close", 3)])
             from report import render
             render(w, Path(tmp)/"runs"/"42"/"qwen")
 

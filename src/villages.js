@@ -1,11 +1,11 @@
-// Painted into the scenery cache. All units are whole pixels in the 640 × 400 world.
+// Painted into the scenery cache. All units are whole pixels in the 864 × 400 world.
 (() => {
   'use strict';
   // Ink, shade, midtone, lit face, trim, glint for the glazed roof tiles.
   const roofs = [
     ['#722e39', '#a42e38', '#d5413e', '#f65c47', '#ff905b', '#ffcb82'],
     ['#2d3967', '#264d98', '#256acc', '#388df1', '#69c5ff', '#beeeff'],
-    ['#4b2862', '#63309a', '#883ecc', '#ac62ee', '#dc94ff', '#ffd4fc']
+    ['#754015', '#a35c14', '#df881a', '#ffbc28', '#ffe170', '#fff6b8']
   ];
   const ink = '#39293a', wood = '#724039', beam = '#ac6040', oak = '#e59653';
   const warm = '#ffeba6', cream = '#fff6cf', plaster = '#f2cc97', clay = '#c38b63';

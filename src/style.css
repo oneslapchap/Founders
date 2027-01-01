@@ -80,3 +80,22 @@ body{font-size:14px}h1{font-size:1.28em}#mode{font-size:.7em;padding:.48em .62em
 #trend{display:block}
 .film #trend,.film #seek,.film #caption,.film #film{display:none}
 .film #island{cursor:none}
+
+#island,#overview{touch-action:none;cursor:grab}
+#island:active,#overview:active{cursor:grabbing}
+#navigation{position:absolute;left:1em;bottom:1em;display:flex;align-items:end;gap:.45em;font-size:.9em}
+#overview{width:8em;height:auto;border:2px solid var(--ink);box-shadow:0 .2em 0 var(--ink);border-radius:.55em;background:#125889;image-rendering:auto}
+#lens{display:flex;gap:.25em}
+#lens button{width:1.75em;height:1.75em;font-size:1.2em;line-height:1;padding:0;border-radius:.42em}
+#lens svg{width:1em;height:1em}
+.film #navigation{display:none}
+@media(max-width:610px){#navigation{left:.55em;bottom:.6em;font-size:.8em}#overview{width:6.5em}}
+
+#camps{display:flex;gap:.45em;padding:0 1em .75em}
+#camps button{flex:1;gap:.36em;font-size:.81em;padding:.5em .3em;background:#fff0dd;box-shadow:none;border:1px solid #dda57d}
+#camps button:nth-child(2){background:#e5f1fc;border-color:#94badb}
+#camps button:nth-child(3),.card.gold{background:#ffefb5;border-color:#d6af44}
+#camps:has(:nth-child(3)) button{font-size:.68em;gap:.12em}
+#camps:not([hidden])~#cast .card{padding:.68em;gap:.4em}
+#camps:not([hidden])~#cast .persona canvas{width:2.55em;height:2.55em}
+#weather{white-space:nowrap}

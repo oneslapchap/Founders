@@ -5,7 +5,7 @@ from argparse import Namespace
 import run,report
 from island import new_world,request,resolve
 
-def pick(w,fn,yes=()):
+def pick(w,fn,yes=(),candidate=0):
     ds=[]
     for a in w["agents"]:
         if not a["alive"]: continue
@@ -13,6 +13,7 @@ def pick(w,fn,yes=()):
         act=fn(r)
         reply=dict(action=act)
         if r["partner"]:reply["family"]="yes" if a["id"] in yes else "no"
+        if r.get("ballot"):reply["chief"]=r["ballot"][candidate]
         ds.append(dict(request=r,action=act,raw=json.dumps(reply),agent=a["id"],
                        ms=1,in_tokens=1,out_tokens=1,model=a["model"]))
     return resolve(w,ds)
@@ -47,11 +48,11 @@ class Game(unittest.TestCase):
         w=new_world()
         self.assertFalse(pick(w,lambda r:"farm",[1])["pending"])
         w=pick(w,lambda r:"farm",[1,2])
-        for _ in range(2): w=pick(w,lambda r:"farm")
+        w=pick(w,lambda r:"farm")
         child=w["agents"][-1]
-        self.assertEqual((child["born"],child["parents"],child["generation"]),(4,[1,2],2))
+        self.assertEqual((child["born"],child["parents"],child["generation"]),(3,[1,2],2))
         self.assertCountEqual(request(w,child)["choices"],["wait","ask"])
-        for _ in range(10): w=pick(w,lambda r:"ask" if "ask" in r["choices"] else "farm")
+        for _ in range(6): w=pick(w,lambda r:"ask" if "ask" in r["choices"] else "farm")
         self.assertIn("farm",request(w,w["agents"][-1])["choices"])
     def test_age(self):
         w=new_world()
@@ -116,7 +117,7 @@ class Game(unittest.TestCase):
         self.assertIn("day-two",prompt)
         self.assertIn("100 alive",prompt)
         self.assertNotIn("private123",prompt)
-        for _ in range(3):
+        for _ in range(2):
             w = pick(w,lambda r:"farm",range(1,101))
         self.assertEqual(len(w["agents"]),150)
         self.assertEqual({a["model"] for a in w["agents"]},{"gpt-6-luna"})
@@ -164,3 +165,152 @@ class Game(unittest.TestCase):
             self.assertTrue((folder/"replay.html").is_file())
             run.save(folder/"world.json",w)
             self.assertEqual(run.run(o),after)
+
+    def test_legacy_replay(self):
+        w = new_world(fast_growth=False)
+        for _ in range(3):
+            w = pick(w, lambda r:"farm", [1,2])
+        self.assertEqual(w["agents"][-1]["born"],4)
+        with tempfile.TemporaryDirectory() as tmp:
+            report.render(w,Path(tmp))
+
+    def test_logging_cabin_and_regrowth(self):
+        w = new_world()
+        for _ in range(2):
+            w = pick(w,lambda r:"chop")
+        self.assertEqual(w["camps"][0]["wood"],4)
+        self.assertEqual(w["camps"][0]["trees"][:2],[5,6])
+        w = pick(w,lambda r:"cabin",[1,2])
+        self.assertEqual(w["camps"][0]["wood"],0)
+        w = pick(w,lambda r:"farm")
+        self.assertEqual(w["day"],5)
+        self.assertEqual(len(w["agents"]),3)
+        w["agents"][-1]["food"]=0
+        w=pick(w,lambda r:"wait" if "wait" in r["choices"] else "chop")
+        self.assertEqual(w["camps"][0]["trees"][0],9)
+        self.assertTrue(w["log"][-1]["decisions"][-1]["ate"])
+        self.assertEqual(w["log"][-1]["decisions"][-1]["outcome"],"fed by garden cabin")
+
+    def test_defenses_and_recovery(self):
+        w = pick(new_world(),lambda r:"attack" if r["agent"]==1 else "guard")
+        self.assertEqual(w["agents"][1]["hp"],4)
+        for _ in range(2):
+            w = pick(w,lambda r:"chop")
+        w = pick(w,lambda r:"attack" if r["agent"]==1 else "post")
+        self.assertEqual(w["agents"][1]["hp"],2)
+        w = pick(w,lambda r:"attack" if r["agent"]==1 else "farm")
+        self.assertEqual(w["agents"][1]["hp"],1)
+        w = pick(w,lambda r:"attack" if r["agent"]==1 else "farm")
+        self.assertEqual(request(w,w["agents"][1])["choices"],["rest"])
+        self.assertNotIn("attack", request(w,w["agents"][0])["choices"])
+        w = pick(w,lambda r:"farm" if r["agent"]==1 else "rest")
+        self.assertEqual(w["agents"][1]["hp"],4)
+
+    def test_simultaneous_fight(self):
+        w = new_world()
+        for _ in range(2):
+            w = pick(w,lambda r:"attack")
+        self.assertEqual([a["hp"] for a in w["agents"]],[0,0])
+        self.assertEqual([a["food"] for a in w["agents"]],[7,7])
+        w = pick(w,lambda r:"rest")
+        self.assertTrue(all(a["alive"] for a in w["agents"]))
+
+    def test_shared_wood_cannot_be_spent_twice(self):
+        w=new_world(4)
+        w=pick(w,lambda r:"chop")
+        w=pick(w,lambda r:"cabin")
+        self.assertEqual([(camp["cabins"],camp["wood"]) for camp in w["camps"]],[(1,0),(1,0)])
+
+class Settlements(unittest.TestCase):
+    def play(self,w,*moves):
+        return pick(w,lambda r:moves[r["agent"]-1])
+
+    def test_training_and_territory(self):
+        w=self.play(new_world(),"claim","farm")
+        self.assertEqual(w["land"]["fields"],0)
+        w=self.play(w,"claim","claim")
+        self.assertIsNone(w["land"]["forest"])
+        w=self.play(w,"farm","farm")
+        self.assertEqual(w["log"][-1]["decisions"][0]["harvest"],3)
+        w.update(work=w["needed"],well=1)
+        for _ in range(3):
+            w=self.play(w,"farm","farm")
+        self.assertEqual(w["log"][-1]["decisions"][0]["harvest"],4)
+
+    def test_trade_and_expiry(self):
+        w=self.play(new_world(),"chop","farm")
+        w=self.play(w,"offer","farm")
+        self.assertEqual(w["camps"][0]["wood"],0)
+        traded=self.play(w,"farm","trade")
+        self.assertEqual(traded["camps"][1]["wood"],2)
+        self.assertEqual(traded["agents"][0]["food"],10)
+        self.assertEqual(report.stats(traded)["Trades completed"],1)
+        for _ in range(3):
+            w=self.play(w,"farm","farm")
+        self.assertEqual(w["camps"][0]["wood"],2)
+        self.assertIsNone(w["camps"][0]["offer"])
+
+    def test_diplomacy_and_bridge(self):
+        w=self.play(new_world(),"truce","truce")
+        for verb in ("attack","steal"):
+            self.assertNotIn(verb,request(w,w["agents"][0])["choices"])
+        w=self.play(w,"chop","chop")
+        w=self.play(w,"alliance","alliance")
+        w=self.play(w,"bridge","bridge")
+        self.assertEqual(w["bridges"],[[0,1]])
+        self.assertEqual([c["wood"] for c in w["camps"]],[0,0])
+        w=self.play(w,"farm","farm")
+        self.assertEqual(w["log"][-1]["decisions"][0]["harvest"],3)
+        for _ in range(8):
+            w=self.play(w,"farm","farm")
+        self.assertIn("attack",request(w,w["agents"][0])["choices"])
+
+    def test_seasons_and_research(self):
+        w=new_world()
+        w["camps"][0]["wood"]=6
+        for _ in range(3):
+            w=self.play(w,"research","build")
+        self.assertEqual(w["camps"][0]["tech"],["axes","irrigation","masonry"])
+        w["day"]=14
+        w=self.play(w,"farm","farm")
+        self.assertEqual([d["harvest"] for d in w["log"][-1]["decisions"]],[3,1])
+        w["day"]=24
+        w=self.play(w,"chop","chop")
+        self.assertEqual([d["timber"] for d in w["log"][-1]["decisions"]],[2,1])
+        w["day"]=34
+        w=self.play(w,"farm","attack")
+        self.assertEqual(w["agents"][0]["hp"],3)
+        self.assertIn("Frost",w["log"][-1]["decisions"][0]["request"]["messages"][1]["content"])
+
+    def test_granary_and_milk(self):
+        w=new_world(3)
+        w["camps"][0]["wood"]=5
+        w["agents"][2]["food"]=0
+        w=self.play(w,"granary","farm","chop")
+        self.assertEqual(w["camps"][0]["grain"],3)
+        self.assertEqual(w["agents"][2]["missed"],0)
+        w=self.play(w,"tame","farm","chop")
+        w=self.play(w,"farm","farm","chop")
+        w=self.play(w,"tame","farm","chop")
+        self.assertEqual(w["camps"][0]["herd"],2)
+        w["day"]=5
+        w=self.play(w,"farm","farm","farm")
+        self.assertEqual(w["camps"][0]["herd"],3)
+        self.assertEqual(w["agents"][2]["missed"],0)
+
+    def test_ballot_priority_and_splinter(self):
+        w=new_world(3)
+        w.update(day=5,work=w["needed"],well=1)
+        w["agents"][2]["skills"]={"build":2}
+        w=pick(w,lambda r:"farm",candidate=1)
+        self.assertEqual(w["camps"][0]["chief"],3)
+        w=self.play(w,"farm","farm","farm")
+        self.assertEqual(w["log"][-1]["decisions"][0]["harvest"],3)
+        w["agents"][2]["unhappy"]=2
+        w=self.play(w,"farm","farm","settle")
+        self.assertEqual(w["camps"][2]["chief"],3)
+        self.assertEqual(w["camps"][0]["chief"],1)
+        w["agents"][2]["food"]=2
+        w=self.play(w,"farm","farm","migrate")
+        self.assertEqual(w["agents"][2]["team"],0)
+        self.assertIsNone(w["camps"][2]["chief"])

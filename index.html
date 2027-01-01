@@ -12,7 +12,14 @@
 </header>
 <div id="board">
 <section class="game">
-<div id="stage"><canvas id="island" width="640" height="400" aria-label="Pixel island. Click a villager to inspect its memory and model reply."></canvas>
+<div id="stage"><canvas id="island" width="640" height="400" aria-label="Pixel island. Drag to pan, scroll to move, click a villager to inspect."></canvas>
+<div id="navigation" aria-label="Map controls">
+<canvas id="overview" width="216" height="100" title="Drag to navigate" aria-label="Island overview"></canvas>
+<div id="lens">
+<button id="minus" aria-label="Zoom out" title="Zoom out (−)">−</button>
+<button id="center" aria-label="Center camera" title="Center camera (Home)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M10 0v6m0 8v6M0 10h6m8 0h6"/></svg></button>
+<button id="plus" aria-label="Zoom in" title="Zoom in (+)">+</button>
+</div></div>
 <div id="caption" hidden></div>
 <button id="film" title="Film mode (F)" aria-label="Film mode"><i data-i="expand"></i></button>
 </div>
@@ -24,6 +31,7 @@
 <aside>
 <div id="climate"><div><strong id="day">Day 1</strong><small id="duration"></small></div><b id="weather"></b></div>
 <div class="header"><h2>Villagers</h2><span id="alive"></span></div>
+<div id="camps" hidden></div>
 <div id="cast"></div>
 <div id="recap"><h3 id="latest"></h3><div id="events">Preparing the island…</div></div>
 <button id="ledger" class="flat">View decisions</button>
@@ -34,6 +42,7 @@
 <script src="src/icons.js"></script>
 <script src="src/island.js"></script>
 <script src="src/villages.js"></script>
+<script src="src/coast.js"></script>
 <script src="src/duo.js"></script>
 <script src="src/controller.js"></script>
 </body></html>

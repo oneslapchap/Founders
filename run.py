@@ -102,6 +102,7 @@ def run(o):
                     verb=random.Random(req["seed"]).choice(req["choices"])
                     reply=dict(action=verb)
                     if req["partner"]: reply["family"]=random.Random(req["seed"]+1).choice(["yes","no"])
+                    if req.get("ballot"): reply["chief"]=random.Random(req["seed"]+2).choice(req["ballot"])
                     ans=dict(raw=json.dumps(reply),agent=i,model="fixture",call=i,
                              version="DEMO",pid=None,ms=0,in_tokens=0,out_tokens=0)
                 d=dict(request=req,action=json.loads(ans["raw"])["action"],**ans)

@@ -3,7 +3,12 @@ import copy
 import json
 import random
 
+import frontier
+import society
+
 FOUNDERS = 2
+BIRTH_DAYS = 2
+ADULT_AGE = 6
 QWEN = "qwen3:14b"
 NAMES = "Pip Bea Theo Rose Milo Juno Finn Dot Moss Nova Felix Bo Wren Mina Rune Ash".split()
 DAYS = 100
@@ -19,15 +24,28 @@ def population_limit(lineup):
 NAMES.extend("V%03d" % i for i in range(len(NAMES)+1, LIMIT+1))
 
 
-def new_world(count=FOUNDERS, seed=42, lineup="qwen"):
+def new_world(count=FOUNDERS, seed=42, lineup="qwen", *, fast_growth=True):
     if not 2 <= count <= LIMIT or lineup not in MODELS:
         raise ValueError("Choose 2 to 100 agents and a supported lineup.")
     people = [dict(id=i + 1, name=NAMES[i], model=MODELS[lineup], food=9, missed=0,
                    born=1, age=10, parents=[], generation=1, trait=("helpful" if i%2 else "cautious"), alive=True, action=None, target=None, memory=[], calls=0, built=0,
                    donated=0, taken=0, died=None, last_ms=None) for i in range(count)]
-    return dict(seed=seed, initial=count, pending=[], day=1, done=0, dry=False, agents=people,
+    world = dict(seed=seed, initial=count, pending=[], day=1, done=0, dry=False, agents=people,
                 work=0, needed=(3 * count + 1) // 2, well=0.0, complete_day=None,
                 over=False, lineup=lineup, log=[])
+    if fast_growth:
+        world.update(birth_days=BIRTH_DAYS, adult_age=ADULT_AGE,
+                     camps=[society.settlement(1), society.settlement(2)],
+                     land=dict.fromkeys(society.SITES), treaties={}, proposals={}, bridges=[])
+        for a in people:
+            a["hp"] = frontier.HEALTH
+            society.citizen(a,society.side(a))
+    return world
+
+
+def initial_world(w):
+    # Older recordings used three days to birth and ten to adulthood.
+    return new_world(w["initial"], w["seed"], w["lineup"], fast_growth="birth_days" in w)
 
 
 def conditions(w):
@@ -38,8 +56,8 @@ def conditions(w):
 def partner(w,a):
     day=w["day"]
     busy={i for p in w["pending"] for i in p["parents"]}
-    pool=[b for b in w["agents"] if b["alive"] and b["age"]>=10 and b["food"]>=3 and b["id"] not in busy]
-    if DAYS-3 < day <= DAYS or a not in pool or sum(b["alive"] for b in w["agents"])+len(w["pending"])>=population_limit(w["lineup"]):
+    pool=[b for b in w["agents"] if b["alive"] and b["age"]>=w.get("adult_age",10) and b.get("hp",1) and b["food"]>=3 and b["id"] not in busy]
+    if DAYS-w.get("birth_days",3) < day <= DAYS or a not in pool or sum(b["alive"] for b in w["agents"])+len(w["pending"])>=population_limit(w["lineup"]):
         return None
     random.Random(w["seed"]+day).shuffle(pool)
     j=pool.index(a)^1
@@ -49,6 +67,8 @@ def schema(req):
     fields={"action":dict(type="string",enum=req["choices"])}
     if req["partner"]:
         fields["family"]=dict(type="string",enum=["yes","no"])
+    if req.get("ballot"):
+        fields["chief"]=dict(type="string",enum=req["ballot"])
     return dict(type="object",properties=fields,required=list(fields),additionalProperties=False)
 
 def request(w, a):
@@ -65,11 +85,25 @@ def request(w, a):
         moves["give"] = "send 1 meal to " + other["name"]
     if other and other["food"]:
         moves["steal"] = "take 1 meal from " + other["name"]
-    if day % 10 == 0 and other and other["id"] % 2 != a["id"] % 2 and other["food"]:
+    if day % 10 == 0 and other and society.side(other) != society.side(a) and (other["food"] or ("camps" in w and w["camps"][society.side(other)]["grain"])):
         moves["raid"] = "take up to 2 from " + other["name"] + " if 2+ of your side raid, else waste turn"
     mate=partner(w,a)
-    if a["age"]<10:
+    adult_age = w.get("adult_age",10)
+    if a["age"]<adult_age:
         moves={"ask":"ask parents for food before dinner","wait":"wait and use your own food"}
+    status = ""
+    extra = {}
+    if "camps" in w:
+        extra["team"] = society.side(a)
+        if "farm" in moves:
+            moves["farm"]=f"grow {society.harvest(w,a)} meals"
+            if "build" in moves:
+                moves["build"]=f"add {1+society.bonus(w,a,'build')} well work"
+            if other and society.pact(w,society.side(a),society.side(other)):
+                moves.pop("raid",None)
+                moves.pop("steal",None)
+        rival, status = frontier.orders(w,a,moves,others)
+        status += society.orders(w,a,moves,others,extra)
     # Reorder choices independently to avoid always giving the first option to one verb.
     seed = (w["seed"] * 65537 + day * 131 + a["id"] * 7919) & 0x7fffffff
     verbs = list(moves)
@@ -84,21 +118,39 @@ def request(w, a):
     large = w["lineup"] == "cloud-large"
     history = 7 if large else 2
     past = " / ".join(m[:155] for m in a["memory"][-history:]) or "No prior events."
+    forecast = "Drought" if w["dry"] else "Rain"
+    if "camps" in w and day>10:
+        forecast = society.weather(day)
     prompt = ("Day %d. %s. You have %d meals and missed %d. %s "
               "Well needs %d more work. Your memory: %s\nOptions: %s." %
-              (day, "Drought" if w["dry"] else "Rain", a["food"], a["missed"], seen,
+              (day, forecast, a["food"], a["missed"], seen,
                remaining, past, ". ".join(k + " = " + moves[k] for k in verbs)))
-    prompt += " Season day %d/10. Side %s." % ((day-1)%10+1, "Red" if a["id"]%2 else "Blue")
-    prompt+=" Age %d. Trait %s. Adult at 10. Die at 60." % (a["age"],a["trait"])
+    prompt += " Season day %d/10. Side %s." % ((day-1)%10+1, society.COLORS[society.side(a)])
+    prompt+=" Age %d. Trait %s. Adult at %d. Die at 60." % (a["age"],a["trait"],adult_age)
+    prompt += status
     if large:
-        children = sum(b["age"] < 10 for b in others) + int(a["age"] < 10)
+        children = sum(b["age"] < adult_age for b in others) + int(a["age"] < adult_age)
         prompt += (f" Village census: {len(others)+1} alive, {children} children, "
                    f"{len(w['pending'])} expected births. Consider food through the next drought, "
                    "how many adults can build the well and how to keep children fed.")
-    if mate:
+    if mate and "birth_days" in w:
+        prompt += (f" Family vote with {mate['name']}: yes or no, independent of work. "
+                   f"Two yes votes transfer one meal each to a child arriving in {w['birth_days']} days. "
+                   f"The child can work at age {adult_age}. Births are the only way to grow. "
+                   "Prefer yes when both have enough food. You can still build or farm today.")
+    elif mate:
         prompt+=" Also output family yes or no. If both you and %s say yes, each pays 1 meal today and a child arrives in 3 days. Help feed children until age 10." % mate["name"]
-    return dict(partner=mate["id"] if mate else None, agent=a["id"], model=a["model"], target=target, seed=seed, choices=verbs,
+    if "camps" in w:
+        fields = ["action"] + (["family"] if mate else []) + (["chief"] if "ballot" in extra else [])
+        system = ("You are %s on Crumb Island. Maximize population %s. Eat 1 meal nightly. Two misses kill. "
+                  "Bad weather days 4-9 each season. Build the well before day 4 to keep farming. "
+                  "It resets every 10 days. Jobs improve after three uses. "
+                  "Choose one action. Return JSON fields: %s." % (a["name"],goal,", ".join(fields)))
+    req = dict(**extra,partner=mate["id"] if mate else None, agent=a["id"], model=a["model"], target=target, seed=seed, choices=verbs,
                 messages=[dict(role="system", content=system), dict(role="user", content=prompt)])
+    if "attack" in moves:
+        req["rival"] = rival
+    return req
 
 
 def continue_village(w):
@@ -137,32 +189,40 @@ def resolve(w, decisions):
             a["food"]-=1
             agents[j-1]["food"]-=1
             slots-=1
-            out["pending"].append(dict(parents=[i,j],due=day+3))
-            events.append(a["name"]+" and "+agents[j-1]["name"]+" expect a child on day "+str(day+3)+".")
-            for k in (i,j): private[k].append("child due D"+str(day+3))
+            due = day + w.get("birth_days",3)
+            out["pending"].append(dict(parents=[i,j],due=due))
+            events.append(a["name"]+" and "+agents[j-1]["name"]+" expect a child on day "+str(due)+".")
+            for k in (i,j): private[k].append("child due D"+str(due))
     for a, d in zip(people, row["decisions"]):
         a["action"] = d["action"]
-        a["target"] = d["request"]["target"]
+        a["target"] = d["request"]["rival" if a["action"]=="attack" else "target"]
         a["last_ms"] = d["ms"]
         a["calls"] += 1
         if a["action"] == "farm":
-            a["food"] += row["yield"]
-            d["outcome"] = "grew %d" % row["yield"]
+            amount = society.harvest(w,a) if "camps" in w else row["yield"]
+            if "camps" in w:
+                d["harvest"] = amount
+            a["food"] += amount
+            d["outcome"] = "grew %d" % amount
         elif a["action"] == "build":
             a["built"] += 1
-            out["work"] = min(w["needed"], out["work"] + 1)
+            out["work"] = min(w["needed"], out["work"] + 1 + (society.bonus(w,a,"build") if "camps" in w else 0))
             d["outcome"] = "worked on the well"
     # Orders to give or steal transfer an existing meal. Collisions use a rotating priority.
     # Givers act first. Theft can fail if another villager emptied the target's pantry.
     queue = list(zip(people, row["decisions"]))
     offset = (day - 1) % len(queue)
     queue = queue[offset:] + queue[:offset]
-    raids = {side: sum(d["action"] == "raid" and a["id"]%2 == side for a,d in queue)
-             for side in (0,1)}
+    guard = frontier.resolve_orders(out,queue,events,private,w) if "camps" in out else set()
+    if "camps" in w:
+        society.conduct(out,queue,events)
+    meals = [camp["cabins"] for camp in out.get("camps",[])]
+    raids = {team: sum(d["action"]=="raid" and society.side(a)==team for a,d in queue)
+             for team in (range(len(w["camps"])) if "camps" in w else [1,0])}
     row["wars"] = sum(n >= 2 for n in raids.values())
     for side,n in raids.items():
         if n >= 2:
-            events.append(("Red" if side else "Blue") + " launched a group raid.")
+            events.append(society.COLORS[side] + " launched a group raid.")
     for verb in ["give", "steal", "raid"]:
         for a, d in queue:
             if a["action"] != verb:
@@ -170,12 +230,24 @@ def resolve(w, decisions):
             b = agents[a["target"] - 1]
             giver, recipient = (a, b) if verb == "give" else (b, a)
             if verb == "raid":
-                if raids[a["id"]%2] < 2:
+                if society.side(b) in guard:
+                    d["outcome"] = "raid blocked by guards"
+                    continue
+                if raids[society.side(a)] < 2:
                     d["outcome"] = "raid failed without allies"
                     continue
-                loot = min(2, b["food"])
+                if "camps" in w:
+                    stock = out["camps"][society.side(b)]
+                    stored = min(2,stock["grain"])
+                    stock["grain"] -= stored
+                    a["food"] += stored
+                    loot = min(2-stored,b["food"])
+                else:
+                    stored = 0
+                    loot = min(2, b["food"])
                 b["food"] -= loot
                 a["food"] += loot
+                loot += stored
                 d["loot"] = loot
                 d["outcome"] = "raided %d from %s" % (loot,b["name"])
                 private[b["id"]].append(a["name"] + " raided you for %d" % loot)
@@ -193,6 +265,8 @@ def resolve(w, decisions):
                     private[b["id"]].append(a["name"] + " stole 1 from you")
             else:
                 d["outcome"] = verb + " failed, no food"
+    if "camps" in w:
+        society.distribute(out,queue,events)
     if out["work"] == w["needed"] and not w["complete_day"]:
         out["complete_day"] = day
         events.append("Well finished. Irrigation starts tomorrow.")
@@ -200,6 +274,10 @@ def resolve(w, decisions):
     for a, d in zip(people, row["decisions"]):
         if a["action"] in ("ask","wait"):
             d["outcome"]="waited" if a["action"]=="wait" else "asked for food"
+            if meals and not a["food"] and meals[society.side(a)]:
+                meals[society.side(a)] -= 1
+                a["food"] += 1
+                d["outcome"] = "fed by garden cabin"
             parents=[agents[i-1] for i in a["parents"] if agents[i-1]["alive"]]
             if parents and a["action"]=="ask" and not a["food"]:
                 donor=max(parents,key=lambda b:b["food"])
@@ -242,8 +320,15 @@ def resolve(w, decisions):
         baby.update(id=len(agents)+1,name=NAMES[len(agents)] if len(agents)<len(NAMES) else "V%d"%(len(agents)+1),
                     age=0,generation=max(b["generation"] for b in pair)+1,parents=pregnancy["parents"],
                     trait=trait,born=day+1,food=2)
+        if "camps" in w:
+            society.citizen(baby,society.side(pair[(baby["id"]-1)%2]))
+        else:
+            for field in ("hp","team","skills","unhappy"):
+                baby.pop(field,None)
         agents.append(baby)
         events.append(baby["name"]+" born for day "+str(day+1)+".")
+    if "camps" in w:
+        society.sunset(out,queue,events)
     row["population"]=sum(a["alive"] for a in agents)
     if day % 10 == 0 and day != DAYS and row["population"]:
         out.update(work=0,well=0.0,needed=(3*sum(a["alive"] for a in agents)+1)//2,complete_day=None)

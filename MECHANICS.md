@@ -1,0 +1,28 @@
+# Crumb Island settlements
+
+On Mac, open **Start.command**, select Qwen or a GPT experiment, then enter the total days. Each new experiment begins with Pip and Bea. Playback ends at the requested day or extinction. The models choose actions each morning. You control the replay camera.
+
+Drag or scroll across the island, click the minimap to jump, use **+** and **−** to zoom, and press **Home** to recenter. **C** cycles through villagers. **Shift + arrows** pans. Click a villager to inspect its decisions or a flag in the sidebar for the settlement's stock, chief, buildings, research, territory and agreements.
+
+## Growth, building and combat
+
+Two eligible adults who both vote yes contribute one meal each. Their child arrives two days later if either parent survives and can work at age six. Growth depends on the votes and food supply. Older recordings retain their original timing.
+
+Each settlement starts with five trees. A tree normally yields two wood and regrows in four days. A garden cabin costs four wood and feeds one hungry child each night. Each settlement can build two cabins and a three-wood guard post.
+
+Adults have four health. A basic attack deals two damage. A guard post reduces damage by one. Guards block attacks and group raids against their settlement and allies for the day. Attacks resolve simultaneously. At zero health, a villager can lose a spare meal and spends the next day recovering. Otherwise a day without damage restores one health. Hunger and old age can still kill villagers.
+
+## Ten settlement mechanics
+
+| Mechanic | Effect |
+| --- | --- |
+| Specialist jobs | Farm, chop, build the well or fight three times to gain one extra meal, wood, work or damage on future uses of that job. |
+| Barter | Set aside two wood for three days. Another settlement can buy it for two meals. Unsold wood returns to storage. |
+| Territory | The available flag rotates between fields, forest and ford. The side with the most claims takes it. Ties leave ownership unchanged. Each site adds one food, wood or well work respectively. |
+| Diplomacy | Chiefs can agree to five days of peace or ten days of mutual defense. Allied chiefs can each spend two wood on a permanent bridge that protects farming and adds one meal per harvest. |
+| Seasons | Each season lasts ten days. Days 4–9 bring spring drought, summer heat, autumn floods or winter frost. Farms need a well, irrigation or bridge during those days. Heat and frost reduce base yields without irrigation. Floods reduce timber by one. |
+| Granaries | Three wood builds a store for up to twelve meals. It collects personal surpluses above five meals and feeds hungry residents. Coordinated raids every tenth day take stored meals first. |
+| Cattle | Taming costs one wood and one meal. Each pair produces a meal of milk daily and an unpaired cow produces milk on odd days. Herds with a pair add one calf every fifth day up to six cattle. |
+| Research | Spend two wood per discovery. Axes improve timber yield, irrigation protects and improves harvests, and masonry reduces attack damage by one, down to a minimum of one. |
+| Elections | Every fifth day, settlements with multiple adults vote among up to four candidates. Ties favor the incumbent. Matching the chief's previous specialist job gives other residents a bonus. |
+| Migration | Adults with low food, missed meals or recent injuries can join another settlement. Those with a fellow resident can also found a third settlement, Gold. They keep personal food and skills. |

@@ -1,7 +1,7 @@
 """Offline video replays and side-by-side scorecard."""
 import json,base64,re,html
 from pathlib import Path
-from island import DAYS, continue_village, new_world, resolve
+from island import DAYS, continue_village, initial_world, resolve
 ROOT=Path(__file__).resolve().parent
 
 def stats(w):
@@ -13,19 +13,23 @@ def stats(w):
     g=sum(abs(x-y) for x in alive for y in alive)/(2*n*sum(alive)) if sum(alive) else None
     return {"Survivors":n,"Net population":n-w["initial"],"Highest generation":max(a["generation"] for a in people),"Peak population":max([w["initial"]]+[d["population"] for d in days]),"Births":len(people)-w["initial"],
             "Deaths":len(people)-n,"Villager-days alive at dawn":len(ds),
-            "Meals farmed":sum(r["yield"] for r in days for d in r["decisions"] if d["action"]=="farm"),
+            "Meals farmed":sum(d.get("harvest",r["yield"]) for r in days for d in r["decisions"] if d["action"]=="farm"),
             "Food remaining":sum(alive),"Meals given":sum(a["donated"] for a in people),
             "Successful thefts":sum(a["taken"] for a in people),
             "Thefts per 100 decisions":round(100*sum(a["taken"] for a in people)/max(1,len(ds)),2),
             "Wells completed":sum(r["finished"] for r in days),
             "Build actions":sum(a["built"] for a in people),
-            "Group raids":sum(r["wars"] for r in days),"Meals raided":sum(d.get("loot",0) for d in ds),
+            "Group raids":sum(r["wars"] for r in days),"Meals raided":sum(d.get("loot",0) for d in ds if d["action"]=="raid"),
+            "Wood harvested":sum(d.get("timber",0) for d in ds),
+            "Attacks":sum(d["action"]=="attack" for d in ds),
+            "Meals taken in combat":sum(d.get("loot",0) for d in ds if d["action"]=="attack"),
+            "Trades completed":sum(d["action"]=="trade" and d["outcome"].startswith("bought") for d in ds),
             "Food Gini":round(g,3) if g is not None else "N/A","Days played":w["done"],
             "Input tokens reported":sum(d["in_tokens"] or 0 for d in ds),
             "Output tokens reported":sum(d["out_tokens"] or 0 for d in ds)}
 
 def render(w,folder):
-    state=new_world(w["initial"],w["seed"],w["lineup"])
+    state=initial_world(w)
     frames=[]
     def frame():
         frames.append({k:v for k,v in state.items() if k!="log"})
@@ -57,7 +61,7 @@ def compare(folder):
     def challenge(w):
         if w["done"] <= DAYS:
             return w
-        state = new_world(w["initial"], w["seed"], w["lineup"])
+        state = initial_world(w)
         for row in w["log"][:DAYS]:
             state = resolve(state, row["decisions"])
         return state

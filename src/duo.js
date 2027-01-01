@@ -1,14 +1,16 @@
 /* Crumb Island • Local canvas renderer. Drawing and hit testing never change the simulation. */
 (() => {
   'use strict';
+  const {width:W,height:H,x:X}=window.islandMap;
   const ink='#272237', night='#1c293c', ivory='#fff9df', gold='#ffcf54', brown='#784032';
   const teams=[
     ['#88233a','#d83237','#f45442','#ff9061','#ffbc75'],
-    ['#273775','#2555b9','#338ff0','#61c5ff','#b3f2ff']
+    ['#273775','#2555b9','#338ff0','#61c5ff','#b3f2ff'],
+    ['#794127','#c4711b','#f4ac22','#ffce46','#fff493']
   ];
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   const wave=(s)=>Math.sin(Math.PI*2*s);
-  const surface=(width=640,height=400)=>Object.assign(document.createElement('canvas'),{width,height});
+  const surface=(width=W,height=H)=>Object.assign(document.createElement('canvas'),{width,height});
   const rect=(c)=>(x,y,w,h,t)=>{ c.fillStyle=t; c.fillRect(x,y,w,h); };
   function oval(r,x,y,w,h,t) {
     for(let i=-h;i<=h;i++) {
@@ -22,8 +24,8 @@
 
   // Pip has a feathered cap and a scarf. Bea wears a star on her blue hat.
   // Local origin is halfway between their feet. Draw facing right, mirror at blit.
-  function character(c,id,step,blink,action) {
-    const r=rect(c), blue=(id-1)%2, p=teams[blue];
+  function character(c,id,step,blink,action,team) {
+    const r=rect(c), blue=(id-1)%2, p=teams[team];
     const skin=blue?'#db8959':'#ffbb86', cheek=blue?'#a75238':'#dc6451';
     const light=blue?'#ffb675':'#ffdc9c', shade=blue?'#a95435':'#d8764f';
     const hair=blue?'#e78229':'#75332c', root=blue?'#913f27':'#482234';
@@ -88,7 +90,10 @@
   }
 
   function item(r,action,x,y) {
-    if(action==='farm') {
+    if(action==='chop'){
+      r(x-6,y-3,13,7,ink);r(x-5,y-2,10,5,brown);r(x-5,y-2,10,1,'#e7954c');
+      oval(r,x+4,y,2,2,'#ffcb7a');r(x+4,y,1,1,brown);
+    } else if(action==='farm') {
       r(x-3,y-2,4,6,brown);r(x-2,y-4,4,4,brown);r(x,y-5,3,3,brown);
       r(x-2,y+2,1,2,gold);
       for(let i=0;i<3;i++) {
@@ -129,7 +134,7 @@
 
   // The new well grows from foundation stones to a roofed stone cistern.
   function well(c,ratio,s) {
-    c.save();c.translate(320,304);
+    c.save();c.translate(X(320),304);
     const r=rect(c);
     oval(r,3,0,30,7,'#5443344d');oval(r,1,0,24,5,'#59433389');
     oval(r,0,-1,20,6,'#654638');oval(r,0,-1,15,4,'#352932');
@@ -187,40 +192,84 @@
   }
   function wellLabel(c,ratio) {
     const r=rect(c);
+    c.save();c.translate(X(320)-320,0);
     plate(r,273,315,94,29,night);
     c.textAlign='center';c.textBaseline='middle';c.font='700 13px DM,Arial,sans-serif';
     c.fillStyle=ivory;c.fillText('Well  '+Math.round(ratio*100)+'%',320,326);
-    r(281,335,78,4,'#515770');r(281,335,Math.round(ratio*78),4,'#69ecd1');
+    r(281,335,78,4,'#515770');r(281,335,Math.round(ratio*78),4,'#69ecd1');c.restore();
   }
-  function scenery(land,barren) {
+  function scenery(land,barren,camps) {
     const a=surface(),c=a.getContext('2d');
     c.drawImage(land,0,0);
     const r=rect(c);
     for(const [x,y,i] of [[133,138,0],[507,138,1]]) {
       for(let k=0;k<23;k++){
-        const px=x+(i?-k:k),py=y+Math.round(.31*k);
+        const px=X(x)+(i?-k:k),py=y+Math.round(.31*k);
         r(px,py-2,1,6,'#ad693a55');r(px,py-2,1,5,barren?'#dcad66':'#eec584');
         if(k%5===1) r(px,py-1,2,1,'#ffecb88e');
       }
-      c.save();c.translate(x,y);window.paintVillage(c,i,0,barren);c.restore();
+      c.save();c.translate(X(x),y);window.paintVillage(c,i,camps?.[i].cabins||0,barren);c.restore();
     }
     // Both households face the same drought rule in this experiment.
     // Reuse the bare field tiles from the left settlement on the right, too.
     if(barren) {
-      c.drawImage(a,67,141,24,16,549,141,24,16);
-      c.drawImage(a,175,158,24,16,441,158,24,16);
+      c.drawImage(a,X(67),141,24,16,X(549),141,24,16);
+      c.drawImage(a,X(175),158,24,16,X(441),158,24,16);
     }
-    c.save();c.translate(320,188);window.paintMarket(c,barren);c.restore();
+    c.save();c.translate(X(320),188);window.paintMarket(c,barren);c.restore();
     return a;
   }
 
   // Mirror the two villages around the market. All routes start and end at
   // the same doorstep so seeking needs no simulation or previous frame.
-  const side=id=>id%2?1:-1;
+  const teamOf=a=>a.team??(a.id-1)%2;
+  const direction=i=>i===1?-1:1;
+  const basePoint=(i,x,y)=>i===2?[320+(x-133)*.55,y+109]:[mirror(direction(i),x),y];
   const mirror=(dir,x)=>320+(x-320)*dir;
-  function home(id){
+  const grove=[[87,184],[66,176],[105,192],[77,200],[52,193]];
+  function resources(r,camps,day,seconds){
+    if(!camps)return;
+    camps.forEach((camp,i)=>{
+      const xOf=x=>X(basePoint(i,x,0)[0]);
+      const offset=i===2?109:0;
+      stock(r,xOf(130),offset+(i===2?152:95),camp,seconds);
+      for(const [j,[u,v]] of grove.entries()){
+        const y=v+(i===2?75:0);
+        const x=xOf(u), wait=camp.trees[j]-day;
+        oval(r,x+2,y,10,3,'#33472754');
+        r(x-4,y-6,9,7,'#4e3431');r(x-3,y-5,6,5,'#996039');
+        if(wait>0){
+          oval(r,x,y-6,4,2,'#683b29');oval(r,x,y-6,3,1,'#f9c87a');
+          if(wait===1){r(x,y-11,1,6,'#245640');r(x-3,y-11,3,2,'#499044');r(x+1,y-12,3,2,'#b4e456');}
+          continue;
+        }
+        r(x-2,y-14,5,14,brown);r(x-2,y-12,2,11,'#cc8143');
+        for(let tier=0;tier<3;tier++){
+          const base=y-7-tier*6, w=11-tier*2;
+          for(let h=0;h<=w;h++){
+            const span=w-h;
+            r(x-span,base-h,2*span+1,1,'#18483c');
+            if(h&&span){r(x-span+1,base-h,2*span-1,1,'#1d7555');r(x-span+1,base-h,span,1,'#4da64e');}
+          }
+          r(x-3,base-w+4,3,1,'#add857');
+        }
+      }
+      if(camp.post){
+        const x=xOf(173),y=125+offset;
+        oval(r,x,y,14,3,'#3f332d66');
+        for(const v of [-7,5]){r(x+v,y-25,4,26,ink);r(x+v+1,y-23,2,23,'#c58148');}
+        for(let j=0;j<12;j++){r(x-6+j,y-3-j,3,2,brown);r(x+5-j,y-3-j,3,2,brown);}
+        r(x-11,y-22,23,7,ink);r(x-10,y-21,21,4,'#de9451');
+        for(let j=0;j<10;j++){r(x-12+j,y-24-j,j*-2+25,1,ink);r(x-11+j,y-24-j,22-j*2,1,teams[i][j%3?2:1]);}
+        r(x,y-42,2,10,brown);r(x+2,y-42,9,5,teams[i][2]);r(x+3,y-41,3,2,ivory);
+        star(r,x,y-23+Math.round(Math.sin(seconds*2)),gold);
+      }
+    });
+  }
+  function home(id,team){
+    if(team===2)return [288+(id%5)*15,271+(id%3)*5];
     const row=(id-1)>>1;
-    return [mirror(side(id),228-row%4*36),170+row%4*11+Math.floor(row/4)%3*8];
+    return [mirror(direction(team),228-row%4*36),170+row%4*11+Math.floor(row/4)%3*8];
   }
   function along(points,t){
     const lengths=[];
@@ -237,19 +286,62 @@
     return {x:x+dx*f,y:y+dy*f,flip:dx<0};
   }
   function locate(a,state,phase,featured){
-    const dir=side(a.id), start=home(a.id);
-    const base={a,featured,x:start[0],y:start[1],flip:dir<0};
+    const team=teamOf(a),dir=direction(team),start=home(a.id,team);
+    const teamAt=id=>teamOf(state.agents[id-1]||a);
+    const base={a,featured,x:X(start[0]),y:start[1],flip:dir<0};
     if(!a.alive||!phase||!a.action)return base;
     const local=(x,y)=>[mirror(dir,x),y];
     const lane=(a.id*7+state.day*3)%15;
     const road=[local(254,166+lane),local(290,207+lane)];
     let route=[start,...road], object, success=true;
     switch(a.action){
+      case 'claim':
+        object=sites[a.site].slice();
+        route.push([object[0]-dir*11,object[1]+4]);break;
+      case 'trade':case 'offer':case 'truce':case 'alliance':
+        object=[320,190];route.push(local(307,204));break;
+      case 'bridge':
+        object=[510,238];route.push([450,186],[494,235]);break;
+      case 'tame':case 'granary':case 'research':
+        object=basePoint(team,130,team===2?152:95);
+        route=[start,[object[0]+15,object[1]+8]];break;
+      case 'migrate':case 'settle':
+        object=basePoint(a.nextTeam,133,138);
+        route.push([object[0],object[1]+15]);break;
+      case 'chop': {
+        const [u,v]=grove[a.tree??0];
+        object=basePoint(team,u,v-8);
+        if(team===2){object[1]-=34;route=[start,[object[0]+15,object[1]+8]];break;}
+        route=[start,local(210,205),local(136,206),local(u+14,v+4)];
+        success=a.tree!=null;
+        break;
+      }
+      case 'cabin':
+      case 'post':
+        object=a.action==='post'?basePoint(team,173,117):basePoint(team,state.camps[team].cabins?159:107,165);
+        route=[start,local(200,153),[object[0]+dir*15,object[1]+10]];
+        break;
+      case 'rest': return base;
+      case 'guard':
+        object=local(254,191);route=[start,local(241,195)];break;
+      case 'attack': {
+        const victim=state.agents[a.target-1];
+        // Opposing attackers meet at the market. Other targets defend at their job.
+        if(victim.action==='attack'){
+          object=local(332,209);route.push(local(308,218));
+        }else{
+          const pos=locate(victim,state,.52,false),u=window.islandMap.original(pos.x);
+          object=[u,pos.y-10];route.push([u-dir*19,pos.y+2]);
+        }
+        success=a.damage>0;
+        break;
+      }
       case 'build':
         object=local(301,300);
         route.push(local(318,241),local(302,268),local(281,305+lane/2));
         break;
       case 'farm': {
+        if(team===2){object=[370,320];route=[start,[355,315]];break;}
         const outer=(state.day+Math.floor((a.id-1)/2))%2===0;
         object=outer?local(79,150):local(187,167);
         route=outer?[start,local(217,199),local(133,207),local(111,184),local(103,159)]:
@@ -257,30 +349,36 @@
         break;
       }
       case 'wait':
-        route.push(local(314,232),local(292,260),local(268+lane,275+lane));
+        route.push(local(314,232),local(292,260),local(300+lane,266+lane));
         break;
       default: {
         // The target may be away working. Deliver or collect at their pantry.
         const donor=state.agents.find(b=>a.outcome==='fed by '+b.name);
-        const dest=side(a.action==='ask'?(donor?.id||a.parents[0]||a.id):(a.target||a.id));
-        object=[mirror(dest,146),187];
-        if(dir!==dest)route.push(local(350,211+lane),local(388,174+lane),local(428,192));
+        const dest=teamAt(a.action==='ask'?(donor?.id||a.parents[0]||a.id):(a.target||a.id));
+        object=basePoint(dest,146,187);
+        if(dest===2){route.push([322,284]);break;}
+        if(team!==dest)route.push(local(350,211+lane),local(388,174+lane),local(428,192));
         else route=[start,local(232,152),local(262,180),local(224,211)];
         const visitor=state.agents.some(b=>b.id<a.id && b.alive &&
-          ['give','steal','raid'].includes(b.action) && side(b.target)===dest);
-        route.push([mirror(dest,visitor?121:168),195+lane/2]);
+          ['give','steal','raid'].includes(b.action) && teamAt(b.target)===dest);
+        route.push([mirror(direction(dest),visitor?121:168),195+lane/2]);
         success=/^(gave |stole |fed by )/.test(a.outcome)||a.loot>0;
       }
     }
     const arrival=.36+lane*.004, departure=.63+lane*.003;
     const working=phase>=arrival&&phase<departure, returning=phase>=departure;
     const t=returning?(1-phase)/(1-departure):Math.min(1,phase/arrival);
-    const pos=along(route,t);
+    if(object)object[0]=X(object[0]);
+    if(returning && (a.action==='settle'||a.action==='migrate')){
+      route=[home(a.id,a.nextTeam),route[route.length-1]];
+    }
+    const pos=along(route.map(([x,y])=>[X(x),y]),t);
     const work=clamp((phase-arrival)/(departure-arrival),0,1);
     const flip=working&&object?object[0]<pos.x:pos.flip!==returning;
     const carrying=a.action==='give'?work===0:
-      a.action==='farm'?work>.5&&state.harvest>0:
-      a.action==='build'?false:success&&returning;
+      a.action==='farm'?work>.5&&a.harvest>0:
+      ['cabin','post','build','guard','granary','research','bridge','claim','migrate','settle','tame','truce','alliance'].includes(a.action)?false:
+      a.action==='attack'?a.loot&&returning:success&&returning;
     return {...base,x:Math.round(pos.x),y:Math.round(pos.y),flip,walk:!working,
       working,object,work,success,held:carrying?(a.action==='ask'?'give':a.action):null};
   }
@@ -299,9 +397,29 @@
     if(!q.working||!q.object)return;
     const [x,y]=q.object, verb=q.a.action;
     const f=q.work*4%1;
-    if(verb==='build'||verb==='farm'){
-      if(verb==='build'){
-        const dir=q.flip?-1:1;
+    const dir=q.flip?-1:1;
+    if(['trade','offer','truce','alliance','tame','claim','migrate','settle'].includes(verb)){
+      star(r,q.x,q.y-26-Math.round(f*6),gold);
+    }else if(verb==='attack'){
+      const hand=q.x+dir*7, lift=Math.sin(f*Math.PI);
+      for(let j=0;j<13;j++){
+        const px=hand+dir*Math.round(j*lift),py=q.y-11-Math.round(j*(1-lift));
+        r(px-1,py-1,4,4,ink);r(px,py,2,2,j<3?gold:ivory);
+      }
+      if(lift>.85) star(r,x,y,q.success?'#ff6439':'#8de6ff');
+    }else if(verb==='guard'){
+      for(let j=0;j<14;j++){
+        const span=Math.min(6,14-j);
+        r(x-span,y-10+j,span*2+1,1,ink);
+        if(j&&span>1)r(x-span+1,y-10+j,span*2-1,1,teams[teamOf(q.a)][2]);
+      }
+      r(x-1,y-9,3,10,ivory);r(x-4,y-6,9,2,ivory);
+    }else if(verb==='chop'){
+      const lift=Math.round(12*Math.sin(f*Math.PI));
+      item(r,'build',q.x+dir*(lift>5?9:14),q.y-9-lift);
+      if(f<.5)r(x+dir*Math.round(10*f),y-lift,3,2,gold);
+    }else if(['build','post','cabin','farm','granary','research','bridge'].includes(verb)){
+      if(verb!=='farm'){
         const lift=Math.round(15*Math.sin(f*Math.PI));
         item(r,'build',q.x+dir*(lift>8?15:21),q.y-12-lift);
       }
@@ -319,23 +437,83 @@
     }
   }
 
+  function stock(r,x,y,camp,t){
+    if(camp.granary){
+      oval(r,x,y,17,4,'#42332766');
+      r(x-12,y-19,25,20,ink);r(x-10,y-17,21,17,'#e69644');
+      for(let i=-9;i<11;i+=5)r(x+i,y-19,2,19,brown);
+      for(let i=0;i<10;i++){
+        r(x-15+i,y-17-i,31-i*2,2,brown);
+        r(x-14+i,y-17-i,29-i*2,1,i%3?gold:'#d58139');
+      }
+      r(x-5,y-10,11,11,brown);r(x-4,y-8,9,8,ink);
+      r(x-4,y-Math.ceil(camp.grain/2),9,Math.ceil(camp.grain/2),gold);
+    }
+    for(let i=0;i<camp.herd;i++){
+      const u=x+Math.round(3*Math.sin(t+i))+(i%3)*16-16,v=y+13+Math.floor(i/3)*11;
+      oval(r,u,v,8,2,'#48343044');
+      r(u-5,v-8,11,9,ink);r(u-3,v-3,6,4,'#679344');
+      r(u-5,v-7,12,5,ivory);r(u-3,v-7,4,3,brown);
+      r(u+3,v-9,6,7,ink);r(u+4,v-8,4,6,ivory);
+      r(u+6,v-7,1,1,ink);r(u+5,v-4,5,2,'#f78a73');
+    }
+  }
+  const sites={fields:[370,320],forest:[445,115],ford:[497,231]};
+  function flags(r,land,t){
+    if(!land)return;
+    for(const [name,owner] of Object.entries(land)){
+      const [u,y]=sites[name],x=X(u);
+      oval(r,x,y,6,2,'#40373758');
+      r(x-1,y-20,2,21,brown);r(x-1,y-20,1,18,'#ffdea2');
+      r(x-2,y-22,4,4,ink);r(x-1,y-21,2,2,gold);
+      for(let k=0;k<12;k++){
+        const v=y-19+Math.round(Math.sin(k/3+t*2));
+        r(x+k,v,1,9,ink);r(x+k,v+1,1,7,owner==null?'#fff5cd':teams[owner][2]);
+        if(k===3||k===4)r(x+k,v+2,1,4,ivory);
+      }
+    }
+  }
+  function footbridge(r){
+    const x=X(510);
+    for(let j=0;j<20;j++){
+      const u=x-20+2*j,y=235-Math.round(4*Math.sin(j/6));
+      r(u,y,2,11,brown);r(u,y,2,8,j%2?'#f8bc6d':'#d18a44');
+      for(const b of [0,10]){
+        r(u,y+b-5,2,2,brown);
+        if(j%4===0)r(u,y+b-7,3,8,brown);
+      }
+    }
+  }
+  function forecast(c,r,day,t){
+    const season=Math.floor((day-1)/10)%4;
+    if(!season)return;
+    r(0,0,W,H,['','#ff902215','#8b657921','#c4f6ff42'][season]);
+    if(day%10<4)return;
+    for(let j=0;j<180;j++){
+      const x=Math.floor((j*373+t*11+6*Math.sin(t+j))%W);
+      const y=Math.floor((j*181+t*[0,13,156,22][season])%H);
+      if(season===1)r(x,H-y,2,1,'#ffec9b99');
+      if(season===2){r(x,y,1,4,'#b4e4ff99');r(x-1,y+4,1,2,'#d7faff88');}
+      if(season===3)r(x,y,j%2+1,2,'#ffffffcd');
+    }
+  }
   function ambience(c,s) {
     const r=rect(c);
     // Pairs of swallows and tiny drifting butterflies.
     for(let i=0;i<4;i++) {
-      const x=Math.floor((s*12+101+15*i)%710)-38;
+      const x=Math.floor((s*12+101+15*i)%(W+70))-38;
       const y=Math.round(36+7*Math.abs(i-2)+3*Math.sin(s*1.6+i));
       const d=Math.round(1.5*Math.sin(s*6+i));
       r(x,y+1,3,1,'#2c354771');r(x,y,3,1,ivory);
       r(x-2,y-d,2,1,ivory);r(x+3,y-d,2,1,ivory);
     }
     for(const [u,v] of [[92,125],[245,230],[555,183],[376,288],[294,163]]) {
-      const x=Math.round(u+13*wave(s*.13+u*.026)),y=Math.round(v+7*wave(s*.26+v*.74));
+      const x=Math.round(X(u)+13*wave(s*.13+u*.026)),y=Math.round(v+7*wave(s*.26+v*.74));
       const d=Math.round(1.6*wave(s*2.7+u*.17));
       r(x,y,1,2,brown);r(x-2,y+d,2,2,ivory);r(x+1,y+d,2,2,gold);
     }
     for(let i=0;i<28;i++) {
-      const x=(i*181)%640;
+      const x=(i*181)%W;
       const y=i%2 ? 385+i%14 : i%14;
       const w=Math.round(3+3*Math.sin(s*3+i*8));
       if(w>1)r(x,y,w,1,'#f8ffed97');
@@ -345,12 +523,22 @@
   window.createDuo=function createDuo(canvas) {
     const c=canvas.getContext('2d'), r=rect(c), worlds=[], terrain=[];
     const sprites=new Map();
+    const mini=document.getElementById('overview').getContext('2d');
+    const chart=surface(216,100), map=chart.getContext('2d');
+    let chartKey=-1;
     let hits=[];
-    function sprite(id,step,blink,action) {
-      const key=[id%2,step,+blink,action].join(':');
+    const view={left:(W-640)/2,top:0,zoom:1};
+    function move(left,top,zoom){
+      view.zoom=clamp(zoom,1,2.5);
+      const w=640/view.zoom,h=400/view.zoom;
+      view.left=clamp(left,0,W-w);
+      view.top=clamp(top,0,H-h);
+    }
+    function sprite(id,step,blink,action,team=(id-1)%2) {
+      const key=[id%2,step,+blink,action,team].join(':');
       if(!sprites.has(key)) {
         const s=surface(32,32),ctx=s.getContext('2d');
-        ctx.translate(16,30);character(ctx,id,step,blink,action);
+        ctx.translate(16,30);character(ctx,id,step,blink,action,team);
         sprites.set(key,s);
       }
       return sprites.get(key);
@@ -359,25 +547,25 @@
       const dry=!!state.dry;
       const progress=clamp((phase-.44)/.16,0,1);
       const ratio=clamp(state.well+(state.builders||0)*progress/state.needed,0,1);
-      const agents=state.agents, n=agents.length;
-      const scale=n<=12?2:1.5;
-      const barren=dry&&state.well<1, key=+dry+Number(barren);
+      const agents=state.agents;
+      const camps=phase>.61?state.nextCamps:state.camps;
+      const barren=dry&&state.well<1, key=+dry+Number(barren)+3*(camps?.[0].cabins||0)+9*(camps?.[1].cabins||0);
       if(!terrain[+dry]) {
         terrain[+dry]=surface();
         window.paintIsland(terrain[+dry].getContext('2d'),dry);
       }
-      if(!worlds[key]) worlds[key]=scenery(terrain[+dry],barren);
+      if(!worlds[key]) worlds[key]=scenery(terrain[+dry],barren,camps);
       c.save();c.imageSmoothingEnabled=false;
-      const positions=agents.map(a=>locate(a,state,phase,a.id<=2||a.id===selectedID||a.id===follow));
+      const positions=agents.map(a=>locate(a,state,phase,(a.alive&&agents.length<=6)||a.id<=2||a.id===selectedID||a.id===follow));
       const focus=positions.find(q=>q.a.id===follow&&q.a.alive);
-      const zoom=focus?2:1;
-      const left=focus?clamp(focus.x-160,0,320):0;
-      const top=focus?clamp(focus.y-126,0,200):0;
+      if(focus)move(focus.x-160,focus.y-120,2);
+      const {zoom,left,top}=view;
+      c.fillStyle='#166698';c.fillRect(0,0,640,400);
       c.scale(zoom,zoom);c.translate(-left,-top);
       c.drawImage(worlds[key],0,0);well(c,ratio,seconds);
       if(showLabels)wellLabel(c,ratio);
       for(const q of positions){
-        if(q.a.action==='farm'&&state.harvest&&q.work>.5){
+        if(q.a.action==='farm'&&q.a.harvest&&q.work>.5){
           const [x,y]=q.object;
           for(let j=0;j<4;j++){
             r(x-11,y-8+j*3,21,3,'#995334');
@@ -385,7 +573,14 @@
           }
         }
       }
-      pantry(r,146);pantry(r,494);
+      pantry(r,X(146));pantry(r,X(494));
+      if(camps?.[2]){
+        c.save();c.translate(X(320),247);c.scale(.7,.7);window.paintVillage(c,2,camps[2].cabins,barren);c.restore();
+      }
+      resources(r,camps,state.day,seconds);
+      flags(r,phase>.61?state.nextLand:state.land,seconds);
+      if((phase>.61?state.nextBridges:state.bridges)?.length)footbridge(r);
+      window.paintCoast(r,seconds,barren);
       ambience(c,seconds);
       hits=[];
       const labels=[];
@@ -397,27 +592,37 @@
         const step=walk?1+((clock*7|0)%2):0;
         const blink=(clock*1.03%3.4)<.13;
         const bob=isDead?0:q.working&&q.object?Math.round(3*wave(q.work*4)):Math.round(walk?.5+1.5*Math.abs(wave(clock*1.75)):1+wave(clock*1.1));
-        const w=featured?Math.round(10*scale):8;
-        const h=featured?(isDead?21:Math.round(27*scale)):24;
+        const child=a.age<(state.adult_age||10);
+        const scale=child ? .75 : 1;
+        const w=Math.round(10*scale);
+        const h=isDead?21:Math.round(27*scale);
         oval(r,x+1,y,w+1,featured?4:2,'#29243855');
         if(selected){
           oval(r,x,y,w+4,5,gold);oval(r,x,y,w+2,3,'#87633c');
         }
         c.save();c.translate(x,y-bob);c.scale(flip?-1:1,1);
-        if(featured) {
+        if(featured||!isDead) {
           if(isDead) grave(c);
           else {
             const size=32*scale;
-            c.drawImage(sprite(id,step,blink,q.held),-size/2,-30*scale,size,size);
+            c.drawImage(sprite(id,step,blink,q.held,teamOf(a)),-size/2,-30*scale,size,size);
           }
-          if(showLabels)labels.push({x,y:y-h-bob-7,id,selected,name:a.name,blue:(id-1)%2,isDead});
-        } else if(!isDead) c.drawImage(sprite(id,step,blink,q.held),-13,-24,26,26);
+          if(showLabels&&featured)labels.push({x,y:y-h-bob-7,id,selected,name:a.name,blue:teamOf(a),isDead});
+        }
         else {r(-1,-5,2,6,'#77747a');r(-2,-4,4,2,'#77747a');}
         c.restore();
-        interact(r,q,state.harvest);
+        interact(r,q,a.harvest);
+        if(!isDead&&a.hp!=null){
+          const hp=phase>.55?a.nextHp:a.hp;
+          if(hp<4){
+            r(x-10,y+3,20,4,ink);r(x-9,y+4,Math.round(hp*4.5),2,hp<2?'#ff6545':gold);
+            if(!hp)star(r,x,y-h-2,gold);
+          }
+        }
         hits.push({x,y,w:w+3,h:h+4,id});
       }
-      c.textAlign='center';c.textBaseline='middle';c.font='700 16px DM,Arial,sans-serif';
+      if(camps)forecast(c,r,phase?state.day:state.done||1,seconds);
+      c.textAlign='center';c.textBaseline='middle';c.font='700 13px DM,Arial,sans-serif';
       const occupied=[];
       for(const l of labels){
         const {x,id,selected,blue,isDead}=l;
@@ -433,21 +638,42 @@
         hits.push({x,y,w:w+2,h:25,id});
       }
       c.restore();
+      if(chartKey!==key){
+        map.imageSmoothingQuality='high';
+        map.drawImage(worlds[key],0,0,216,100);
+        chartKey=key;
+      }
+      mini.drawImage(chart,0,0);
+      mini.fillStyle='#06173066';mini.fillRect(0,0,216,100);
+      const box=[left/4,top/4,160/zoom,100/zoom];
+      mini.drawImage(chart,...box,...box);
+      mini.strokeStyle=ivory;mini.lineWidth=3;mini.strokeRect(...box);
+      for(const q of positions)if(q.a.alive){
+        mini.fillStyle=teams[teamOf(q.a)][2];mini.fillRect(q.x/4-3,q.y/4-3,6,6);
+      }
       for(const h of hits){
         h.x=(h.x-left)*zoom;h.y=(h.y-top)*zoom;h.w*=zoom;h.h*=zoom;
       }
     }
+    draw.pan=(dx,dy)=>move(view.left+dx/view.zoom,view.top+dy/view.zoom,view.zoom);
+    draw.zoom=(factor,x=320,y=200)=>{
+      const next=clamp(view.zoom*factor,1,2.5);
+      const delta=1/view.zoom-1/next;
+      move(view.left+x*delta,view.top+y*delta,next);
+    };
+    draw.center=()=>move((W-640)/2,0,1);
+    draw.goto=(u,v)=>move(W*u-320/view.zoom,H*v-200/view.zoom,view.zoom);
     draw.hit=(x,y)=>{
       for(let i=hits.length-1;i>=0;i--) {
         const a=hits[i]; if(Math.abs(x-a.x)<=a.w&&y<=a.y+2&&y>=a.y-a.h)return a.id;
       }
       return null;
     };
-    draw.avatar=(ctx,id)=>{
+    draw.avatar=(ctx,id,team)=>{
       const {width:w,height:h}=ctx.canvas;
       ctx.save();ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,w,h);
       if(id%2===0){ctx.translate(w,0);ctx.scale(-1,1);}
-      ctx.drawImage(sprite(id,0,false,null),1,1,30,30,0,0,w,h);
+      ctx.drawImage(sprite(id,0,false,null,team),1,1,30,30,0,0,w,h);
       ctx.restore();
     };
     return draw;

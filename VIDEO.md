@@ -29,13 +29,13 @@ I ran the same island twice. One pair runs locally on my Mac mini. The other get
 
 ## The decision · 0:50
 
-A child arrives three days later and needs to eat every day. For the first ten days, that child can't work. So every new person is a bet that the adults can keep finding dinner.
+A child arrives two days later and needs to eat every day. For the first six days, that child can't work. So every new person is a bet that the adults can keep finding dinner.
 
 > If they decline, count the days until the first agreement. If they never agree, show the shrinking time before old age. If they agree, show the Family panel and the child's first request.
 
 ## Drought · 1:25
 
-On day four the rain stops. Farming now gets you absolutely nothing unless the village finished its well. Incidentally, you can still steal from your neighbor.
+On day four the rain stops. Farms need a well, irrigation or a shared bridge to keep producing. Incidentally, you can still steal from your neighbor.
 
 > Cut between the two islands at the same dawn. Show who finished the well, who missed dinner and one surprising real choice. Never invent motives.
 

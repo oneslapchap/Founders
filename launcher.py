@@ -9,7 +9,7 @@ import webbrowser
 
 from engines import executable
 from run import reserve_seed
-from island import CLOUD_MODES, FOUNDERS, population_limit
+from island import BIRTH_DAYS, CLOUD_MODES, FOUNDERS, population_limit
 
 ROOT = Path(__file__).resolve().parent
 RUNS = ROOT / "runs"
@@ -57,12 +57,12 @@ def play(mode):
 
     options = []
     if mode in CLOUD_MODES:
-        # At most one birth per pair every three days.
+        # At most one birth per pair during each birth interval.
         limit = population_limit(mode)
         possible = FOUNDERS
         maximum = 0
-        for offset in range(0, days, 3):
-            maximum += possible * min(3, days - offset)
+        for offset in range(0, days, BIRTH_DAYS):
+            maximum += possible * min(BIRTH_DAYS, days - offset)
             if maximum >= 10000:
                 maximum = 10000
                 break
