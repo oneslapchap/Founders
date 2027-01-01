@@ -1,4 +1,5 @@
 """Public village economy, seasons and politics. No access to private model messages."""
+import travel
 
 from collections import Counter
 import city
@@ -54,7 +55,7 @@ def bonus(w, a, job):
     site = {"farm":"fields","chop":"forest","build":"ford"}.get(job)
     skill = a["skills"].get(job,0) >= 3
     coordinated = camp["priority"] == job and camp["chief"] != a["id"]
-    return int(skill) + int(coordinated) + int(site is not None and w["land"][site] == team)
+    return travel.bonus(camp,job) + int(skill) + int(coordinated) + int(site is not None and w["land"][site] == team)
 
 
 def harvest(w, a):
@@ -90,7 +91,8 @@ def orders(w,a,moves,others,req):
     wood = camp["wood"]
     day = w["day"]
     chief = camp["chief"] == a["id"]
-    status = (f" {weather(day)}. Grain {camp['grain']}/12, herd {camp['herd']}, "
+    climate = "Four seasons" if "forecast" in w else weather(day)
+    status = (f" {climate}. Grain {camp['grain']}/12, herd {camp['herd']}, "
               f"tech {','.join(camp['tech']) or 'none'}.")
     if a["age"] < w["adult_age"]:
         return status

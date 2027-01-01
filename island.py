@@ -3,8 +3,10 @@ import copy
 import json
 import random
 
+import bonds
 import campaign
 import chronicle
+import travel
 import frontier
 import society
 
@@ -70,6 +72,8 @@ def initial_world(w):
         state["campaign"]=True
     if w.get("chronicle"):
         chronicle.begin(state)
+    if "forecast" in w:
+        travel.begin(state)
     if not w.get("family_food"):
         state.pop("family_food", None)
     # The original qwen lineup used 14B. Preserve the recorded tag on replay.
@@ -160,6 +164,9 @@ def request(w, a):
         status += society.orders(w,a,moves,others,extra)
     if w.get("chronicle"):
         status += chronicle.orders(w,a,moves)
+    if "forecast" in w:
+        status += bonds.orders(w,a,other,moves)
+        status += travel.orders(w["camps"][society.side(a)],moves)
     if w.get("family_food") and "farm" in moves:
         children = sum(a["id"] in b["parents"] and b["age"] < adult_age for b in others)
         status += f" You support {children} children. Keep food in reserve."
@@ -183,6 +190,8 @@ def request(w, a):
     forecast = "Drought" if w["dry"] else "Rain"
     if "camps" in w and day>10:
         forecast = society.weather(day)
+    if "forecast" in w:
+        forecast = ", ".join(f"{season} {sky}" for season,sky in zip(travel.SEASONS,w["forecast"]))
     annual = "calendar" in w
     unit = "year" if annual else "day"
     if annual:
@@ -193,6 +202,8 @@ def request(w, a):
               (day, forecast, a["food"], a["missed"], seen,
                remaining, past, ". ".join(k + " = " + moves[k] for k in verbs)))
     prompt += " Season "+unit+" %d/10. Side %s." % ((day-1)%10+1, society.COLORS[society.side(a)])
+    if "forecast" in w:
+        prompt=prompt.replace("Season year", "Well cycle year")
     prompt+=" Age %d. Trait %s. Adult at %d." % (a["age"],a["trait"],adult_age)
     prompt += (" Natural lifespan around 80 years." if annual else " Die at 60.") + status
     if large:
@@ -259,6 +270,8 @@ def resolve(w, decisions):
     people = [a for a in agents if a["alive"]]
     day = w["day"]
     row = dict(**conditions(w), decisions=copy.deepcopy(decisions), events=[])
+    if "forecast" in w:
+        row["forecast"]=w["forecast"]
     events = row["events"]
     private = {a["id"]: [] for a in people}
     votes={d["request"]["agent"]:json.loads(d["raw"]).get("family") for d in decisions}
@@ -352,7 +365,11 @@ def resolve(w, decisions):
     if "camps" in w:
         if w.get("chronicle"):
             chronicle.incidents(out,queue,row)
+            if "forecast" in w:
+                travel.service(out,row)
         society.distribute(out,queue,events)
+        if "forecast" in w:
+            bonds.resolve(out,queue,row,private)
     if out["work"] == w["needed"] and not w["complete_day"]:
         out["complete_day"] = day
         events.append("Well finished. Irrigation starts next turn." if annual else "Well finished. Irrigation starts tomorrow.")
@@ -422,11 +439,13 @@ def resolve(w, decisions):
     row["population"]=sum(a["alive"] for a in agents)
     if day % 10 == 0 and (annual or day != DAYS) and row["population"]:
         out.update(work=0,well=0.0,needed=(3*sum(a["alive"] for a in agents)+1)//2,complete_day=None)
-        events.append("Season ended. The well needs rebuilding.")
+        events.append(("Well cycle" if "forecast" in w else "Season")+" ended. The well needs rebuilding.")
     out["log"].append(row)
     out["done"] = day
     out["over"] = (not annual and day == DAYS) or not row["population"]
     out["day"] = day if out["over"] else day + 1
+    if "forecast" in w:
+        out["forecast"]=travel.forecast(w["seed"],out["day"])
     out["dry"] = 4 <= out["day"] % 10 <= 9
     return out
 

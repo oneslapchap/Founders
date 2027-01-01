@@ -141,3 +141,16 @@ body{font-size:14px}h1{font-size:1.28em}#mode{font-size:.7em;padding:.48em .62em
   #storybar button{padding:0 .5em}
 }
 #storybar #chapters{min-width:7em}
+
+.archive,.edition{display:flex;align-items:center;gap:.55em;padding:.6em 1em}
+.archive button{flex:1;justify-content:center;font-size:.86em}
+.edition{background:#eddfbd;border-radius:.65em}
+.edition input{flex:1;min-width:3em;width:auto}
+#chart{width:100%;margin-top:1em;border-radius:.6em}
+.gazette{font:1.04em Georgia,serif;text-align:center;border-block:4px double #644631;margin-top:1em;padding:.7em 0;letter-spacing:.04em}
+.gazette button{display:block;width:100%;border:0;border-top:1px solid #977655;border-radius:0;background:transparent;box-shadow:none;text-align:left;font:1em/1.45 Georgia,serif;padding:.8em .4em;height:auto;white-space:normal}
+.gazette button:hover{background:#f6e5bb}
+.gazette button strong{display:block;font-size:1.25em}
+.gazette button:first-of-type strong{font-size:1.75em}
+.mix{display:flex;justify-content:space-evenly;padding:0 0 .45em;font-size:.88em}
+.mix label,.mix input{cursor:pointer;accent-color:#32856a;vertical-align:middle}

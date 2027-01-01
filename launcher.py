@@ -61,6 +61,7 @@ def play(mode):
     folder = RUNS / str(seed) / mode
     cmd = [sys.executable, "-B", "run.py", mode, "--seed", str(seed), "--until", str(years)]
     print(f"Seed {seed} · Fresh village · Target year {years} or extinction.", flush=True)
+    print("Replay URL after year 1 ·", (folder / "replay.html").resolve().as_uri(), flush=True)
     python = "py -3" if os.name == "nt" else "python3"
     print(f"Stop with Ctrl+C. To resume, run {python} run.py {mode} --seed {seed} --until {years}", flush=True)
     if sys.platform == "darwin":

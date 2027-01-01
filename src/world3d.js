@@ -16,7 +16,7 @@
     const sin=Math.sin,cos=Math.cos,pi=Math.PI, clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x));
     const teams=[0xeb503d,0x307adb,0xf5b62a], ink=0x332332, cream=0xffefcd, wood=0x9c5635;
     const css=c=>'#'+c.toString(16).padStart(6,'0');
-    const camps=[[-8,1],[8,1],[0,-7]], side=a=>a.team??(a.id-1)%2;
+    const {camps,scale:S,coast,station,airport}=islandLayout, side=a=>a.team??(a.id-1)%2;
     const lerp=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
     function ramp(x,l,h){const y=clamp((x-l)/(h-l));return y*y*(3-2*y);}
     let seed=68;
@@ -24,9 +24,9 @@
     scene.background=new T.Color(0x41bacc);
     scene.add(new T.HemisphereLight(0xfff8ef,0xffddb5,1.67));
     const sun=new T.DirectionalLight(0xfff0cc,2.1);
-    sun.position.set(-19,32,14);scene.add(sun);
+    sun.position.set(-44,72,32);scene.add(sun);
     sun.castShadow=true;
-    Object.assign(sun.shadow.camera,{left:-25,right:25,bottom:-23,top:23,near:1,far:90});
+    Object.assign(sun.shadow.camera,{left:-55,right:55,bottom:-54,top:54,near:1,far:180});
     sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.023;sun.shadow.bias=-.0002;
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
     // Geometry is shared by scenery, buildings, tools and articulated characters.
@@ -63,21 +63,21 @@
     let batch=new Batch();
     const shape=kind=>(c,x,y,z,w,h=w,d=w,yaw=0,roll=0,pitch=0)=>batch.add(kind,c,x,y,z,w,h,d,yaw,roll,pitch);
     const box=shape('box'),ball=shape('ball'),rock=shape('rock'),pole=shape('pole'),pine=shape('pine'),roof=shape('roof');
-    function coast(t){return 1+.045*sin(t*7)+.035*cos(t*11)+.018*sin(t*19);}
+
     function layer(scale,y,h,c){
       const path=new T.Shape();
       for(let j=0;j<=128;j++){
-        const a=pi*j/64,r=scale*coast(a);
+        const a=pi*j/64,r=scale*S*coast(a);
         path[j?'lineTo':'moveTo'](20*r*cos(a),-14*r*sin(a));
       }
       const g=new T.ExtrudeGeometry(path,{depth:h,bevelSegments:2,bevelSize:.14,bevelThickness:.1});
       g.rotateX(-pi/2);g.translate(0,y-h-.1,0);
       const m=new T.Mesh(g,new T.MeshLambertMaterial({color:c}));
-      m.receiveShadow=true;scene.add(m);
+      m.receiveShadow=true;scene.add(m);return m;
     }
     layer(1.17,-.87,.15,0x55d6d5);layer(1.08,-.83,.1,0x99ecda);
     layer(1.026,-.79,.1,0xe4fff1);layer(1,-.38,.75,0xffd18a);
-    layer(.93,-.14,.36,0xc58750);layer(.92,0,.2,0xa9d95e);
+    layer(.93,-.14,.36,0xc58750);const grass=layer(.92,0,.2,0xa9d95e);
     function tree(x,z,s,k){
       pole(wood,x,.7*s,z,.34*s,1.4*s);
       if(k%3===0){
@@ -95,20 +95,20 @@
       for(const h of [.19,.47])box(0xe4ae68,x+n/2,h,z,n+.1,.12,.1);
     }
     // Raised headlands and forests leave a meadow free for the two armies.
-    for(let i=0;i<165;i++){
-      const a=i*2.4,r=.7+random()*.17,x=20*cos(a)*r,z=14*sin(a)*r;
+    for(let i=0;i<390;i++){
+      const a=i*2.4,r=.7+random()*.17,x=20*S*cos(a)*r,z=14*S*sin(a)*r;
       if(Math.abs(x)<8&&z>0||Math.abs(x)<6&&z<0)continue;
-      if(Math.abs(x)<13&&Math.abs(z)<8.6)continue;
+      if(Math.abs(x)<25&&z<0||Math.abs(x)<13||Math.abs(z)<4)continue;
       if(i%3===0)rock(0x81958d,x,.2,z,1+random(),.9+random(),1.3);
       else if(i%3===1)tree(x,z,.58+random()*.8,i);
     }
-    for(const [x,z,s] of [[-8,-9,4],[-5,-10,5.6],[5,-10,4.2],[8,-9,3.8]]){
+    for(const [x,z,s] of [[-27,-12,5],[-25,-15,7],[25,-15,6],[27,-12,5],[-16,18,4],[17,18,5],[-7,-23,4],[7,-23,5]]){
       pine(0x79968c,x,s*.42,z,s*1.17,s);
       pine(0xfff9df,x,s*.79,z,s*.36,s*.31);
     }
-    for(let j=0;j<620;j++){
-      const x=34*random()-17,z=22*random()-11;
-      if((x/17)**2+(z/11)**2>1||Math.abs(z-1)<1.1)continue;
+    for(let j=0;j<1680;j++){
+      const x=76*random()-38,z=50*random()-25;
+      if((x/38)**2+(z/25)**2>1||Math.abs(z-1)<1.1)continue;
       const s=.07+random()*.1;
       if(j%6===0){
         for(let i=0;i<3;i++)ball([cream,0xffb825,0xff8094][j%7%3],x+i*.16,.16,z+sin(i*6)*.5,s,.14);
@@ -116,33 +116,28 @@
       else pole(j%4?0x99cf52:0xb8de68,x,.005,z,.3+random()*.9,.008,.38);
     }
     for(const dir of [-1,1]){
-      for(let i=0;i<36;i++){
-        const t=i/35;
-        pole(i%3?0xeed283:0xe6c47b,t*dir*10,.01,1+sin(t*6)*.45,1.52,.025+i*.0004,1.37);
-        if(i%3===0)pole(0xffdd94,dir*(8+3*t),.02,1+5*t,1.17,.04,1.25);
-      }
       for(let i=0;i<4;i++){
-        const x=dir*(8+i);
-        box(0xb8753b,x,.07,6,.86,.12,3);
+        const x=dir*(19+i);
+        box(0xb8753b,x,.07,13,.86,.12,3);
         for(let j=0;j<7;j++){
-          const z=4.8+j*.39;
+          const z=11.8+j*.39;
           box(0x78a732,x,.17,z,.62,.22,.21);
           for(let k=-1;k<=1;k++)pine(0xffc530,x+.18*k,.35,z,.16,.51);
         }
       }
-      rail(dir*9.5-2,7.8,4);
-      for(let i=0;i<6;i++)rail(dir*10-3+i,-2.55,1);
+      rail(dir*20.5-2,14.8,4);
+      for(let i=0;i<6;i++)rail(dir*28-3+i,-2.55,1);
     }
     // Timber jetty and moorings.
-    for(let i=0;i<18;i++)box(i%2?0xbe7444:0xd08b4f,1,-.03-i*.022,10+i*.42,2,.14,.38);
-    for(let j=0;j<5;j++)for(const d of [-1,1])pole(wood,1+d,-.35,10+j*1.75,.2,1.2);
+    for(let i=0;i<18;i++)box(i%2?0xbe7444:0xd08b4f,1,-.03-i*.022,28+i*.42,2,.14,.38);
+    for(let j=0;j<5;j++)for(const d of [-1,1])pole(wood,1+d,-.35,28+j*1.75,.2,1.2);
     for(let i=0;i<260;i++){
       const a=random()*pi*2,r=1.03+random()*.95;
-      box(i%3?0x82e0df:0xc2f8e9,r*20*cos(a),-.77,r*14*sin(a),.28+random()*.9,.02,.055);
+      box(i%3?0x82e0df:0xc2f8e9,r*S*20*cos(a),-.77,r*S*14*sin(a),.28+random()*.9,.02,.055);
     }
     for(let i=0;i<18;i++){
       const t=2*pi*i/18;
-      rock(0x69848e,22*cos(t),-.88,16*sin(t),1+random(),.9+random()*1.7,1.45);
+      rock(0x69848e,49*cos(t),-.88,36*sin(t),1+random(),.9+random()*1.7,1.45);
     }
     function flag(x,z,k,t){
       pole(wood,x,1.62,z,.12,3.24);ball(0xffdf73,x,3.3,z,.25);
@@ -175,8 +170,9 @@
       const width=k===2?1.73:1.98;
       return [x+((i%5)-2)*width+(row%2 ? 0.34:0),z-(k===2?-3:3.55)-row*1.72];
     }
-    function grove(k,j){const [x,z]=camps[k];return [x+(k===2?j-2.5:(k?1:-1)*(4.2+sin(j)*.7)),z+(k===2?1:j*1.22-2)];}
-    const chronicle=window.createChronicle({box,ball,rock,pole,pine,roof,flag,hut,tree,camps,teams,ramp,lerp,lot});
+    function grove(k,j){const [x,z]=camps[k];return [x+(k===2?j-8:(k?1:-1)*(10+sin(j)*.7)),z+(k===2?0:j*1.22-2)];}
+    const routes=window.createRoutes({box,ball,pole,rock,roof,teams,lerp,ramp});
+    const chronicle=window.createChronicle({routes,box,ball,rock,pole,pine,roof,flag,hut,tree,camps,teams,ramp,lerp,lot});
     batch.flush();const buildings=new Batch(),moving=new Batch();
     let landscape='';
     function settlement(w,p){
@@ -186,6 +182,9 @@
       landscape=key;batch=buildings;
       list.forEach((c,k)=>{
         const [x,z]=camps[k];
+        // Open new terminals before the first recorded departure.
+        const terminal=w.row?.departures&&w.nextCamps[k];
+        routes.district(terminal?{...c,station:terminal.station,rail:terminal.rail,airport:terminal.airport}:c,k);
         if(c.era!=null)chronicle.district(c,k);
         if(!c.buildings?.length){
           roof(teams[k],x,1,z-2.8,3,2,2.7);
@@ -219,11 +218,11 @@
     }
     const fur=[0xffe6bd,0xf6a157,0xfff9ef,0xa97963,0xadbeda,0xffc48a];
     // Local coordinates for ears, feet, paws, tools and shields. Forward is +Z.
-    function character(a,x,z,yaw,s,t,walk,job,fight,focus){
+    function character(a,x,z,yaw,s,t,walk,job,fight,focus,lift=0){
       const k=side(a), coat=teams[k], skin=fur[(a.id-1)%fur.length],bunny=a.id%3===1;
       const step=sin(t*12+a.id), bounce=(walk ? 0.085*Math.abs(step):.025*sin(t*4+a.id));
       const swing=job?sin(t*8):0;
-      const part=(fn,c,u,y,v,w,h=w,d=w,r=0,p=0)=>fn(c,x+s*(u*cos(yaw)+v*sin(yaw)),s*y,z+s*(v*cos(yaw)-u*sin(yaw)),w*s,h*s,d*s,yaw,r,p);
+      const part=(fn,c,u,y,v,w,h=w,d=w,r=0,p=0)=>fn(c,x+s*(u*cos(yaw)+v*sin(yaw)),s*y+lift,z+s*(v*cos(yaw)-u*sin(yaw)),w*s,h*s,d*s,yaw,r,p);
       part(ball,coat,0,.53+bounce,0,.82,.86,.72);
       part(ball,cream,0,.49+bounce,.24,.55,.57,.29);
       part(ball,skin,0,1.18+bounce,0,1.12,1.02,.99);
@@ -265,17 +264,22 @@
     function destination(a,w){
       const k=side(a),[x,z]=camps[k],dir=k===1?-1:1;
       switch(a.action){
-        case 'voyage':return [1,13];
+        case 'voyage':return [1,31];
+        case 'rail':case 'station':return station(k);
+        case 'airport':return airport(k);
+        case 'crossing':return routes.path(k,{crossing:true},0)[1];
+        case 'road':return routes.path(k,w.camps[k],w.camps[k].roads).at(-1);
+        case 'garage':case 'stable':return [x+5*(k===0?-1:1),z+(a.action==='garage'?-1.35:3.75)];
         case 'hunt':return [x+dir,z+5.25];
         case 'revolt':case 'serve':case 'escape':return [x,z+1];
         case 'wall':case 'catapult':case 'tower':return [x+dir*3,z+2];
         case 'temple':case 'festival':return [x-dir*1.5,z+2];
         case 'invent':return [x+dir*2.6,z-.53];
         case 'chop':{const [u,v]=grove(k,a.tree??0);return [u+dir*.87,v+.5];}
-        case 'farm':return [x-dir*(a.id%4),k===2?z+3:4.7+a.id%5*.53];
+        case 'farm':return [k===2?6:x-dir*(1+a.id%4),k===2?-15:11.7+a.id%5*.53];
         case 'build':return [-dir*1.35,-1];
         case 'migrate':case 'settle':return camps[a.nextTeam]||home(a);
-        case 'attack':case 'raid':case 'steal':case 'give':case 'trade':case 'ask':
+        case 'befriend':case 'forgive':case 'attack':case 'raid':case 'steal':case 'give':case 'trade':case 'ask':
           if(a.target)return lerp(home(a),home(w.agents[a.target-1]),a.action==='attack' ? 0.47:.75);
           break;
         case 'claim':return [0,4];
@@ -298,11 +302,31 @@
     function pose(a,w,p,t){
       const start=home(a),b=w.battle,army=b?.units.findIndex(group=>group.includes(a.id))??-1;
       const end=destination(a,w), q=army<0?p:p*2.65;
-      const travel=ramp(q,.035,.32)-ramp(q,.72,.98);
+      const k=side(a),c=w.camps?.[k],route={build:0,claim:0,farm:1,chop:2}[a.action];
+      const road=c?.roads>route, ride=road&&(c.garage?'car':c.stable?'horse':null);
+      const duration=ride==='car'?.11:ride?.16:road?.21:.28;
+      const travel=ramp(q,.035,.035+duration)-ramp(q,.98-duration,.98);
       let pt=lerp(start,end,travel),facing=.28*sin(a.id*5),fight=false;
       let walk=travel>0&&travel<1&&Math.hypot(start[0]-end[0],start[1]-end[1])>.1;
-      if(walk)facing=Math.atan2(end[0]-start[0],end[1]-start[1])+(q>.7?pi:0);
-      let job=q>.32&&q<.72&&['attack','guard','raid','farm','chop','build','house','post','workshop','cabin','school','bakery','clinic','townhouse','rebuild','temple','wall','tower','catapult','hunt'].includes(a.action)?a.action:null;
+      if(walk){
+        const points=[start];
+        if(road){
+          const routePoints=routes.path(k,c,route);
+          points.push(routePoints[0]);
+          if(route>0)points.push(lerp(routePoints[0],routePoints[1],.86));
+        }
+        if(route===0||a.action==='road'&&!c?.roads)points.push(...routes.path(k,c,0).slice(1,3));
+        if(['give','befriend','forgive','trade','migrate','steal','attack','raid','ask'].includes(a.action)&&a.target){
+          const other=side(w.agents[a.target-1]);
+          if(k!==other){
+            points.push(...routes.path(k,c,0).slice(1,3));
+            if(a.action!=='attack')points.push(...routes.path(other,w.camps[other],0).slice(1,3).reverse());
+          }
+        }
+        const [u,v,r]=routes.along([...points,end],travel);
+        pt=[u,v];facing=r+(q>.65?pi:0);
+      }
+      let job=travel===1&&['attack','guard','raid','farm','chop','build','house','post','workshop','cabin','school','bakery','clinic','townhouse','rebuild','temple','wall','tower','catapult','hunt'].includes(a.action)?a.action:null;
       if(job==='chop')facing=side(a)===1?2.16:-2.16;
       if(army>=0&&p>.38){
         const g=b.units[army],i=g.indexOf(a.id),d=army?1:-1,[u,v]=rank(b.formations[army],i,g.length);
@@ -331,9 +355,9 @@
         pt=lerp(pt,meeting,ramp(p,.15,.38)-ramp(p,.81,.99));
         if(p>.38&&p<.81){walk=w.shot.kind==='escape';job=null;facing=.25;}
       }
-      return {pt,facing,walk,job,fight};
+      return {pt,facing,walk,job,fight,ride:walk&&!fight&&ride};
     }
-    let auto=true,zoom=1,angle=.32,tx=0,tz=0,hits=[],lastWidth=0;
+    let auto=true,zoom=1/S,angle=.32,tx=0,tz=0,hits=[],lastWidth=0;
     const project=new T.Vector3(), indicator=document.getElementById('magnification');
     function screen(x,y,z){
       project.set(x,y,z).project(camera);
@@ -341,19 +365,21 @@
     }
     function shift(dx,dy){
       dx*=48/640;dy*=48/640/.62;
-      tx=clamp(tx+dx*cos(angle)+dy*sin(angle),-28,28);
-      tz=clamp(tz+dy*cos(angle)-dx*sin(angle),-16,26);
+      tx=clamp(tx+dx*cos(angle)+dy*sin(angle),-56,56);
+      tz=clamp(tz+dy*cos(angle)-dx*sin(angle),-36,50);
     }
     const thought=document.getElementById('thought');
     let lastBubble='',expires=0;
     function bubble(w,p,follow,labels,lens){
       thought.hidden=true;
-      if(!labels||auto||lens<3.5||!w.row||p<.27||p>.48)return;
-      const subject=follow?hits.find(h=>h.a.id===follow):hits.reduce((best,h)=>
+      if(!labels||lens<(auto&&w.shot?1.4:2.5)||!w.row||p<.27||p>.48)return;
+      const actor=follow||(auto&&w.shot?.actor);
+      const subject=actor?hits.find(h=>h.a.id===actor):hits.reduce((best,h)=>
         Math.hypot(h.u-320,h.v-200)<Math.hypot(best.u-320,best.v-200)?h:best,{u:-999,v:-999});
       if(!subject?.a||subject.u<48||subject.u>592||subject.v>373||subject.v<105)return;
       const id=subject.a.id;
-      if((w.day+id)%2!==0)return;
+      const notable=w.day%3!==0&&['birth','grudge','friends','rescue','battle','revolution','trial','airport','hunger'].includes(w.shot?.kind);
+      if(!notable&&((w.day*37+id*13)%17)>3)return;
       const decision=w.row.decisions.find(d=>d.agent===id);
       if(!decision)return;
       const line=JSON.parse(decision.raw).say;
@@ -400,16 +426,18 @@
       if(indicator.textContent!==magnification)indicator.textContent=magnification;
       (w.camps||[]).forEach((_,i)=>flag(camps[i][0]-1,camps[i][1]-.65,i,t));
       for(let j=0;j<3;j++){
-        const x=-7+j*7+sin(t*.32+j),z=14.9+cos(t*.42+j),y=-.51+.085*sin(t*1.6+j);
+        const x=-7+j*7+sin(t*.32+j),z=34.9+cos(t*.42+j),y=-.51+.085*sin(t*1.6+j);
         rock(wood,x,y,z,2.4,.74,1.12);pole(wood,x,y+1,z,.1,2);
         box(cream,x+.43,y+1.23,z,.78,1.12,.06,0,.12);box(teams[j],x+.43,y+1.25,z,.8,.23,.09,0,.12);
       }
-      const weather=w.dry?Math.floor(((w.day||1)-1)/10)%4:-1;
+      const season=Math.min(3,Math.floor(p*4)),sky=w.forecast?.[season];
+      grass.material.color.set(sky?[0xa9d95e,0xd1d35f,0xe5ae5d,0xc3dacd][season]:0xa9d95e);
+      const weather=sky?({Showers:2,Rain:2,Flood:2,Cloudy:2,Snow:3,Frost:3,Drought:0,'Heat wave':1}[sky]??-1):w.dry?Math.floor(((w.day||1)-1)/10)%4:-1;
       sun.color.set([0xffdb9c,0xffc089,0xc3e1ff,0xd1edff][weather]??0xfff0cc);
       sun.intensity=weather===2?1:2.1;
       if(weather>=2)for(let j=0;j<320;j++){
         const snow=weather===3;
-        const x=18*sin(j*77.1)+sin(j+t),z=12*cos(j*61.7),y=8*((j*.764+t*(snow ? 0.17:1.4))%1);
+        const x=cx+34*sin(j*77.1)/lens+sin(j+t),z=cz+22*cos(j*61.7)/lens,y=8*((j*.764+t*(snow ? 0.17:1.4))%1);
         box(snow?0xffffff:0xbcf3ff,x,8-y,z,snow ? 0.087:.035,snow ? 0.1:.46,.04,0,.25);
       }
       if(w.battle&&p>.38&&p<.89){
@@ -418,6 +446,7 @@
           flag(d*(6-3*ramp(p,.51,.69)),5.4,k,t);
         }
       }
+      routes.effects(w,p,t);
       if(w.chronicle)chronicle.effects(w,p,t);
       for(const baby of w.newborns||[]){
         if(p<.62)continue;
@@ -428,11 +457,12 @@
       }
       hits=[];
       for(let i=0;i<active.length;i++){
-        const a=active[i],{pt:[x,z],facing,walk,job,fight}=positions[i];
+        const a=active[i],{pt:[x,z],facing,walk,job,fight,ride}=positions[i];
         const s=(a.age<(w.adult_age||10) ? 0.64:1)*(active.length>45 ? 0.73:1);
         const [u,v]=screen(x,s,z);
         if(u< -55*zoom||u>640+55*zoom||v< -55*zoom||v>400+55*zoom)continue;
-        character(a,x,z,facing,s,t,walk,job,fight,a.id===follow);
+        if(ride)routes.vehicle(ride,side(a),x,z,facing,t,.085);
+        character(a,x,z,facing,s,t,walk&&!ride,job,fight,a.id===follow,ride==='horse'?.96:ride?.45:0);
         if(job==='chop'||job==='farm')for(let j=0;j<4;j++){
           const r=(t*2+j*.25)%1;
           box(job==='farm'?0xffce29:0xc98638,x+r*cos(j*4),.26+sin(r*pi),z+r*sin(j*4),.12,.17,.1,t*3,j);
@@ -460,21 +490,21 @@
       }
       mini.fill();
       positions.forEach(({pt:[x,z]},i)=>{
-        mini.fillStyle=css(teams[side(active[i])]);mini.beginPath();mini.arc(192+8*x,112+7.5*z,6,0,pi*2);mini.fill();
+        mini.fillStyle=css(teams[side(active[i])]);mini.beginPath();mini.arc(192+8*x/S,112+7.5*z/S,6,0,pi*2);mini.fill();
       });
-      mini.save();mini.translate(192+8*cx,112+7.5*cz);mini.rotate(-az);mini.strokeStyle='white';mini.lineWidth=4;
-      mini.strokeRect(-192/lens,-181/lens,384/lens,362/lens);mini.restore();
+      mini.save();mini.translate(192+8*cx/S,112+7.5*cz/S);mini.rotate(-az);mini.strokeStyle='white';mini.lineWidth=4;
+      mini.strokeRect(-192/lens/S,-181/lens/S,384/lens/S,362/lens/S);mini.restore();
     }
     render.pan=(dx,dy)=>{if(auto){tx=render.viewX??tx;tz=render.viewZ??tz;zoom=camera.zoom;}auto=false;shift(dx/zoom,dy/zoom);};
     render.zoom=(f,x=320,y=200)=>{
       if(auto){zoom=camera.zoom;tx=render.viewX??tx;tz=render.viewZ??tz;}
       auto=false;
-      const next=clamp(zoom*f,.76,10);
+      const next=clamp(zoom*f,.32,10);
       shift((x-320)*(1/zoom-1/next),(y-200)*(1/zoom-1/next));zoom=next;
     };
-    render.center=()=>{auto=true;tx=tz=0;angle=.32;zoom=1;};
+    render.center=()=>{auto=true;tx=tz=0;angle=.32;zoom=1/S;};
     render.rotate=d=>angle+=d*pi/6;
-    render.goto=(u,v)=>{auto=false;tx=(u-.5)*48;tz=(v-.5)*30;};
+    render.goto=(u,v)=>{auto=false;tx=(u-.5)*48*S;tz=(v-.5)*30*S;};
     render.closeUp=()=>{auto=false;zoom=5;};
     render.hit=(x,y)=>{
       let best=Infinity,id=0;

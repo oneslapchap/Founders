@@ -1,12 +1,13 @@
 """Settlement history and public, replayable scenes. All clocks use simulation years."""
+import travel
 import random
 import city
 from society import COLORS, side
 
-AGES = ("Founding", "Bronze", "Iron", "Industrial")
+AGES = ("Founding", "Bronze", "Iron", "Industrial", "Aviation")
 ISLES = ("Pearl Cay", "Moon Shoal", "Gull Rock")
 CULTS = ("the Hearth", "the Tide", "the Dawn")
-COST = dict(voyage=3, temple=3, wall=3, catapult=4, tower=3, rebuild=1)
+COST = dict(**travel.COST, voyage=3, temple=3, wall=3, catapult=4, tower=3, rebuild=1)
 
 
 def begin(w):
@@ -45,7 +46,7 @@ def orders(w,a,moves):
         moves["hunt"]="hunt a wolf for 3 meals and protect the herd"
     if c["unrest"]>=2 and c["chief"]!=a["id"]:
         moves["revolt"]="rally against the chief"
-    if c["era"]<3:
+    if c["era"]<(4 if "forecast" in w else 3):
         moves["invent"]="gain 4 knowledge toward the next age"
     if c["faith"] and not c["festival"] and a["food"]>=3:
         moves["festival"]=f"share 1 meal at a festival of {c['faith']} to lower unrest"
@@ -81,7 +82,9 @@ def projects(w,queue,row):
                 continue
             used.add((k,job))
             c["wood"]-=COST.get(job,0)
-        if job=="voyage":
+        if job in travel.COST:
+            travel.construct(c,k,a,d,row)
+        elif job=="voyage":
             if c["explored"]:
                 c["colony"]=True
                 text=f"{name} founded a colony on {ISLES[k]}. Its first cargo arrives in two years."
@@ -220,10 +223,10 @@ def incidents(w,queue,row):
         if (day+k*5+w["seed"])%11==0 and c["wolves"]<3:
             c["wolves"]+=1
             scene(row,"pack",k,f"Tracks by the fence reveal a new wolf near {COLORS[k]}.")
-        if c["era"]<3 and c["knowledge"]>= (6,16,32)[c["era"]]:
+        if c["era"]<(4 if "forecast" in w else 3) and c["knowledge"]>= (6,16,32,55)[c["era"]]:
             c["era"]+=1
             scene(row,"era",k,f"{COLORS[k]} entered the {AGES[c['era']]} Age. "+(
-                "Smiths can now build siege engines.","New ploughs yield an extra meal.","The mill now produces timber every year.")[c["era"]-1])
+                "Smiths can now build siege engines.","New ploughs yield an extra meal.","The mill now produces timber every year.","Engineers can now build airports.")[c["era"]-1])
         if c["era"]>=3:
             c["wood"]+=1
     if day%17==0:
@@ -254,6 +257,8 @@ def history(dawn,w,row):
     for k,c in enumerate(w["camps"]):
         if "era" not in c:
             establish(c)
+            if "forecast" in w:
+                travel.establish(c)
         members=[a for a in w["agents"] if a["alive"] and side(a)==k]
         adults=[a for a in members if a["age"]>=18 and not a.get("jail")]
         old=dawn["camps"][k]["chief"] if k<len(dawn["camps"]) else None

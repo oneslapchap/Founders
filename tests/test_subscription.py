@@ -75,6 +75,36 @@ class Subscription(TestCase):
             self.assertEqual(world["done"],1)
             report.render(world,self.root/"runs"/"42"/mode)
 
+    def test_partial_year_stays_out_of_live_replay(self):
+        for seed,error in enumerate((KeyboardInterrupt(),RuntimeError("usage limit")),42):
+            opts=SimpleNamespace(seed=seed,mode="codex-large",until=1000)
+            folder=self.root/"runs"/str(seed)/opts.mode
+            def decide(req):
+                if decide.calls==3:
+                    raise error
+                decide.calls+=1
+                reply={k:v.get("enum",["A fine day."])[0] for k,v in island.schema(req)["properties"].items()}
+                reply.update(action="farm",family="no")
+                return dict(raw=json.dumps(reply),agent=req["agent"],model=req["model"],ms=1,in_tokens=None,out_tokens=None)
+            decide.calls=0
+            with patch("subscription.decide",side_effect=decide),self.assertRaises(type(error)):
+                run.run(opts)
+            self.assertEqual(json.loads((folder/"world.json").read_text())["done"],1)
+            self.assertTrue((folder/"d002-a01.json").exists())
+            self.assertIn(f"{seed}/codex-large/replay.html",(self.root/"runs/latest.html").read_text())
+            first=(folder/"replay.html").read_bytes()
+            self.assertIn(b'"done":1',first)
+            self.assertNotIn(b'"done":2',first)
+            decide.calls=0
+            opts.until=2
+            with patch("subscription.decide",side_effect=decide):
+                world=run.run(opts)
+            self.assertEqual(decide.calls,1)
+            live=(folder/"replay.html").read_bytes()
+            self.assertIn(b'"done":2',live)
+            report.render(world,folder)
+            self.assertEqual(live,(folder/"replay.html").read_bytes())
+
     def test_failure_stops(self):
         req=island.request((w:=island.new_world(lineup="codex")), w["agents"][0])
         with patch("subscription.check_login"), patch("subscription.invoke") as invoke:

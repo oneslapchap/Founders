@@ -15,7 +15,7 @@ def strike(w,a,victim):
 
 def timber(w,a):
     camp = w["camps"][side(a)]
-    return 2+int("workshop" in camp.get("buildings",[]))+bonus(w,a,"chop")+("axes" in camp["tech"])-(weather(w["day"])=="Flood")
+    return 2+int("workshop" in camp.get("buildings",[]))+bonus(w,a,"chop")+("axes" in camp["tech"])-("Flood" in w["forecast"] if "forecast" in w else weather(w["day"])=="Flood")
 
 
 def orders(world, agent, moves, others):
@@ -39,6 +39,7 @@ def orders(world, agent, moves, others):
         moves["post"] = "spend 3 wood to reduce future attack damage by 1 on your side"
     enemies = [b for b in others if side(b) != team and not pact(world,team,side(b)) and b["age"] >= world["adult_age"] and b["hp"]]
     if enemies:
+        enemies = [b for b in enemies if b["id"] in agent.get("grudges",[])] or enemies
         rival = enemies[(world["day"] + agent["id"]) % len(enemies)]
         damage = strike(world,agent,rival)
         moves["attack"] = (f"hit {rival['name']} ({rival['hp']} health) for {damage}. "

@@ -7,6 +7,7 @@ import unittest
 import chronicle
 import island
 import report
+import travel
 from showcase import showcase
 
 
@@ -44,7 +45,51 @@ class History(unittest.TestCase):
                           "hunt","trial","escape","siege","rebuild","birth"}-kinds)
         self.assertEqual({s["colony"] for s in scenes if s["kind"]=="voyage"},{True,False})
         self.assertTrue(any(r.get("battle",{}).get("siege",{}).get("captured") for r in w["log"]))
-        self.assertTrue(any(c["era"]==3 for c in w["camps"]))
+        self.assertTrue(any(c["era"]==4 for c in w["camps"]))
+        self.assertFalse({"station","rail","airport","train","flight","crossing","road","stable","garage","friends"}-kinds)
+        for row in w["log"]:
+            self.assertEqual(len(row["forecast"]),4)
+            self.assertEqual(row["forecast"],travel.forecast(w["seed"],row["day"]))
+
+    def test_routes_need_two_connected_towns(self):
+        w=village()
+        travel.begin(w)
+        a,b=w["camps"]
+        self.assertNotIn("station",island.request(w,w["agents"][0])["choices"])
+        a.update(era=3,rail=True,station=True)
+        self.assertNotIn("airport",island.request(w,w["agents"][0])["choices"])
+        b.update(era=4,station=True,airport=True)
+        row={"events":[]}
+        travel.service(w,row)
+        self.assertNotIn("departures",row)
+        b.update(rail=True)
+        a.update(era=4,airport=True)
+        travel.service(w,row)
+        self.assertEqual(row["departures"],{"train":[0,1],"flight":[0,1]})
+        self.assertEqual(b["wood"],22)
+
+    def test_roads_and_bridges(self):
+        w=village()
+        travel.begin(w)
+        w=play(w,{1:"road",3:"road",5:"crossing"})
+        c=w["camps"][0]
+        self.assertEqual(c["roads"],1)
+        self.assertEqual(travel.bonus(c,"build"),2)
+        self.assertFalse(travel.route(c,"farm"))
+        w=play(w,{1:"road",3:"stable"})
+        self.assertEqual(travel.bonus(w["camps"][0],"farm"),1)
+
+    def test_betrayal_and_forgiveness(self):
+        w=island.new_world()
+        chronicle.begin(w)
+        travel.begin(w)
+        w=play(w,{1:"befriend"})
+        self.assertEqual(w["agents"][1]["friends"],[1])
+        w=play(w,{1:"steal"})
+        self.assertEqual(w["agents"][1]["friends"],[])
+        self.assertEqual(w["agents"][1]["grudges"],[1])
+        w=play(w,{2:"forgive"})
+        self.assertFalse(w["agents"][1]["grudges"])
 
     def test_expedition_requires_two_years_and_produces_supplies(self):
         w=play(village(),{1:"voyage",3:"voyage"})

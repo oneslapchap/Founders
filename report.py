@@ -31,27 +31,75 @@ def stats(w):
             "Input tokens reported":"N/A" if w["lineup"].startswith("codex") else sum(d["in_tokens"] or 0 for d in ds),
             "Output tokens reported":"N/A" if w["lineup"].startswith("codex") else sum(d["out_tokens"] or 0 for d in ds)}
 
-def render(w,folder):
+def snapshot(state):
+    snap = {k:v for k,v in state.items() if k not in ("log","agents")}
+    snap["agents"] = [{k:v for k,v in a.items() if k!="memory"}
+                      for a in state["agents"] if a["alive"] or a["died"]==state["done"]]
+    return snap
+
+
+def validated_frames(w):
     state=initial_world(w)
-    frames=[]
-    def frame():
-        # Save a villager only through their last turn. Memories are stored once.
-        snap = {k:v for k,v in state.items() if k not in ("log","agents")}
-        snap["agents"] = [{k:v for k,v in a.items() if k!="memory"}
-                          for a in state["agents"] if a["alive"] or a["died"]==state["done"]]
-        frames.append(snap)
-    frame()
+    frames=[snapshot(state)]
     for r in w["log"]:
         state=resolve(state,r["decisions"])
         if state["done"] == DAYS and w["done"] > DAYS:
             continue_village(state)
-        frame()
+        frames.append(snapshot(state))
     if state!=w: raise ValueError("Replay validation failed")
+    return frames
+
+
+def atomic_text(path,text):
+    import tempfile
+    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False,mode="w",encoding="utf-8") as file:
+        tmp=Path(file.name)
+        try:
+            file.write(text)
+            file.close()
+            tmp.replace(path)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+class LiveReplay:
+    """Keep prior frames in memory so publishing never replays previous years."""
+    def __init__(self,w,folder):
+        self.folder=folder
+        self.frames=validated_frames(w)
+        self.linked=False
+        self.link=folder.parents[1]/"latest.html"
+        print("Replay after each completed year", (folder/"replay.html").resolve().as_uri(), flush=True)
+        if w["done"]:
+            self.publish(w)
+
+    def publish(self,w):
+        if len(self.frames)==w["done"]:
+            self.frames.append(snapshot(w))
+        write_replay(w,self.folder,self.frames)
+        if not self.linked:
+            href=(self.folder/"replay.html").relative_to(self.link.parent).as_posix()
+            atomic_text(self.link,f'<meta http-equiv="refresh" content="0;url={href}"><a href="{href}">Open replay</a>')
+            print("Latest experiment",self.link.resolve().as_uri(),flush=True)
+            self.linked=True
+
+
+def render(w,folder):
+    write_replay(w,folder,validated_frames(w))
+    atomic_text(folder/"stats.json",json.dumps(stats(w),indent=2))
+    print("Open",(folder/"replay.html").resolve().as_uri())
+
+
+def write_replay(w,folder,frames):
     text=(ROOT/"index.html").read_text(encoding="utf-8")
     css=(ROOT/"src/style.css").read_text(encoding="utf-8")
     font=base64.b64encode((ROOT/"fonts/DMSans_700Bold.ttf").read_bytes()).decode()
     css=css.replace("../fonts/DMSans_700Bold.ttf","data:font/ttf;base64,"+font)
     text=text.replace('<link rel="stylesheet" href="src/style.css">','<!--'+(ROOT/"fonts/OFL.txt").read_text(encoding="utf-8")+'-->\n<style>'+css+'</style>')
+    for name in ("theme","effects"):
+        data=base64.b64encode((ROOT/"src"/"audio"/(name+".mp3")).read_bytes()).decode()
+        tag=f'id="{name}Data">'
+        text=text.replace(tag,tag+data)
     payload=json.dumps([frames,w["log"],[a["memory"] for a in w["agents"]]],separators=(',',':')).replace('<',r'\u003c')
     script='const [frames,turns,memories]='+payload+''';
     const residents=[];
@@ -65,9 +113,7 @@ def render(w,folder):
     });'''
     text=text.replace('</head>','<script>'+script+'</script></head>')
     text=re.sub(r'<script src="(src/[^"]+)"></script>',lambda m:'<script>\n'+(ROOT/m[1]).read_text(encoding="utf-8")+'\n</script>',text)
-    (folder/"replay.html").write_text(text,encoding="utf-8")
-    (folder/"stats.json").write_text(json.dumps(stats(w),indent=2))
-    print("Open",folder/"replay.html")
+    atomic_text(folder/"replay.html",text)
 
 def compare(folder):
     local_mode = "smol" if (folder/"smol"/"world.json").exists() else "qwen"

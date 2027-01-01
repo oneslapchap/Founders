@@ -6,7 +6,7 @@ Tap a villager or their name on the map for a **5× follow camera**. Use **C** o
 
 ## Watching the island
 
-Double-click **Watch-3D.command** on Mac or run `python3 showcase.py` for a scripted 70-year demonstration. On Windows use `py -3 showcase.py`. The demo starts with Pip and Bea, uses no model calls and writes to `runs/showcase/`. The 3D view uses WebGL 2 with an orthographic camera. Browsers without WebGL 2 fall back to the original flat view.
+Double-click **Watch-3D.command** on Mac or run `python3 showcase.py` for a scripted 80-year demonstration. On Windows use `py -3 showcase.py`. The demo starts with Pip and Bea, uses no model calls and writes to `runs/showcase/`. The 3D view uses WebGL 2 with an orthographic camera. Browsers without WebGL 2 fall back to the original flat view.
 
 Use **Q / E** to orbit, **B** to play the next battle, **Space** to play or pause and **F** to enter film mode. In the default camera the view moves closer as armies assemble. Manual navigation takes priority. **Home** restores the automatic camera.
 
@@ -16,7 +16,19 @@ The director is on by default. It frames the leading event of each year and disp
 
 **Read aloud** uses a local English voice if the browser provides one. Spoken narration pauses above 1.5×. Captions are drawn from the replay and work without a voice. Try years 17, 20, 25, 30, 34, 54 and 63 of the scripted demo for disasters, political upheaval, exploration, siege warfare, a trial and an inheritance.
 
-New launcher experiments record an in-character line with each decision. Local villagers choose a contextual sentence. Codex villagers supply a sentence in their own words. At **3.5× or closer** in manual view, the followed villager or the one nearest the middle of the screen can show a thought bubble every other year, for at most 2.55 seconds. **H** hides labels, bubbles and narration. Select a sidebar card for the full recorded line. Older recordings retain their original rules.
+New launcher experiments record an in-character line with each decision. Local villagers choose a contextual sentence. Codex villagers supply a sentence in their own words. The director occasionally shows one thought during a notable event or random close-up. At **2.5× or closer** in manual view, the followed villager or the villager nearest the center can show a thought for up to 2.55 seconds. **H** hides labels, bubbles and narration. Select a sidebar card for the full recorded line. Older recordings retain their original rules.
+
+**Music** and **Effects** toggle independently. The offline soundtrack follows play and pause. Effects pause above 2× speed. **Newspaper** opens a yearly edition with clickable stories. **Historic map** lets you scrub across years to compare settlements, territory and infrastructure. In the scripted demo, try year 59 for a train and a flight.
+
+## Travel and friendships
+
+The mainland has five times its earlier area. Rivers channel travelers through shallow fords. A three-wood river bridge shortens the well route and adds one well work. This is separate from the shared agricultural bridge between allies.
+
+Each road costs two wood. Road crews connect the well, farms and forest in that order. Roads shorten the journey. A stable costs two wood and adds horses. Industrial settlements with stables can spend five wood on a garage for cars. Horses add one to connected farm and timber yields. Cars add two. A connected well gets one extra work on foot or horseback and two by car.
+
+Industrial towns can build a station and a track to the central junction for three wood each. At 55 knowledge the Aviation age unlocks airports for six wood each. Rail needs two populated towns with stations and tracks. Flights need two populated towns with airports. Each year a train delivers two timber and a plane delivers two meals to a hungry resident where those networks exist. Destinations rotate.
+
+Befriending a neighbor or giving food creates a friendship. A friend with at least three meals can share one before dinner. Successful attacks, thefts and raids can break friendships and leave a grudge. Fighters prioritize eligible rivals they resent. A villager can forgive a neighbor. Open a villager card for names.
 
 ## Settlement history
 
@@ -80,7 +92,7 @@ Housing gives children priority. Build the first home to unlock services. Each s
 | Barter | Set aside two wood for three years. Another settlement can buy it for two meals. Unsold wood returns to storage. |
 | Territory | The available flag rotates between fields, forest and ford. The side with the most claims takes it. Ties leave ownership unchanged. Each site adds one food, wood or well work respectively. |
 | Diplomacy | Chiefs can agree to five years of peace or ten years of mutual defense. Allied chiefs can each spend two wood on a permanent bridge that protects farming and adds one meal per harvest. |
-| Seasons | Each season lasts ten years. Years 4–9 bring spring drought, summer heat, autumn floods or winter frost. Ordinary crops need a well, irrigation or bridge during those years. Heat and frost reduce base yields without irrigation. Floods reduce timber by one. |
+| Seasons | Spring, summer, autumn and winter each take a quarter of every year. Years 4–9 of each ten-year well cycle bring summer drought or heat, autumn floods or winter frost. Ordinary crops need a well, irrigation or bridge during those years. Heat and frost reduce base yields without irrigation. Floods reduce timber by one. |
 | Granaries | Three wood builds a store for up to twelve meals. It collects personal surpluses above five meals and feeds hungry residents. Coordinated raids every tenth year take stored meals first. |
 | Cattle | Taming costs one wood and one meal. Each pair produces a meal of milk daily and an unpaired cow produces milk on odd years. Herds with a pair add one calf every fifth year up to six cattle. |
 | Research | Spend two wood per discovery. Axes improve timber yield, irrigation protects and improves harvests, and masonry reduces attack damage by one, down to a minimum of one. |

@@ -5,14 +5,16 @@ from pathlib import Path
 import webbrowser
 
 import chronicle
+import travel
 from island import new_world, request, resolve, schema
 from report import render
 
 
-def showcase(years=70):
+def showcase(years=80):
     world = new_world(lineup="demo")
     world["campaign"] = True
     chronicle.begin(world)
+    travel.begin(world)
     for year in range(1, years+1):
         decisions = []
         assigned=set()
@@ -40,6 +42,14 @@ def showcase(years=70):
                     plan+=["festival"]
             if year in (39,47,54,60) and agent["id"] in (3,5,7):
                 plan.insert(0,"steal")
+            if year==29 and agent["id"]==3:
+                plan.insert(0,"befriend")
+            if year>=46:
+                plan[0:0]=["garage","stable","road","crossing"]
+            if year>=56:
+                plan[0:0]=["airport","rail","station","invent"]
+            if year>=62 and year%5==2:
+                plan.insert(0,"befriend")
             special=[v for v in plan if (k,v) not in assigned]
             priority = ("ask", "escape", *special, *jobs, "farm", "rest")
             action = next(job for job in priority if job in req["choices"])

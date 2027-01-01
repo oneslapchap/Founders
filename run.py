@@ -5,6 +5,7 @@ from contextlib import closing
 from engines import Engine
 import subscription
 import chronicle
+import travel
 from island import valid_reply, continue_village, new_world, request, resolve, DAYS, FOUNDERS, LOCAL_MODELS, MODELS, CLOUD_MODES, CODEX_MODES, schema as decision_schema
 
 ROOT = Path(__file__).resolve().parent
@@ -61,6 +62,7 @@ def run(o):
         if o.mode not in CLOUD_MODES and not (folder/"d001-a01.json").exists():
             w["campaign"]=True
             chronicle.begin(w)
+            travel.begin(w)
         if o.mode in CODEX_MODES:
             model = subscription.selected_model()
             for person in w["agents"]:
@@ -74,6 +76,8 @@ def run(o):
         raise ValueError("Checkpoint mismatch")
     unit = "Year" if "calendar" in w else "Day"
     target = o.until
+    from report import LiveReplay
+    live=LiveReplay(w,folder) if o.mode in CODEX_MODES or o.mode in LOCAL_MODELS else None
     if w["done"] < target:
         continue_village(w)
     if w["over"] or w["done"] >= target:
@@ -136,6 +140,8 @@ def run(o):
             decisions.append(d)
         w=resolve(w,decisions)
         save(state,w)
+        if live:
+            live.publish(w)
         if w["done"] < target:
             continue_village(w)
         print(unit+" %d saved | %d alive | %.1fs"%(w["done"],sum(a["alive"] for a in w["agents"]),time.monotonic()-start),flush=True)
@@ -182,7 +188,18 @@ def main():
         folder.mkdir(parents=True,exist_ok=True)
         with (folder/(o.mode+".lock")).open("a+b") as lock:
             lock_run(lock)
-            w=run(o)
+            try:
+                w=run(o)
+            except (KeyboardInterrupt, SystemExit, Exception):
+                folder_mode=folder/o.mode
+                if (folder_mode/"world.json").exists():
+                    checkpoint=json.loads((folder_mode/"world.json").read_text(encoding="utf-8"))
+                    if checkpoint["done"]:
+                        from report import render
+                        print("Last completed year",checkpoint["done"],flush=True)
+                        render(checkpoint,folder_mode)
+                print(f"Resume with python3 run.py {o.mode} --seed {o.seed} --until {o.until}",flush=True)
+                raise
             if not any(a["alive"] for a in w["agents"]):
                 print(f"Village extinct in {w.get('calendar','day')} {w['done']}. No villagers remain to take turns.")
             from report import render
@@ -191,5 +208,5 @@ def main():
 if __name__=="__main__":
     signal.signal(signal.SIGTERM,lambda *_:sys.exit(1))
     try: main()
-    except KeyboardInterrupt: sys.exit("Paused. Repeat the command to resume.")
-    except Exception as e: sys.exit("Stopped. %s. Repeat the command to resume."%e)
+    except KeyboardInterrupt: sys.exit("Paused.")
+    except Exception as e: sys.exit("Stopped. %s."%e)

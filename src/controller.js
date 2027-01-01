@@ -2,13 +2,16 @@
   'use strict';
   const $=id=>document.getElementById(id), I=window.icon;
   const replay=window.CRUMB_RECORDING, draw=window.createWorld($('island'));
+  const sound=window.createSound();
   const model=t=>replay[0].lineup.startsWith('codex')?'Codex · '+escape(t):t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M'?'Qwen3 · 32B':t==='smollm:135m'?'SmolLM · 135M':t==='qwen3:8b'?'Qwen3 · 8B':t==='qwen3:0.6b'?'Qwen3 · 0.6B':t==='qwen3:4b'?'Qwen3 · 4B':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
-  const move={voyage:'Set sail',invent:'Invent',hunt:'Hunt',temple:'Temple',festival:'Festival',revolt:'Revolt',serve:'Sentence',escape:'Escape',wall:'Wall',catapult:'Catapult',tower:'Siege tower',rebuild:'Rebuild',ask:'Ask',wait:'Wait',raid:'Raid',farm:'Farm',give:'Give',steal:'Steal',build:'Well',
+  const move={station:'Station',rail:'Railway',airport:'Airport',road:'Road',stable:'Stable',garage:'Garage',crossing:'River bridge',befriend:'Befriend',forgive:'Forgive',
+    voyage:'Set sail',invent:'Invent',hunt:'Hunt',temple:'Temple',festival:'Festival',revolt:'Revolt',serve:'Sentence',escape:'Escape',wall:'Wall',catapult:'Catapult',tower:'Siege tower',rebuild:'Rebuild',ask:'Ask',wait:'Wait',raid:'Raid',farm:'Farm',give:'Give',steal:'Steal',build:'Well',
     house:'House',townhouse:'Townhouse',clinic:'Clinic',school:'School',workshop:'Workshop',bakery:'Bakery',
     attack:'Attack',guard:'Guard',rest:'Recover',chop:'Chop wood',post:'Guard post',cabin:'Cabin',
     trade:'Trade',offer:'Offer wood',claim:'Claim land',granary:'Granary',tame:'Herd cattle',research:'Research',
     truce:'Truce',alliance:'Alliance',bridge:'Bridge',migrate:'Migrate',settle:'Settle'};
-  const symbol={voyage:'flag',invent:'flask',hunt:'sword',temple:'house',festival:'heart',revolt:'flag',serve:'shield',escape:'people',wall:'shield',catapult:'hammer',tower:'hammer',rebuild:'house',ask:'heart',wait:'bread',raid:'theft',farm:'bread',give:'heart',steal:'theft',build:'hammer',
+  const symbol={station:'house',rail:'hammer',airport:'house',road:'hammer',stable:'house',garage:'house',crossing:'hammer',befriend:'heart',forgive:'heart',
+    voyage:'flag',invent:'flask',hunt:'sword',temple:'house',festival:'heart',revolt:'flag',serve:'shield',escape:'people',wall:'shield',catapult:'hammer',tower:'hammer',rebuild:'house',ask:'heart',wait:'bread',raid:'theft',farm:'bread',give:'heart',steal:'theft',build:'hammer',
     house:'house',townhouse:'house',clinic:'heart',school:'scroll',workshop:'hammer',bakery:'bread',
     attack:'sword',guard:'shield',rest:'heart',chop:'wood',post:'shield',cabin:'house',trade:'crate',offer:'wood',
     claim:'flag',granary:'crate',tame:'bread',research:'flask',truce:'scroll',alliance:'scroll',bridge:'hammer',migrate:'people',settle:'house'};
@@ -77,16 +80,20 @@
     open(colors[index]+' '+(camp.buildings?stage:'settlement'),
       '<p>'+people.length+' residents · Chief '+escape(chief)+' · '+(move[camp.priority]||'No priority')+'</p>'+
       (army?'<h3>Army</h3><p>'+army.wins+' wins in '+army.battles+' battles. Last deployed '+army.size+' soldiers in '+army.formation+' in year '+army.year+'.</p>':'')+
-      (camp.era!=null?'<h3>History</h3><p>'+['Founding','Bronze','Iron','Industrial'][camp.era]+' age · '+camp.knowledge+' knowledge<br>'+camp.regime+' · House '+escape(camp.dynasty||chief)+' · Unrest '+camp.unrest+'/6<br>Faith · '+(camp.faith||'None')+' · Wolves '+camp.wolves+'<br>Wall '+camp.wall+'/3'+(camp.tower?' · Siege tower':'')+(camp.catapult?' · Catapult':'')+(camp.occupation?' · Occupied by '+colors[camp.occupation.owner]:'')+'<br>Overseas · '+(camp.colony?'Colony':camp.explored?'Island charted':'Uncharted')+' · Ruins '+camp.ruins.length+'</p>':'')+
+      (camp.era!=null?'<h3>History</h3><p>'+['Founding','Bronze','Iron','Industrial','Aviation'][camp.era]+' age · '+camp.knowledge+' knowledge<br>'+camp.regime+' · House '+escape(camp.dynasty||chief)+' · Unrest '+camp.unrest+'/6<br>Faith · '+(camp.faith||'None')+' · Wolves '+camp.wolves+'<br>Wall '+camp.wall+'/3'+(camp.tower?' · Siege tower':'')+(camp.catapult?' · Catapult':'')+(camp.occupation?' · Occupied by '+colors[camp.occupation.owner]:'')+'<br>Overseas · '+(camp.colony?'Colony':camp.explored?'Island charted':'Uncharted')+' · Ruins '+camp.ruins.length+'</p>':'')+
       district+'<h3>Supplies</h3><p>'+camp.wood+' wood · '+camp.trees.filter(d=>d<=w.day).length+' mature trees · '+camp.herd+' cattle · '+camp.grain+' stored meals</p>'+
       '<p>'+camp.cabins+' cabins · '+(camp.post?'Guard post':'No guard post')+' · '+(camp.granary?'Granary':'No granary')+'</p>'+
       '<h3>Territory and research</h3><p>Land owned · '+(land.join(', ')||'None')+'<br>Research · '+(camp.tech.join(', ')||'None')+'</p>'+
       '<h3>Market and diplomacy</h3><p>'+(deals.join('<br>')||'No agreements or open offers.')+'</p>'+
+      (camp.roads!=null?'<h3>Transport</h3><p>Roads '+camp.roads+'/3 · '+(camp.garage?'Cars':camp.stable?'Horses':'On foot')+
+        (camp.crossing?' · River bridge':'')+(camp.station?' · Station':'')+(camp.rail?' · Railway':'')+(camp.airport?' · Airport':'')+
+        '<br>Arrivals · '+(camp.train||0)+' trains · '+(camp.flight||0)+' flights</p>':'')+
       '<h3>Residents</h3><p>'+people.map(a=>escape(a.name)+' · '+(skills(a).join(', ')||(a.age<w.adult_age?'Child':'Villager'))+' · '+a.hp+'/4 HP').join('<br>')+'</p>');
   }
   const story=window.createStory(replay,i=>{
     center();seek(i+.08);play(replay.length-1);
   });
+  window.createArchive({$,open,replay,story,escape,team,paint,colors,year:()=>day()});
   function toggleStory(){
     if(story.enabled)story.director(false);
     else {center();story.director(true);}
@@ -139,7 +146,7 @@
       $('events').textContent='Drought starts in '+unit+' 4. The shared well needs '+w.needed+' units of work. Two missed dinners in a row are fatal.';
     }
     $('ledger').textContent=w.done?'View '+w.agents.reduce((n,a)=>n+a.calls,0)+' decisions':'Meet the models';
-    idle={...w,dry:!!row?.dry};
+    idle={...w,forecast:row?.forecast||w.forecast,dry:!!row?.dry};
   }
   function inspect(id){
     if(!w)return;
@@ -147,6 +154,8 @@
     selected=id;
     const days=w.log.filter(r=>r.decisions.some(d=>d.request.agent===a.id)).reverse();
     open(escape(a.name),'<p><strong>'+model(a.model)+'</strong> · Agent #'+a.id+' · '+a.calls+(a.calls===1?' call':' calls')+'</p>'+
+      ['friends','grudges'].map(key=>a[key]?.length?'<p><strong>'+(key==='friends'?'Friends':'Grudges')+'</strong> · '+
+        a[key].map(i=>escape(w.agents[i-1].name)+(w.agents[i-1].alive?'':' †')).join(', ')+'</p>':'').join('')+
       (a.house?'<p>House '+escape(a.house)+(a.jail?' · Prison term '+a.jail:'')+'</p>':'')+
       (a.campaigns?'<p>Army service · '+a.campaigns+' battles'+(a.campaigns>=3?' · Veteran':'')+'</p>':'')+
       (a.skills?'<p>'+colors[team(a)]+' · Age '+a.age+' · '+a.hp+'/4 HP · '+(skills(a).join(', ')||'Learning')+'</p>':'')+
@@ -203,7 +212,7 @@
             outcome:d.outcome,loot:d.loot,lot:d.lot,tree:d.tree,damage:d.damage,site:d.request.site,
             nextTeam:team(next.agents[a.id-1]),nextHp:next.agents[a.id-1].hp,harvest:d.harvest??row.yield});
         }
-        trip={...w,agents,row,newborns:next.agents.slice(w.agents.length),battle:row.battle,dry:row.dry,nextCamps:next.camps,nextLand:next.land,nextBridges:next.bridges,
+        trip={...w,forecast:row.forecast,agents,row,newborns:next.agents.slice(w.agents.length),battle:row.battle,dry:row.dry,nextCamps:next.camps,nextLand:next.land,nextBridges:next.bridges,
           builders:row.finished?w.needed-w.work:Math.max(0,next.work-w.work)};
         climate();
         setStatus(story.enabled?'':title+' '+row.day+' · '+(row.battle?'War council · '+row.battle.site:row.decisions.length<=4?
@@ -216,6 +225,7 @@
     }
   }
   function play(end){
+    sound.unlock();
     if(w.over)reset();
     stopAt=end;
     playing=true;
@@ -369,7 +379,14 @@
     }
     lastTime=t;
     story.update(trip,position-w.done,playing,labels,Number($('speed').value));
-    draw(trip||idle,position-w.done,position*turnMs/1000,selected,+$('camera').value,labels);
+    const frame=trip||idle,p=trip?position-w.done:w.done?1:0;
+    if(frame.forecast){
+      const quarter=Math.min(3,Math.floor(p*4));
+      const badge=['Spring','Summer','Autumn','Winter'][quarter]+' · '+frame.forecast[quarter];
+      if($('weather').textContent!==badge)$('weather').textContent=badge;
+    }
+    sound.tick(frame,p,playing,Number($('speed').value));
+    draw(frame,p,position*turnMs/1000,selected,+$('camera').value,labels);
     requestAnimationFrame(loop);
   }
   async function init(){

@@ -2,9 +2,19 @@
 
 **Try the 3D view immediately** by opening **Watch-3D.command** on Mac, or run `python3 showcase.py` (`py -3 showcase.py` on Windows). This scripted demo needs no Ollama or Codex account. Press **B** to jump to a battle, click a villager to follow, scroll to zoom and press **Q / E** to rotate. [See the controls, dialogue and army rules](MECHANICS.md#watching-the-island).
 
-**Watch the story** with **Chapters → Play highlights**. The director follows the action and narrates from the recorded history. **N** skips to the next scene. **Read aloud** uses an installed English voice at 1× or slower. Follow a villager for occasional close-up thought bubbles. **Home** returns to the director.
+**Watch the story** with **Chapters → Play highlights**. The director follows the action and narrates from the recorded history. **N** skips to the next scene. **Read aloud** uses an installed English voice at 1× or slower. Thought bubbles appear occasionally in director mode or close up. Music and effects have separate switches. Use **Newspaper** and **Historic map** to browse the recorded years. **Home** returns to the director.
 
 Use the normal launcher for new AI experiments. Existing HTML recordings are standalone snapshots. To rebuild an old replay with the new viewer, target an already completed year, for example `python3 run.py smol --seed 42 --until 1` for an existing SmolLM seed 42 with at least one completed year. This preserves the recorded rules and choices.
+
+## Overnight play and recovery
+
+For a fresh long-memory experiment, select **3** and enter **1000**. Check the model name printed at launch. Each living villager uses one Codex decision per year. A thousand years is the target, and usage limits or extinction can end the run sooner.
+
+The launcher prints a permanent local replay URL for the seed. After the first complete year, open `runs/latest.html` in your browser or run `open runs/latest.html` on Mac. This shortcut points to the most recently started or resumed local or Codex experiment with a completed year. Refresh the replay tab to see new years. No web server is required.
+
+Press **Control+C** once to stop. If Codex fails or hits a usage limit, the same checkpoint remains available. Each completed year replaces the world and the standalone replay. Decisions from the unfinished year stay on disk for resuming and are excluded from playback. If the run stops before year one finishes there is no new replay yet.
+
+To resume after your allowance resets, use the exact command printed by the launcher, such as `python3 run.py codex-large --seed 42 --until 1000`. Choosing a launcher option again starts a fresh experiment. Keep the Mac plugged in with its lid open overnight.
 
 ## Quick start on an M5
 
@@ -118,7 +128,7 @@ For example, resume option 3 on seed 42 through year 100 with `python3 run.py co
 
 - Both islands begin with two adults aged 20 and nine meals each. Every living villager receives one decision request per turn with the same rules, their trait, two recent memories, public conditions and one neighbor. The game selects targets. The AI selects from legal actions.
 - [Settlement rules and camera controls](MECHANICS.md) cover woodcutting, combat, specialist jobs, markets, territory, diplomacy, weather, granaries, cattle, research, elections and migration. Click a settlement flag in the replay for its current resources and agreements.
-- Farms normally yield two meals. Bad weather in years 4–9 of each ten-year season stops ordinary crops unless a well, irrigation or a bridge protects the crop. Parents with two or fewer meals and adults who missed dinner prioritize farming and foraging when able. See [food rules](MECHANICS.md). The shared well needs 1.5 times the season's initial population in work, rounded up. It takes effect the next year and resets each season.
+- Farms normally yield two meals. Bad weather in years 4–9 of each ten-year well cycle stops ordinary crops unless a well, irrigation or a bridge protects the crop. Parents with two or fewer meals and adults who missed dinner prioritize farming and foraging when able. See [food rules](MECHANICS.md). The shared well needs 1.5 times the cycle's initial population in work, rounded up. It takes effect the next year and resets each cycle.
 - Eligible adults have at least four meals each, fewer than three dependent children and no pending child. They are paired by a seeded shuffle. Each can vote yes or no separately from the work decision. Two yes votes cost one meal each. One year later a child joins with those two meals if either parent survives. There is no immigration. This is an abstract population game with no ancestry exclusions.
 - The birth appears in the preceding evening recap. The first child can act in year two. Children can wait or ask for help. When out of food, either choice draws a spare meal from a surviving parent after the parent's dinner if available. Children become adults at 18. They inherit one trait with a 20% chance of mutation. Traits influence the prompt only.
 - Everyone eats one meal each turn. Two consecutive missed meals cause death. Natural lifespans range from 72 to 88 years and average about 80. The limit including reserved births is 100 for SmolLM and standard GPT or 500 for large GPT. Growth depends on choices. No child is guaranteed.

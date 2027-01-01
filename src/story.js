@@ -1,6 +1,9 @@
 /* A replay editor that only narrates facts from the recorded simulation. */
 (() => {
   const titles={
+    station:'A railway station',rail:'Track to the junction',airport:'An airport opens',train:'Timber by rail',flight:'An air delivery',
+    road:'A new road',stable:'Horses on the road',garage:'The motor age',crossing:'A river bridge',
+    friends:'New friends',grudge:'A grudge begins',rescue:'A shared dinner',peace:'Forgiveness',
     birth:'A new generation',death:'A farewell',era:'A new age',voyage:'Beyond the reef',
     revolution:'A government falls',dynasty:'Succession',election:'Changing hands',
     hunt:'The hunt',wolves:'A wolf raid',pack:'Tracks in the grass',trial:'The verdict',
@@ -10,9 +13,9 @@
     landmark:'A town takes shape',well:'Water at last',alliance:'A pact',attack:'A clash',
     betrayal:'Betrayal',close:'Life on the island',hunger:'Empty cupboards',discovery:'New knowledge'
   };
-  const priority=['revolution','eruption','tsunami','siege','dynasty','escape','trial','voyage','festival',
+  const priority=['revolution','eruption','tsunami','siege','flight','train','airport','rail','station','crossing','road','stable','garage','grudge','rescue','peace','dynasty','escape','trial','voyage','festival',
     'battle','temple','era','betrayal','death','alliance','rebuild','hunt','wolves','birth','founders',
-    'election','fortify','discovery','theft','well','landmark','pack','attack','hunger','close'];
+    'election','fortify','discovery','theft','well','landmark','pack','attack','hunger','friends','close'];
   const side=a=>a.team??(a.id-1)%2;
   const colors=['Red','Blue','Gold'];
   function scenes(row,before,after){
@@ -157,7 +160,7 @@
       const next=highlights.find(n=>n>Math.floor(position));
       return next??all.length;
     }
-    return {director,next,update,cancel,advance,setMontage,battle(i){
+    return {all,titles,visit,director,next,update,cancel,advance,setMontage,battle(i){
       setMontage(false);
       const j=all[i].findIndex(s=>['battle','siege'].includes(s.kind));
       chosen={i,j};
