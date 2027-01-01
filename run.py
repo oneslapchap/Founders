@@ -42,7 +42,7 @@ def run(o):
     folder=ROOT/"runs"/str(o.seed)/o.mode
     folder.mkdir(parents=True,exist_ok=True)
     state=folder/"world.json"
-    w=json.loads(state.read_text()) if state.exists() else new_world(2,o.seed,o.mode)
+    w=json.loads(state.read_text(encoding="utf-8")) if state.exists() else new_world(2,o.seed,o.mode)
     if w["lineup"]!=o.mode or w["seed"]!=o.seed:
         raise ValueError("Checkpoint mismatch")
     if w["over"] or w["done"]>=o.until:
@@ -53,7 +53,7 @@ def run(o):
         key=os.getenv("OPENAI_API_KEY") or getpass.getpass("OpenAI API key (hidden): ").strip()
         if not key: raise ValueError("Missing API key")
     meter=folder/"attempts.json"
-    attempts=json.loads(meter.read_text()) if meter.exists() else 0
+    attempts=json.loads(meter.read_text(encoding="utf-8")) if meter.exists() else 0
     with ExitStack() as stack:
         servers={}
         while not w["over"] and w["done"]<o.until:
@@ -65,7 +65,7 @@ def run(o):
                 req=request(w,a)
                 path=folder/("d%03d-a%02d.json"%(w["day"],i))
                 if path.exists():
-                    d=json.loads(path.read_text())
+                    d=json.loads(path.read_text(encoding="utf-8"))
                     validate(req,d)
                 else:
                     print("Day %3d | %s | %s"%(w["day"],o.mode,a["name"]),flush=True)
@@ -103,6 +103,16 @@ def run(o):
             print("Day %d saved | %d alive | %.1fs"%(w["done"],sum(a["alive"] for a in w["agents"]),time.monotonic()-start),flush=True)
     return w
 
+def lock_run(lock):
+    # Closing the descriptor releases the lock, including on an interrupted run.
+    if os.name=="nt":
+        import msvcrt
+        lock.seek(0)
+        msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+    else:
+        import fcntl
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode",choices=["demo","local","cloud","compare"])
@@ -120,10 +130,9 @@ def main():
         from report import compare
         compare(folder)
     else:
-        import fcntl
         folder.mkdir(parents=True,exist_ok=True)
-        with (folder/(o.mode+".lock")).open("w") as lock:
-            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        with (folder/(o.mode+".lock")).open("a+b") as lock:
+            lock_run(lock)
             w=run(o)
             from report import render
             render(w,folder/o.mode)

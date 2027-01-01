@@ -1,13 +1,62 @@
-# Founders for Mac
+FOUNDERS | WINDOWS QUICK START
+Intel Mac mini running Windows | Two founders per experiment
 
-Extract the entire ZIP into a new folder. In Terminal type cd followed by a space, drag the extracted Founders-Git folder into Terminal and press Return. Keep the hidden .git folder for history.
+1. Extract the entire Founders-Windows.zip using Extract All in File Explorer.
+   Use a new writable local folder, for example C:\Games\Founders-Windows.
+   Do not run scripts inside the ZIP or copy in old 20-person checkpoints.
+   Use winver to check Windows. Ollama requires Windows 10 22H2 or newer.
+   For an instant preview, open examples\Founders-Pilot.html. No install needed.
 
-Install Python 3.9+ and Ollama as described in README.md. For Git install Apple's command line tools if macOS asks. No pip dependencies. Start the menu with
+2. Double-click Setup-Windows.cmd if you need prerequisites.
+   Choose Y for each missing program. It uses winget and prompts before installing.
+   If a command fails or winget is missing, use the official installers instead.
+   Python 3.12 x64 recommended, enable Add Python to PATH if offered.
+   https://www.python.org/downloads/windows/
+   https://ollama.com/download/windows
+   https://git-scm.com/download/win
+   Python runs the program. Ollama is only needed for local AI. Git is optional.
+   No pip packages, Visual Studio, WSL, Bash or PowerShell policy changes needed.
+   Allow at least 6 GB free for installation, model and results. Leave room for OBS.
+   Open Ollama once after installation. Close and reopen the launcher after installs.
 
-```bash
-bash Start.command
-```
+3. Double-click Start-Windows.cmd. Enter a menu number and press Enter.
+   1  Check Python, run offline tests and check for Ollama and Git.
+   2  Rehearse with a random demo. This is not AI footage.
+   3  Start the local AI pilot through day ten. First use downloads smollm2:360m
+      through Ollama (about 725 MB). Keep the PC online for this download.
+      Check Task Manager > Performance > Memory. Do not start your own model chat.
+   5  Optional paid GPT one-day pilot. Read the API notes below before running.
+   4  Resume local and finish through day 100 or extinction.
+   6  Continue paid GPT through day ten. Check usage before continuing.
+   7  Finish paid GPT through day 100 or extinction.
+   8  Compare after BOTH finish. View population, survivor counts and other outcomes.
+   9  Open the included real Linux pilot from examples.
+   L  Open your local replay. G opens your GPT replay. F opens the results folder.
+   Q  Quit when back at the menu.
 
-Run it again to select the next step. Start with option 9 for the recorded example, then 1 for checks, 2 for a random rehearsal and 3 for ten local days. Use 5 for one paid GPT day. Check usage. Finish local with 4. Use 6 and 7 for GPT only if you want to pay for more requests. Use 8 to compare finished experiments. Costs depend on usage. The cloud key goes into a hidden prompt.
+4. Paid GPT setup, only for options 5, 6 and 7
+   Set up separate OpenAI API billing, confirm access to gpt-6-luna and create a key.
+   https://platform.openai.com/settings/organization/billing/overview
+   https://platform.openai.com/api-keys
+   https://platform.openai.com/usage
+   Capture no video while pasting your key. Type PAID only if ready to incur charges.
+   Paste the key only at the hidden API key prompt, then press Enter. Per-run prompts
+   are normal. OPENAI_API_KEY is used automatically if present. Never save a key in Git.
+   The 2 / 100 / 10000 caps count cumulative attempts for seed 42, not dollars.
+   A failed request may count or incur a charge. Review usage after each pilot.
+   ChatGPT subscription credits do not cover the API.
 
-See README.md for manual commands, checkpoints, troubleshooting, GitHub and filming. VIDEO.md has the script. AI-HANDOFF.md is the brief for another assistant. This source is ready to push. Private runs and recordings need separate backups.
+5. Results and recovery
+   The launcher requests that Windows stay awake while working. Keep the computer on.
+   You can stop with Ctrl+C. Let the process close, then reopen Start-Windows.cmd.
+   Pick the same option to resume from saved decisions or a higher stage to continue.
+   A request in flight might be repeated. Completed days persist in world.json.
+   Results are under runs\42\local and runs\42\cloud, each with a replay.html.
+   runs\42\comparison.html links to both replays. Back up runs separately from Git.
+   The app runs inference first and opens the animated replay at the end of each stage.
+   For troubleshooting, commands, filming and GitHub instructions see README.md.
+
+6. Filming
+   Open the HTML playback in a browser. Space steps one day, A toggles automatic
+   playback, F toggles film mode, Family shows generations. Click a person to inspect
+   decisions. Use OBS to capture the browser after the run. See VIDEO.md for narration.

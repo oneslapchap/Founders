@@ -34,21 +34,21 @@ def render(w,folder):
         state=resolve(state,r["decisions"])
         frame()
     if state!=w: raise ValueError("Replay validation failed")
-    text=(ROOT/"index.html").read_text()
-    css=(ROOT/"src/style.css").read_text()
+    text=(ROOT/"index.html").read_text(encoding="utf-8")
+    css=(ROOT/"src/style.css").read_text(encoding="utf-8")
     font=base64.b64encode((ROOT/"fonts/DMSans_700Bold.ttf").read_bytes()).decode()
     css=css.replace("../fonts/DMSans_700Bold.ttf","data:font/ttf;base64,"+font)
-    text=text.replace('<link rel="stylesheet" href="src/style.css">','<!--'+(ROOT/"fonts/OFL.txt").read_text()+'-->\n<style>'+css+'</style>')
+    text=text.replace('<link rel="stylesheet" href="src/style.css">','<!--'+(ROOT/"fonts/OFL.txt").read_text(encoding="utf-8")+'-->\n<style>'+css+'</style>')
     payload=json.dumps([frames,w["log"]],separators=(',',':')).replace('<',r'\u003c')
     script='const [frames,days]='+payload+';window.CRUMB_RECORDING=frames.map((f,i)=>({...f,log:days.slice(0,i),over:i===frames.length-1}));'
     text=text.replace('</head>','<script>'+script+'</script></head>')
-    text=re.sub(r'<script src="(src/[^"]+)"></script>',lambda m:'<script>\n'+(ROOT/m[1]).read_text()+'\n</script>',text)
+    text=re.sub(r'<script src="(src/[^"]+)"></script>',lambda m:'<script>\n'+(ROOT/m[1]).read_text(encoding="utf-8")+'\n</script>',text)
     (folder/"replay.html").write_text(text,encoding="utf-8")
     (folder/"stats.json").write_text(json.dumps(stats(w),indent=2))
     print("Open",folder/"replay.html")
 
 def compare(folder):
-    a,b=[json.loads((folder/m/"world.json").read_text()) for m in ("local","cloud")]
+    a,b=[json.loads((folder/m/"world.json").read_text(encoding="utf-8")) for m in ("local","cloud")]
     if (a["lineup"],b["lineup"])!=("local","cloud") or a["seed"]!=b["seed"] or a["initial"]!=b["initial"]:
         raise ValueError("Incompatible runs")
     if not (a["over"] and b["over"]):

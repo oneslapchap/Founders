@@ -103,4 +103,4 @@ class Game(unittest.TestCase):
                 for _ in range(2):w=pick(w,lambda r:"build")
                 run.save(f/mode/"world.json",w)
             report.compare(f)
-            self.assertIn("Draw",(f/"comparison.html").read_text())
+            self.assertIn("Draw",(f/"comparison.html").read_text(encoding="utf-8"))

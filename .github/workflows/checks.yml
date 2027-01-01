@@ -11,3 +11,13 @@ jobs:
       - run: python3 -m unittest discover -s tests
       - run: python3 run.py demo > /dev/null
       - run: for f in src/*.js; do node --check "$f"; done
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -B launcher.py 1
+      - run: python -B run.py demo
+      - run: git status --short

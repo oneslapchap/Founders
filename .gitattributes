@@ -2,3 +2,5 @@
 *.command text eol=lf
 *.py text eol=lf
 *.ttf binary
+*.cmd text eol=crlf
+WINDOWS.txt text eol=crlf

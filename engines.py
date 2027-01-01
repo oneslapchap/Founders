@@ -16,6 +16,14 @@ LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def executable():
+    if os.name == "nt":
+        location = Path(os.environ.get("LOCALAPPDATA",Path.home()/"AppData"/"Local"))/"Programs"/"Ollama"/"ollama.exe"
+        if location.is_file():
+            return str(location)
+        path=shutil.which("ollama.exe")
+        if not path:
+            raise RuntimeError("Install Ollama from https://ollama.com/download/windows and restart Start-Windows.cmd")
+        return path
     path = shutil.which("ollama")
     if not path:
         for location in ("/Applications/Ollama.app/Contents/Resources/ollama",
@@ -49,9 +57,11 @@ class Engine:
         root = Path(__file__).resolve().parent / "logs"
         root.mkdir(exist_ok=True)
         self.path = root / ("agent-%02d.log" % agent)
+        options = (dict(creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW)
+                   if os.name == "nt" else dict(start_new_session=True))
         with self.path.open("ab") as log:
             self.proc = subprocess.Popen([executable(), "serve"], env=self.env,
-                                         stdout=log, stderr=log, start_new_session=True)
+                                         stdout=log, stderr=log, **options)
         try:
             until = time.monotonic() + 25
             while self.proc.poll() is None and time.monotonic() < until:
@@ -108,6 +118,18 @@ class Engine:
 
     def close(self):
         if self.proc.poll() is not None:
+            return
+        if os.name == "nt":
+            # Terminate only this private service and its model runner.
+            try:
+                taskkill = Path(os.environ.get("SystemRoot",r"C:\Windows"))/"System32"/"taskkill.exe"
+                subprocess.run([str(taskkill),"/PID",str(self.proc.pid),"/T","/F"],
+                               stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=8)
+                self.proc.wait(timeout=3)
+            except (OSError,subprocess.TimeoutExpired):
+                if self.proc.poll() is None:
+                    self.proc.kill()
+                    self.proc.wait()
             return
         try:
             os.killpg(self.proc.pid, signal.SIGTERM)
