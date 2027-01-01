@@ -15,3 +15,12 @@ island-*.json
 *.mp4
 *.log
 runs/
+*.pem
+*.key
+credentials*.json
+secrets/
+models/
+*.bundle
+*.zip
+.idea/
+.vscode/

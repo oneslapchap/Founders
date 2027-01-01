@@ -2,6 +2,8 @@
 
 This is a new edition of Twin Islands for the 2018 Intel Mac mini. Use the Founders folder on its own. Leave earlier projects and their runs untouched. The initial pair is Pip and Bea on both islands. Red and blue are factions within each island. One experiment uses local SmolLM2 360M, the other uses GPT-6 Luna through the OpenAI API.
 
+For the menu launcher see [START-HERE.md](START-HERE.md). Run `bash Start.command` inside the project folder.
+
 ## Order for filming day
 
 | When | Task | Check before continuing |
@@ -17,10 +19,10 @@ The time for full runs depends on births, deaths and hardware. Do not book a fix
 
 ## 1 · Unzip and install
 
-Download Founders.zip to Downloads and double-click once in Finder. Open Terminal with Command + Space, type Terminal and press Return. Run the commands in order, waiting for the prompt to return before the next block. Omit the triple backticks.
+Download Founders-Git.zip to Downloads and double-click once in Finder. Open Terminal with Command + Space, type Terminal and press Return. Run the commands in order, waiting for the prompt to return before the next block. Omit the triple backticks.
 
 ```bash
-cd ~/Downloads/Founders
+cd ~/Downloads/Founders-Git
 ls
 sw_vers -productVersion
 python3 --version
@@ -33,7 +35,7 @@ Use [Python 3.9 or later](https://www.python.org/downloads/macos/). No pip, Node
 Download [Ollama](https://ollama.com/download/mac), drag it into Applications, open it once and allow the CLI link if asked. Reopen Terminal in the project folder. Use the normal login account without sudo.
 
 ```bash
-cd ~/Downloads/Founders
+cd ~/Downloads/Founders-Git
 ollama --version
 python3 -B -m unittest discover -s tests
 ```
@@ -128,15 +130,28 @@ Back up the entire runs/42 folder to keep report links working. Each replay.html
 
 ## Optional Git upload
 
-From the extracted folder create an empty GitHub repository, substitute your account and review the staged list.
+The distribution ZIP includes a local Git repository on main. In GitHub create an empty repository named Founders, preferably private. Leave README, license and .gitignore initialization unchecked. In the extracted folder check the history and remote list.
 
 ```bash
-git init -b main
-git add .
-git status --short
-git commit -m "Add two-founder civilization experiment"
+git status
+git log -2 --oneline
+git remote -v
+```
+
+If Git reports no repository because the extraction tool stripped hidden files, re-extract the original archive with `unzip Founders-Git.zip` in a fresh directory. If you already have a clone with origin configured, check its destination and skip adding origin. Otherwise replace YOUR-USERNAME below with your GitHub username.
+
+```bash
 git remote add origin https://github.com/YOUR-USERNAME/Founders.git
 git push -u origin main
 ```
 
-The .gitignore excludes runs, logs, weights and .env files. The example pilot is intentional. DM Sans is bundled with its font license. No API credentials are required for tests or CI.
+Sign in through your Git credential manager if asked. Never put tokens in the remote URL. For later edits stage only intended paths and check the diff. For example after editing VIDEO.md run
+
+```bash
+git add VIDEO.md
+git diff --cached
+git commit -m "Update filming script"
+git push
+```
+
+The .gitignore excludes runs, logs, weights, recordings and .env files. Keep separate backups of results. The example pilot is intentional. DM Sans is bundled with its font license. No API credentials are required for tests or CI. The source has no open-source license assigned. Choose one before granting public reuse rights.
