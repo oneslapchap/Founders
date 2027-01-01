@@ -6,13 +6,25 @@
 2. Check `python3 --version`. Install [Python 3.9 or newer](https://www.python.org/downloads/macos/) if needed. No pip packages are required. For cloud play with python.org Python, also run Install Certificates.command in its Applications folder.
 3. For local AI, install [Ollama](https://ollama.com/download/mac) in Applications and open it once. Accept the command-line link if prompted. [Ollama supports Apple silicon GPU acceleration on macOS Sonoma 14 and newer](https://docs.ollama.com/macos). A native Homebrew install also works.
 4. Double-click **Start.command** or run `bash Start.command`. For offline setup checks use `bash Start.command --check`.
-5. Select **1** for local SmolLM2, **2** for paid GPT or **3** for the larger paid GPT village. Enter the **total number of days**. Each selection starts a fresh village on day 1. Entering 10 twice gives two separate experiments. Only paid runs ask you to confirm with PAID.
+5. Select **1** for local SmolLM2, **2** for paid GPT, **3** for the larger paid GPT village or **4** for local Qwen3 14B. Enter the **total number of days**. Each selection starts a fresh village on day 1. Entering 10 twice gives two separate experiments. Only paid runs ask you to confirm with PAID.
 
 Extinction ends the run immediately. The launcher picks the first unused seed for that mode starting at 42 and keeps all previous results. Replays are in `runs/<seed>/<mode>/replay.html`. Press Enter at the day prompt to go back or at experiment selection to quit.
 
 Keep the lid open. The launcher keeps the Mac awake during a run. Control+C stops it. To start fresh from Terminal use `python3 -B run.py local --days 10`. The manual `--until` commands below can resume a specific seed. They default to seed 42 unless you supply `--seed`.
 
-## How many villagers fit on a 16 GB M5?
+## Qwen3 14B on a 16 GB M5
+
+Choose **4**, then enter the total days. Try **2** first. The launcher opens the replay automatically. For a fresh two-day experiment from Terminal use
+
+```bash
+caffeinate -i python3 -B run.py qwen --days 2
+```
+
+Qwen runs locally without an API key. Founders uses the installed `qwen3:14b` model or downloads it on first use. Each villager gets separate files and a private Ollama process. Founders loads one copy at a time and disables Qwen thinking for short JSON replies. Qwen ignores `--resident` and uses one server even if you request more.
+
+Allow **9.3 GB of additional disk space per villager** who takes a turn, starting at **18.6 GB per experiment** for Pip and Bea. Previous runs keep their copies under `runs/<seed>/qwen/models/`. Watch free disk space as the village grows. The standalone `runs/<seed>/qwen/replay.html` works without those files.
+
+## How many SmolLM2 villagers fit on a 16 GB M5?
 
 The island starts with two founders and allows **100 living villagers including reserved birth slots**. Each local villager runs a private Ollama server with its own [SmolLM2 360M](https://ollama.com/library/smollm2:360m) weight files. Each starts with the same pretrained values. Only their individual game memories change during play. Allow about 726 MB of disk space for every villager that has taken a turn, including those who have since died, plus the base download. Ten villagers use about 7.3 GB of disk. Each run keeps its own files in `runs/<seed>/local/models/`. Disk use adds up across experiments.
 

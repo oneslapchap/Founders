@@ -15,6 +15,18 @@ class Launcher(TestCase):
         runs.start()
         self.addCleanup(runs.stop)
 
+    @patch("launcher.sys.platform", "darwin")
+    def test_qwen_fresh(self):
+        with patch("launcher.subprocess.run") as proc, patch("launcher.show") as show, \
+                patch("builtins.input", side_effect=["2", "7"]):
+            launcher.play(launcher.MODES["4"])
+            launcher.play(launcher.MODES["4"])
+        for call, seed, days in zip(proc.call_args_list, ["42", "43"], ["2", "7"]):
+            self.assertEqual(call.args[0][-5:], ["qwen", "--seed", seed, "--until", days])
+            self.assertNotIn("--resident", call.args[0])
+            self.assertNotIn("--paid", call.args[0])
+        show.assert_called_with(self.root/"43"/"qwen"/"replay.html")
+
     def test_paid_cancel(self):
         for mode in ("cloud", "cloud-large"):
             with patch("builtins.input",side_effect=["10",""]),patch("launcher.subprocess.run") as proc:

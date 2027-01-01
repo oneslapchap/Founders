@@ -2,7 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id), I=window.icon;
   const replay=window.CRUMB_RECORDING, draw=window.createDuo($('island'));
-  const model=t=>t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':'SmolLM2 · 360M';
+  const model=t=>t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
   const move={ask:'Ask',wait:'Wait',raid:'Raid',farm:'Farm',give:'Give',steal:'Steal',build:'Build'};
   const symbol={ask:'heart',wait:'bread',raid:'theft',farm:'bread',give:'heart',steal:'theft',build:'hammer'};
   const escape=value=>String(value).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
@@ -165,7 +165,7 @@
     else if(replay.length>1)play(replay.length-1);
   }
   function info(){
-    open('Survival rules','<p>'+(replay?'Playback shows saved decisions. DEMO uses random choices. Every ten days the well resets. Day ten allows a raid if two allies join. Two eligible adults must both vote yes. Each contributes one meal. Birth takes three days. Children can ask for food or wait. Adulthood begins at age 10 and life ends at 60.':'Local villagers each have a private SmolLM2 model. It sees its own last two memories and one neighbor’s food and hunger. All actions resolve together after the final response.')+'</p>'+
+    open('Survival rules','<p>'+(replay?'Playback shows saved decisions. DEMO uses random choices. Every ten days the well resets. Day ten allows a raid if two allies join. Two eligible adults must both vote yes. Each contributes one meal. Birth takes three days. Children can ask for food or wait. Adulthood begins at age 10 and life ends at 60.':'Local villagers each have a private model. It sees its own last two memories and one neighbor’s food and hunger. All actions resolve together after the final response.')+'</p>'+
       '<p><strong>Farm</strong> grows two meals. During drought on days 4–9 of each season, unprotected farms produce nothing. <strong>Build</strong> adds one unit of work to the shared well. Irrigation starts the next day.</p>'+
       '<p><strong>Give</strong> or <strong>Steal</strong> transfers one existing meal to or from the displayed neighbor. Dinner costs one meal. Two consecutive misses are fatal.</p>'+
       '<p>Click a villager to inspect its actual inputs and outputs. Each day lasts 12 seconds at 1x. Routes illustrate recorded actions. Cards and the log show the last completed day. Drag the timeline to pause anywhere. Space or A plays and pauses. Use [ and ] for speed, arrows to jump days, C to cycle cameras, H to toggle labels, and F for clean 16:9 film mode. Press F or Escape to exit.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');

@@ -13,12 +13,13 @@ from island import CLOUD_MODES, population_limit
 
 ROOT = Path(__file__).resolve().parent
 RUNS = ROOT / "runs"
-MODES = {"1": "local", "2": "cloud", "3": "cloud-large"}
+MODES = {"1": "local", "2": "cloud", "3": "cloud-large", "4": "qwen"}
 MENU = """
 Founders
  1  Local SmolLM2
  2  GPT (paid)
  3  GPT large village (paid, 20 founders)
+ 4  Local Qwen3 14B (one private model loaded at a time)
 """
 
 
@@ -44,6 +45,8 @@ def show(path):
 
 def play(mode):
     founders = 20 if mode == "cloud-large" else 2
+    if mode == "qwen":
+        print("Each villager uses about 9.3 GB of disk, starting with 18.6 GB for two founders.")
     print(f"Fresh experiment · {founders} founders · Starting on day 1")
     while True:
         value = input("How many days? (Enter to go back) ").strip()

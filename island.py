@@ -4,11 +4,13 @@ import json
 import random
 
 SMOL = "smollm2:360m"
+QWEN = "qwen3:14b"
+LOCAL_MODELS = {"local": SMOL, "qwen": QWEN}
 NAMES = "Pip Bea Theo Rose Milo Juno Finn Dot Moss Nova Felix Bo Wren Mina Rune Ash".split()
 DAYS = 100
 LIMIT = 100
 CLOUD_MODES = ("cloud", "cloud-large")
-MODELS = {"local": SMOL, "demo": "fixture", **dict.fromkeys(CLOUD_MODES, "gpt-6-luna")}
+MODELS = {**LOCAL_MODELS, "demo": "fixture", **dict.fromkeys(CLOUD_MODES, "gpt-6-luna")}
 
 
 def population_limit(lineup):

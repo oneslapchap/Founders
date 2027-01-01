@@ -18,13 +18,14 @@ Intel Mac mini running Windows | Two founders per experiment
    https://git-scm.com/download/win
    Python runs the program. Ollama is only needed for local AI. Git is optional.
    No pip packages, Visual Studio, WSL, Bash or PowerShell policy changes needed.
-   Allow 6 GB for setup plus 726 MB per local villager ever activated.
+   Allow 6 GB for setup plus 726 MB per SmolLM2 villager or 9.3 GB per Qwen villager.
    Open Ollama once after installation. Close and reopen the launcher after installs.
 
 3. Double-click Start-Windows.cmd and choose an experiment.
    1  Local SmolLM2 with private weights per villager
    2  Paid GPT with two founders
    3  Paid GPT large village with 20 founders
+   4  Local Qwen3 14B, 9.3 GB of disk per villager, one loaded at a time
    Enter the total number of days. Each run starts a fresh village on day 1
    using the first unused seed for that experiment. Extinction ends the run.
    Earlier saves and replays remain available in their own folders.
@@ -48,7 +49,7 @@ Intel Mac mini running Windows | Two founders per experiment
    You can stop with Ctrl+C. Let the process close, then reopen Start-Windows.cmd.
    The launcher always starts a new village, even after an interrupted run.
    A request in flight might be repeated. Completed days persist in world.json.
-   Replays are under runs\<seed>\local, cloud or cloud-large in replay.html.
+   Replays are under runs\<seed>\local, qwen, cloud or cloud-large in replay.html.
    Run py -3 run.py compare --seed 42 to score the first 100 days for seed 42. Back up runs separately from Git.
    The app runs inference first and opens the animated replay at the end of each stage.
    For troubleshooting, commands, filming and GitHub instructions see README.md.

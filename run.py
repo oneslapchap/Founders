@@ -3,7 +3,7 @@ import argparse, getpass, json, os, random, time, urllib.request, urllib.error, 
 from pathlib import Path
 from contextlib import ExitStack
 from engines import Engine
-from island import continue_village, new_world, request, resolve, DAYS, LIMIT, SMOL, CLOUD_MODES, schema as decision_schema
+from island import continue_village, new_world, request, resolve, DAYS, LIMIT, LOCAL_MODELS, CLOUD_MODES, schema as decision_schema
 
 ROOT = Path(__file__).resolve().parent
 def reserve_seed(runs, mode, start=42):
@@ -77,6 +77,11 @@ def run(o):
             save(state,w)
     meter=folder/"attempts.json"
     attempts=json.loads(meter.read_text(encoding="utf-8")) if meter.exists() else 0
+    if o.mode in LOCAL_MODELS:
+        model = LOCAL_MODELS[o.mode]
+        # Two private 14B copies exceed 16 GB. Close one before loading the next.
+        server_limit = 1 if o.mode == "qwen" else o.servers
+        resident = o.mode != "qwen" and o.resident
     with ExitStack() as stack:
         servers={}
         def close_servers():
@@ -96,14 +101,14 @@ def run(o):
                     validate(req,d)
                 else:
                     print("Day %3d | %s | %s"%(w["day"],o.mode,a["name"]),flush=True)
-                    if o.mode=="local":
+                    if o.mode in LOCAL_MODELS:
                         if i not in servers:
-                            if len(servers)>=o.servers:
+                            if len(servers)>=server_limit:
                                 # Keep the first villagers warm across days and rotate the last slot.
                                 servers.popitem()[1].close()
-                            eng=Engine(o.threads,i,o.resident,folder/"models")
+                            eng=Engine(o.threads,i,resident,folder/"models",model)
                             servers[i]=eng
-                            eng.ensure([SMOL],True)
+                            eng.ensure([model],True)
                         ans=servers[i].decide(req)
                     elif o.mode in CLOUD_MODES:
                         if attempts>=o.max_calls: raise ValueError("Cloud request cap reached. Check usage before increasing.")
@@ -144,7 +149,7 @@ def lock_run(lock):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode",choices=["demo","local",*CLOUD_MODES,"compare"])
+    parser.add_argument("mode",choices=["demo",*LOCAL_MODELS,*CLOUD_MODES,"compare"])
     parser.add_argument("--founders", type=int, help="Starting adults for cloud-large (2–100, default 2)")
     parser.add_argument("--seed",type=int,default=42)
     duration = parser.add_mutually_exclusive_group()

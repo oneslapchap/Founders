@@ -1,6 +1,6 @@
 # Founders · Village simulations
 
-This is a new edition of Twin Islands for macOS and Windows. Use the Founders folder on its own. Leave earlier projects and their runs untouched. The initial pair is Pip and Bea on both islands. Red and blue are factions within each island. One experiment uses local SmolLM2 360M, the other uses GPT-6 Luna through the OpenAI API.
+This is a new edition of Twin Islands for macOS and Windows. Use the Founders folder on its own. Leave earlier projects and their runs untouched. The initial pair is Pip and Bea on both islands. Red and blue are factions within each island. Local experiments use SmolLM2 360M or Qwen3 14B. Paid experiments use GPT-6 Luna through the OpenAI API.
 
 ## Mac quick start
 
@@ -8,7 +8,7 @@ On an M5, run `bash Start.command` in the project folder or double-click **Start
 
 ## Choose a village, then enter days
 
-Enter **1** for local SmolLM2, **2** for paid GPT or **3** for the larger paid GPT village. Enter the **total number of days**. Every launch starts a fresh village on day 1. Entering 10 twice produces two separate ten-day experiments. Extinction ends a run immediately. Press Enter without a number to go back.
+Enter **1** for local SmolLM2, **2** for paid GPT, **3** for the larger paid GPT village or **4** for local Qwen3 14B. Enter the **total number of days**. Every launch starts a fresh village on day 1. Entering 10 twice produces two separate ten-day experiments. Extinction ends a run immediately. Press Enter without a number to go back.
 
 The launcher reserves the first unused seed for that mode starting at 42. Earlier villages, including interrupted runs, stay in their own folders. Replays are in `runs/<seed>/<mode>/replay.html`. For a fresh local experiment from Terminal use `python3 -B run.py local --days 10`. The manual `--until` commands below target a specific seed and can resume its saved progress.
 
@@ -17,6 +17,7 @@ The launcher reserves the first unused seed for that mode starting at 42. Earlie
 - **1** runs SmolLM2 locally. Each villager, including each child, gets its own Ollama server and independent copy of the pretrained weights on first use. These files stay in `runs/<seed>/local/models/agent-<id>/` across restarts. Allow about 726 MB per villager ever activated, plus space for the initial download. All copies start with identical values. Gameplay updates individual memories without training the weights.
 - **2** uses GPT with two founders and the same observations and population limit as local play. For a comparison run `python3 run.py compare --seed 42` with a seed both experiments finished. Scoring uses the first 100 days or extinction.
 - **3** uses GPT with 20 starting adults for a fresh village, up to 500 living villagers including pending births, seven days of personal memory and a village census. Its saves and API attempt counter live in `runs/<seed>/cloud-large/`.
+- **4** runs Qwen3 14B locally. Select it and enter the total days or run `python3 -B run.py qwen --days 2`. Each villager has a private 9.3 GB copy, with one loaded at a time. Budget 18.6 GB per new two-founder experiment plus space for births. See [Qwen on Mac](MAC.md#qwen3-14b-on-a-16-gb-m5). The comparison command still scores SmolLM2 against GPT.
 
 GPT sends one paid OpenAI request per living villager per day. The launcher shows an upper bound and requires typing PAID. It stops at 10,000 cumulative attempts per experiment and seed. Review usage before continuing. Use the command line for a custom starting count or a smaller attempt limit.
 
