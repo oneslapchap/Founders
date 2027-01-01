@@ -42,12 +42,12 @@ window.createArchive=({$,open,replay,story,escape,team,paint,colors,year})=>{
       mark(point,name,paint[w.land?.[name]]||'#fff3cb');
   }
   function browse(map){
-    const unit=replay[0].calendar==='year'?'Year':'Day';
+    const {date,season,monthly}=window.islandClock;
     open(map?'Historic map':'The Island Gazette',
       '<div class="edition"><output id="edition"></output><input aria-label="Edition" type="range" id="years" min="1" max="'+last+'" value="'+year()+'"><button id="watch">Watch</button></div><div id="issue"></div>');
     function show(){
       const n=+$('years').value,w=replay[n],row=w.log[n-1];
-      $('edition').textContent=unit+' '+n;
+      $('edition').textContent=date(n);
       const watch=j=>{$('modal').close();story.setMontage(false);story.visit(n-1,j);};
       $('watch').onclick=()=>watch(0);
       if(map){
@@ -56,7 +56,7 @@ window.createArchive=({$,open,replay,story,escape,team,paint,colors,year})=>{
         atlas(w);
       }else{
         $('issue').innerHTML='<div class="gazette"><div>ISLAND EDITION &nbsp; ◆ &nbsp; '+row.population+' RESIDENTS</div>'+
-          (row.forecast?'<p>'+row.forecast.map(escape).join(' · ')+'</p>':'')+
+          (row.forecast?'<p>'+(monthly?escape(row.forecast[season(n)]):row.forecast.map(escape).join(' · '))+'</p>':'')+
           story.all[n-1].map(s=>'<button><strong>'+escape(story.titles[s.kind]||s.kind)+'</strong>'+escape(s.line)+'</button>').join('')+'</div>';
         $('issue').querySelectorAll('button').forEach((el,j)=>el.onclick=()=>watch(j));
       }

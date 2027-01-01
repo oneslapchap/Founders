@@ -2,6 +2,7 @@
 from collections import Counter
 import json
 import random
+import simtime
 import society
 import chronicle
 
@@ -10,7 +11,7 @@ COUNTER = {"line":"wedge", "wedge":"flank", "flank":"line"}
 
 
 def muster(w):
-    if w["day"] % 5:
+    if w["day"] % (5*simtime.period(w)):
         return None
     troops = []
     for i in range(len(w["camps"])):
@@ -20,7 +21,7 @@ def muster(w):
              if min(len(group),len(troops[j]))>=2 and not society.pact(w,i,j)]
     if not pairs:
         return None
-    turn = w["day"]//5-1
+    turn = simtime.year(w)//5-1
     teams = pairs[turn%len(pairs)]
     return dict(teams=list(teams), units=[troops[i] for i in teams], site=society.SITES[turn%3])
 
@@ -79,6 +80,8 @@ def briefing(w,a,req,free_text):
     req["messages"][0]["content"] += (" Include formation." if "front" in req else "") + (
         " Include say, one short in-character sentence about your goal or worry this year."
         if free_text else " In say choose one public line about your hopes or worries.")
+    if simtime.period(w)==12:
+        req["messages"][0]["content"]=req["messages"][0]["content"].replace("this year.","this month.")
     if not free_text:
         req["messages"][1]["content"] += " Lines: "+" | ".join(lines)
 
@@ -125,7 +128,7 @@ def resolve(dawn,w,row,private):
         camp = w["camps"][teams[k]]
         army = camp.setdefault("army",dict(battles=0,wins=0))
         army.update(battles=army["battles"]+1,wins=army["wins"]+int(winner==k),
-                    formation=formations[k],year=w["day"],size=len(group))
+                    formation=formations[k],year=simtime.year(w),size=len(group))
         damage = 1 if winner is None else 0 if winner==k else 2
         for n in group:
             a = w["agents"][n-1]

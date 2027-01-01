@@ -1,5 +1,6 @@
 """Public village economy, seasons and politics. No access to private model messages."""
 import travel
+import simtime
 
 from collections import Counter
 import city
@@ -61,7 +62,7 @@ def bonus(w, a, job):
 def harvest(w, a):
     team = side(a)
     camp = w["camps"][team]
-    event = weather(w["day"])
+    event = weather(simtime.year(w))
     irrigated = "irrigation" in camp["tech"]
     bridge = any(team in pair for pair in w["bridges"])
     # Low stores unlock gathering alongside crops, even when fields dry up.
@@ -76,7 +77,7 @@ def harvest(w, a):
 
 
 def candidates(w,a):
-    if "camps" not in w or w["day"] % TERM or a["age"] < w["adult_age"]:
+    if "camps" not in w or w["day"] % (TERM*simtime.period(w)) or a["age"] < w["adult_age"]:
         return []
     eligible = [b for b in w["agents"] if b["alive"] and side(b)==side(a) and b["age"]>=w["adult_age"]]
     # Keep ballots small in large settlements. Always include a sitting chief.
@@ -190,7 +191,7 @@ def conduct(w,queue,events):
                 a["food"]-=1
                 d["outcome"]="tamed a cow"
             if verb=="offer":
-                camp["offer"]={"until":day+3,"seller":a["id"]}
+                camp["offer"]={"until":day+3*simtime.period(w),"seller":a["id"]}
                 d["outcome"]="offered 2 wood for 2 meals"
             events.append(a["name"]+" "+d["outcome"]+".")
         elif verb=="trade":
@@ -219,11 +220,11 @@ def conduct(w,queue,events):
                     camps[peer]["wood"]-=2
                     w["bridges"].append(sorted([team,peer]))
                 else:
-                    w["treaties"][key]=dict(kind=verb,until=day+(5 if verb=="truce" else 10))
+                    w["treaties"][key]=dict(kind=verb,until=day+(5 if verb=="truce" else 10)*simtime.period(w))
                 del w["proposals"][key]
                 d["outcome"]=f"agreed to {verb} with {COLORS[peer]}"
             else:
-                w["proposals"][key]={"from":team,"kind":verb,"until":day+3}
+                w["proposals"][key]={"from":team,"kind":verb,"until":day+3*simtime.period(w)}
             events.append(COLORS[team]+" "+d["outcome"]+".")
         elif verb in ("migrate","settle"):
             d["outcome"]="moving at sunset"
@@ -243,7 +244,7 @@ def distribute(w,queue,events):
         members=[a for a,d in queue if side(a)==i]
         if not members:
             continue
-        if w["day"]%5==0 and 2<=camp["herd"]<6:
+        if w["day"]%(5*simtime.period(w))==0 and 2<=camp["herd"]<6:
             camp["herd"]+=1
             events.append(COLORS[i]+" welcomed a calf.")
         milk=(camp["herd"]+w["day"]%2)//2

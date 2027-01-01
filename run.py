@@ -6,6 +6,7 @@ from engines import Engine
 import subscription
 import chronicle
 import travel
+import simtime
 from island import valid_reply, continue_village, new_world, request, resolve, DAYS, FOUNDERS, LOCAL_MODELS, MODELS, CLOUD_MODES, CODEX_MODES, schema as decision_schema
 
 ROOT = Path(__file__).resolve().parent
@@ -59,7 +60,9 @@ def run(o):
         w=json.loads(state.read_text(encoding="utf-8"))
     else:
         w=new_world(FOUNDERS,o.seed,o.mode)
-        if o.mode not in CLOUD_MODES and not (folder/"d001-a01.json").exists():
+        if not (folder/"d001-a01.json").exists():
+            w["calendar"]="month"
+        if o.mode not in CLOUD_MODES and w["calendar"]=="month":
             w["campaign"]=True
             chronicle.begin(w)
             travel.begin(w)
@@ -74,8 +77,7 @@ def run(o):
         raise ValueError("This older save uses a different starting population. Use --years for a fresh village.")
     if w["lineup"]!=o.mode or w["seed"]!=o.seed:
         raise ValueError("Checkpoint mismatch")
-    unit = "Year" if "calendar" in w else "Day"
-    target = o.until
+    target = o.until * simtime.period(w)
     from report import LiveReplay
     live=LiveReplay(w,folder) if o.mode in CODEX_MODES or o.mode in LOCAL_MODELS else None
     if w["done"] < target:
@@ -89,6 +91,7 @@ def run(o):
         if not o.paid: raise ValueError("Paid requests disabled. Read README.md and explicitly pass --paid.")
         key=os.getenv("OPENAI_API_KEY") or getpass.getpass("OpenAI API key (hidden): ").strip()
         if not key: raise ValueError("Missing API key")
+        if not state.exists(): save(state,w)
     meter=folder/"attempts.json"
     attempts=json.loads(meter.read_text(encoding="utf-8")) if meter.exists() else 0
     while not w["over"] and w["done"]<target:
@@ -103,7 +106,7 @@ def run(o):
                 d=json.loads(path.read_text(encoding="utf-8"))
                 validate(req,d)
             else:
-                print(unit+" %3d | %s | %s"%(w["day"],o.mode,a["name"]),flush=True)
+                print(simtime.date(w,w["day"])+f" | {o.mode} | {a['name']}",flush=True)
                 if o.mode in LOCAL_MODELS:
                     # Only one private model fits comfortably at a time.
                     with closing(Engine(o.threads, i, folder/"models", req["model"])) as engine:
@@ -144,7 +147,7 @@ def run(o):
             live.publish(w)
         if w["done"] < target:
             continue_village(w)
-        print(unit+" %d saved | %d alive | %.1fs"%(w["done"],sum(a["alive"] for a in w["agents"]),time.monotonic()-start),flush=True)
+        print(simtime.date(w,w["done"])+" saved | %d alive | %.1fs"%(sum(a["alive"] for a in w["agents"]),time.monotonic()-start),flush=True)
     return w
 
 def lock_run(lock):
@@ -196,12 +199,12 @@ def main():
                     checkpoint=json.loads((folder_mode/"world.json").read_text(encoding="utf-8"))
                     if checkpoint["done"]:
                         from report import render
-                        print("Last completed year",checkpoint["done"],flush=True)
+                        print("Last completed turn",simtime.date(checkpoint,checkpoint["done"]),flush=True)
                         render(checkpoint,folder_mode)
                 print(f"Resume with python3 run.py {o.mode} --seed {o.seed} --until {o.until}",flush=True)
                 raise
             if not any(a["alive"] for a in w["agents"]):
-                print(f"Village extinct in {w.get('calendar','day')} {w['done']}. No villagers remain to take turns.")
+                print(f"Village extinct in {simtime.date(w,w['done'])}. No villagers remain to take turns.")
             from report import render
             render(w,folder/o.mode)
 

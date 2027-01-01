@@ -63,13 +63,13 @@ def atomic_text(path,text):
 
 
 class LiveReplay:
-    """Keep prior frames in memory so publishing never replays previous years."""
+    """Keep prior frames in memory so publishing never replays previous turns."""
     def __init__(self,w,folder):
         self.folder=folder
         self.frames=validated_frames(w)
         self.linked=False
         self.link=folder.parents[1]/"latest.html"
-        print("Replay after each completed year", (folder/"replay.html").resolve().as_uri(), flush=True)
+        print("Replay after each completed turn", (folder/"replay.html").resolve().as_uri(), flush=True)
         if w["done"]:
             self.publish(w)
 
@@ -126,7 +126,7 @@ def compare(folder):
     unit = a.get("calendar","day")
     # Annual challenges use the full matched duration, stopping either line at extinction.
     horizon = DAYS
-    if unit=="year":
+    if unit in ("month","year"):
         if not min(a["done"],b["done"]):
             raise ValueError("Run both experiments first")
         horizon = max(a["done"],b["done"])

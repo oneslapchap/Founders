@@ -68,7 +68,7 @@ window.createSound=()=>{
     else if(phase===1&&row.departures?.train&&event!=='flight')cue('train');
     else if(phase===1&&row.decisions.some(d=>d.built||d.timber))cue('hammer');
     else if(phase===3&&['birth','era','festival','flight','friends','airport','well'].includes(event))cue('bell');
-    else if(['Rain','Showers','Flood'].includes(row.forecast?.[phase]))cue('rain');
+    else if((!window.islandClock.monthly||phase===0)&&['Rain','Showers','Flood'].includes(row.forecast?.[window.islandClock.season(row.day,p)]))cue('rain');
   }
   music.onchange=effects.onchange=unlock;
   document.addEventListener('visibilitychange',()=>{if(document.hidden)tick({},0,false,1);});

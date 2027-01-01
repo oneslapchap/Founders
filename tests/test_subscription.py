@@ -67,20 +67,20 @@ class Subscription(TestCase):
                     run.run(opts)
                 with patch.dict(os.environ, FOUNDERS_MODEL="changed"):
                     world=run.run(opts)
-            self.assertEqual(len(prompts),3)
+            self.assertEqual(len(prompts),25)
             self.assertEqual(prompts[1],prompts[2])
             self.assertIn("You are Pip",prompts[0])
             self.assertIn("You are Bea",prompts[1])
             self.assertEqual("Village census" in prompts[0], mode=="codex-large")
-            self.assertEqual(world["done"],1)
+            self.assertEqual(world["done"],12)
             report.render(world,self.root/"runs"/"42"/mode)
 
-    def test_partial_year_stays_out_of_live_replay(self):
+    def test_partial_month_stays_out_of_live_replay(self):
         for seed,error in enumerate((KeyboardInterrupt(),RuntimeError("usage limit")),42):
             opts=SimpleNamespace(seed=seed,mode="codex-large",until=1000)
             folder=self.root/"runs"/str(seed)/opts.mode
             def decide(req):
-                if decide.calls==3:
+                if decide.calls==3 and opts.until==1000:
                     raise error
                 decide.calls+=1
                 reply={k:v.get("enum",["A fine day."])[0] for k,v in island.schema(req)["properties"].items()}
@@ -96,12 +96,12 @@ class Subscription(TestCase):
             self.assertIn(b'"done":1',first)
             self.assertNotIn(b'"done":2',first)
             decide.calls=0
-            opts.until=2
+            opts.until=1
             with patch("subscription.decide",side_effect=decide):
                 world=run.run(opts)
-            self.assertEqual(decide.calls,1)
+            self.assertEqual(decide.calls,21)
             live=(folder/"replay.html").read_bytes()
-            self.assertIn(b'"done":2',live)
+            self.assertIn(b'"done":12',live)
             report.render(world,folder)
             self.assertEqual(live,(folder/"replay.html").read_bytes())
 

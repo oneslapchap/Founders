@@ -1,5 +1,6 @@
 """One weather forecast per year and settlement-owned transport networks."""
 import random
+import simtime
 
 SEASONS = ("Spring", "Summer", "Autumn", "Winter")
 ROADS = ("well", "farms", "forest")
@@ -19,7 +20,7 @@ def forecast(seed, year):
 
 
 def begin(w):
-    w["forecast"] = forecast(w["seed"], w["day"])
+    w["forecast"] = forecast(w["seed"], simtime.year(w))
     for c in w["camps"]:
         establish(c)
 
@@ -89,12 +90,14 @@ def service(w, row):
     """Connect only complete pairs. Save departures so replay and rewards agree."""
     import chronicle
     from society import side, COLORS
+    if w["day"]%simtime.period(w):
+        return
     for mode in ("rail","airport"):
         nodes=[k for k,c in enumerate(w["camps"]) if c[mode] and (mode!="rail" or c["station"])
                and any(a["alive"] and side(a)==k for a in w["agents"])]
         if len(nodes)<2:
             continue
-        i=w["day"]%len(nodes)
+        i=simtime.year(w)%len(nodes)
         origin,dest=nodes[i-1],nodes[i]
         kind="train" if mode=="rail" else "flight"
         row.setdefault("departures",{})[kind]=[origin,dest]
@@ -106,6 +109,6 @@ def service(w, row):
             hungry=min((a for a in w["agents"] if side(a)==dest and a["alive"]),key=lambda a:a["food"])
             hungry["food"]+=2
             cargo="two meals for "+hungry["name"]
-        if not c.get(kind) or w["day"]%9==0:
+        if not c.get(kind) or simtime.year(w)%9==0:
             chronicle.scene(row,kind,dest,f"The {kind} from {COLORS[origin]} brought {cargo} to {COLORS[dest]}.")
         c[kind]=c.get(kind,0)+1

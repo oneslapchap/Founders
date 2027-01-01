@@ -1,5 +1,6 @@
 """Faction resources and combat. Actions are chosen from the same dawn snapshot."""
 
+import simtime
 from society import COLORS, allies, bonus, pact, side, weather
 
 HEALTH = 4
@@ -66,7 +67,7 @@ def resolve_orders(world, queue, events, private, dawn):
                 d["outcome"] = "no mature tree left"
                 continue
             d["tree"] = tree
-            camp["trees"][tree] = day + REGROW
+            camp["trees"][tree] = day + REGROW*simtime.period(world)
             d["timber"] = timber(dawn,a)
             camp["wood"] += d["timber"]
             d["outcome"] = f"cut a tree for {d['timber']} wood"

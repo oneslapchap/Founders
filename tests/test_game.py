@@ -19,6 +19,35 @@ def pick(w,fn,yes=(),candidate=0):
     return resolve(w,ds)
 
 class Game(unittest.TestCase):
+    def test_monthly_birth_and_individual_birthdays(self):
+        w=new_world()
+        w["calendar"]="month"
+        for tick in range(1,28):
+            w=pick(w,lambda r:"ask" if "ask" in r["choices"] else "farm",(1,2) if tick==4 else ())
+            self.assertEqual(w["agents"][0]["age"],20+tick//12)
+            if 4<=tick<15:
+                self.assertEqual(w["pending"][0]["due"],16)
+                self.assertEqual(len(w["agents"]),2)
+            elif tick>=15:
+                child=w["agents"][2]
+                self.assertEqual(child["born"],16)
+                self.assertEqual(child["age"],(tick-15)//12)
+        self.assertIn("Year 2 · Apr",w["agents"][2]["memory"][0])
+        self.assertEqual(len(report.validated_frames(w)),28)
+
+    def test_monthly_well_cycle_and_age_limits(self):
+        w=new_world()
+        w["calendar"]="month"
+        w["agents"][0]["lifespan"]=21
+        for tick in range(1,121):
+            w=pick(w,lambda r:"build" if "build" in r["choices"] else "farm")
+            self.assertEqual(w["agents"][0]["alive"],tick<12)
+            self.assertEqual(w["dry"],36<=tick<108)
+            if 3<=tick<120:
+                self.assertEqual(w["well"],1)
+        self.assertEqual(w["work"],0)
+        self.assertEqual(w["agents"][1]["age"],30)
+
     def test_equal(self):
         a,b=new_world(),new_world(lineup="cloud")
         for i in range(2):
@@ -112,7 +141,7 @@ class Game(unittest.TestCase):
             self.assertEqual(d["out_tokens"],6)
     def test_resume(self):
         def fake(r,key):
-            return dict(agent=r["agent"],model=r["model"],raw='{"action":"farm","family":"yes"}',ms=2)
+            return dict(agent=r["agent"],model=r["model"],raw=json.dumps({"action":"farm",**({"family":"yes"} if r["partner"] else {})}),ms=2)
         o=Namespace(seed=42,mode="cloud",until=1,max_calls=1,paid=False)
         with tempfile.TemporaryDirectory() as tmp,patch.object(run,"ROOT",Path(tmp)),patch.dict("os.environ",OPENAI_API_KEY="fake"),patch.object(run,"cloud",side_effect=fake) as post,contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaises(ValueError): run.run(o)
@@ -120,9 +149,9 @@ class Game(unittest.TestCase):
             o.paid=True
             with self.assertRaises(ValueError):run.run(o)
             self.assertEqual(post.call_count,1)
-            o.max_calls=20
-            self.assertEqual(run.run(o)["done"],1)
-            self.assertEqual(post.call_count,2)
+            o.max_calls=24
+            self.assertEqual(run.run(o)["done"],12)
+            self.assertEqual(post.call_count,24)
     def test_compare(self):
         with tempfile.TemporaryDirectory() as tmp:
             f=Path(tmp)
@@ -163,7 +192,7 @@ class Game(unittest.TestCase):
 
     def test_large_cloud_resume(self):
         def fake(req,key):
-            return dict(agent=req["agent"], model=req["model"], raw='{"action":"farm","family":"yes"}',
+            return dict(agent=req["agent"], model=req["model"], raw=json.dumps({"action":"farm",**({"family":"yes"} if req["partner"] else {})}),
                         in_tokens=1, out_tokens=1)
         o = Namespace(seed=42, mode="cloud-large", until=1, max_calls=1, paid=False)
         with tempfile.TemporaryDirectory() as tmp, patch.object(run,"ROOT",Path(tmp)), \
@@ -175,10 +204,10 @@ class Game(unittest.TestCase):
             o.paid = True
             with self.assertRaisesRegex(ValueError,"cap reached"):
                 run.run(o)
-            o.max_calls = 2
+            o.max_calls = 24
             w = run.run(o)
             self.assertEqual(w["initial"],2)
-            self.assertEqual(post.call_count,2)
+            self.assertEqual(post.call_count,24)
             local.assert_not_called()
             folder = Path(tmp)/"runs"/"42"
             self.assertFalse((folder/"cloud").exists())

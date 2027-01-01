@@ -34,14 +34,24 @@
       rock:new T.DodecahedronGeometry(.5),pole:new T.CylinderGeometry(.5,.5,1,10),
       pine:new T.ConeGeometry(.5,1,8),roof:new T.ConeGeometry(.707,1,4).rotateY(pi/4)};
     const mat=new T.MeshLambertMaterial(), temp=new T.Object3D(), color=new T.Color();
+    geo.mist=geo.rock;
+    geo.glint=geo.box;
+    const ripple=new T.Shape();
+    ripple.absarc(0,0,.5,0,2*pi,false);
+    const hole=new T.Shape();
+    hole.absarc(0,0,.45,0,2*pi,true);
+    ripple.holes.push(hole);
+    geo.ring=new T.ExtrudeGeometry(ripple,{depth:.006,bevelEnabled:false}).rotateX(-pi/2);
+    const haze=new T.MeshBasicMaterial({transparent:true,opacity:.32,depthWrite:false});
+    const special={mist:haze,ring:haze,glint:new T.MeshBasicMaterial()};
     class Batch {
       constructor(){this.bins={};}
       add(kind,c,x,y,z,w,h,d,ry,rz,rx){
         let bin=this.bins[kind];
         if(!bin)bin=this.bins[kind]={n:0,mesh:null};
         if(!bin.mesh||bin.n===bin.mesh.instanceMatrix.count){
-          const old=bin.mesh,m=new T.InstancedMesh(geo[kind],mat,old?bin.n*2:128);
-          m.castShadow=m.receiveShadow=true;m.frustumCulled=false;
+          const old=bin.mesh,m=new T.InstancedMesh(geo[kind],special[kind]||mat,old?bin.n*2:128);
+          m.castShadow=m.receiveShadow=!special[kind];m.frustumCulled=false;
           if(old){
             m.instanceMatrix.array.set(old.instanceMatrix.array);
             m.setColorAt(0,color);m.instanceColor.array.set(old.instanceColor.array);
@@ -171,7 +181,9 @@
       return [x+((i%5)-2)*width+(row%2 ? 0.34:0),z-(k===2?-3:3.55)-row*1.72];
     }
     function grove(k,j){const [x,z]=camps[k];return [x+(k===2?j-8:(k?1:-1)*(10+sin(j)*.7)),z+(k===2?0:j*1.22-2)];}
-    const routes=window.createRoutes({box,ball,pole,rock,roof,teams,lerp,ramp});
+    const mist=shape('mist'),glint=shape('glint');
+    const effects=window.createEffects({box,mist,glint,ring:shape('ring'),camps});
+    const routes=window.createRoutes({box,ball,pole,rock,roof,teams,lerp,ramp,mist,glint});
     const chronicle=window.createChronicle({routes,box,ball,rock,pole,pine,roof,flag,hut,tree,camps,teams,ramp,lerp,lot});
     batch.flush();const buildings=new Batch(),moving=new Batch();
     let landscape='';
@@ -430,7 +442,7 @@
         rock(wood,x,y,z,2.4,.74,1.12);pole(wood,x,y+1,z,.1,2);
         box(cream,x+.43,y+1.23,z,.78,1.12,.06,0,.12);box(teams[j],x+.43,y+1.25,z,.8,.23,.09,0,.12);
       }
-      const season=Math.min(3,Math.floor(p*4)),sky=w.forecast?.[season];
+      const season=window.islandClock.season(w.displayTick||w.day,p),sky=w.forecast?.[season];
       grass.material.color.set(sky?[0xa9d95e,0xd1d35f,0xe5ae5d,0xc3dacd][season]:0xa9d95e);
       const weather=sky?({Showers:2,Rain:2,Flood:2,Cloudy:2,Snow:3,Frost:3,Drought:0,'Heat wave':1}[sky]??-1):w.dry?Math.floor(((w.day||1)-1)/10)%4:-1;
       sun.color.set([0xffdb9c,0xffc089,0xc3e1ff,0xd1edff][weather]??0xfff0cc);
@@ -446,6 +458,7 @@
           flag(d*(6-3*ramp(p,.51,.69)),5.4,k,t);
         }
       }
+      effects.landscape(w,p,t,season,sky);
       routes.effects(w,p,t);
       if(w.chronicle)chronicle.effects(w,p,t);
       for(const baby of w.newborns||[]){
@@ -456,6 +469,7 @@
         for(let i=0;i<5;i++)ball(0xffcd46,x+1+cos(1.25*i)*f,1.3+f*.42+sin(i*4+t)*.25,z+1.5+sin(i*1.25)*f,.12);
       }
       hits=[];
+      let detailCount=0;
       for(let i=0;i<active.length;i++){
         const a=active[i],{pt:[x,z],facing,walk,job,fight,ride}=positions[i];
         const s=(a.age<(w.adult_age||10) ? 0.64:1)*(active.length>45 ? 0.73:1);
@@ -463,10 +477,7 @@
         if(u< -55*zoom||u>640+55*zoom||v< -55*zoom||v>400+55*zoom)continue;
         if(ride)routes.vehicle(ride,side(a),x,z,facing,t,.085);
         character(a,x,z,facing,s,t,walk&&!ride,job,fight,a.id===follow,ride==='horse'?.96:ride?.45:0);
-        if(job==='chop'||job==='farm')for(let j=0;j<4;j++){
-          const r=(t*2+j*.25)%1;
-          box(job==='farm'?0xffce29:0xc98638,x+r*cos(j*4),.26+sin(r*pi),z+r*sin(j*4),.12,.17,.1,t*3,j);
-        }
+        if(a.id===follow||a.id===w.shot?.actor||detailCount++<32)effects.actor(a,positions[i],p,t);
         hits.push({a,u,v,s});
       }
       bubble(w,p,follow,labels,lens);

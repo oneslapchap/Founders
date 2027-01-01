@@ -46,7 +46,7 @@ def play(mode):
     if mode == "smol":
         print("Allow 92 MB per villager on disk, plus 92 MB for the base model. Two founders need about 276 MB total.")
     if mode in CODEX_MODES:
-        print("Uses your ChatGPT plan’s Codex allowance once per living villager per year. Limits may interrupt play.")
+        print("Uses your ChatGPT plan’s Codex allowance once per living villager per month. Limits may interrupt play.")
     print(f"Fresh experiment · {FOUNDERS} founders · Starting in year 1")
     while True:
         value = input("How many years? (Enter to go back) ").strip()
@@ -60,8 +60,8 @@ def play(mode):
     seed = reserve_seed(RUNS, mode)
     folder = RUNS / str(seed) / mode
     cmd = [sys.executable, "-B", "run.py", mode, "--seed", str(seed), "--until", str(years)]
-    print(f"Seed {seed} · Fresh village · Target year {years} or extinction.", flush=True)
-    print("Replay URL after year 1 ·", (folder / "replay.html").resolve().as_uri(), flush=True)
+    print(f"Seed {seed} · Fresh village · Target year {years} · {12*years:,} monthly turns or extinction.", flush=True)
+    print("Replay URL after month 1 ·", (folder / "replay.html").resolve().as_uri(), flush=True)
     python = "py -3" if os.name == "nt" else "python3"
     print(f"Stop with Ctrl+C. To resume, run {python} run.py {mode} --seed {seed} --until {years}", flush=True)
     if sys.platform == "darwin":
@@ -100,4 +100,4 @@ if __name__ == "__main__":
     try:
         main()
     except (KeyboardInterrupt, EOFError):
-        print("Stopped. Completed years are saved.")
+        print("Stopped. Completed months are saved.")

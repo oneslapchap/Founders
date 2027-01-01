@@ -26,7 +26,7 @@
     const b=row.battle;
     if(b)add('battle',b.teams.map((k,i)=>colors[k]+' sends '+b.units[i].length+
       ' in '+(b.formations[i]==='peace'?'home defense':b.formations[i]+' formation')).join('. ')+'.');
-    if(row.day===1&&before.calendar)add('founders','Pip and Bea have nine meals each. In three turns the first drought will reach the island.',before.agents[0]);
+    if(row.day===1&&before.calendar)add('founders','Pip and Bea have nine meals each. In three years the first drought will reach the island.',before.agents[0]);
     if(row.finished)add('well','The last stone is in place. The well can irrigate the fields from next turn.',before.agents.find(a=>a.alive));
     for(const d of row.decisions){
       const a=before.agents[d.agent-1],next=after.agents[d.agent-1];
@@ -76,7 +76,7 @@
     });
     const narrator=$('voice'),menu=$('chapters'),audio=window.speechSynthesis;
     let montage=false,enabled=true,read=false,localVoice=null,chosen=null,previous='',spoken='',current=-1;
-    const label=(s,i)=>'Y'+(i+1)+' · '+titles[s.kind]+(s.team!=null?' · '+colors[s.team]:'');
+    const label=(s,i)=>window.islandClock.date(i+1,true)+' · '+titles[s.kind]+(s.team!=null?' · '+colors[s.team]:'');
     for(let i=0;i<all.length;i++){
       const kinds=new Set();
       all[i].forEach((s,j)=>{
@@ -144,7 +144,7 @@
       const line=reveal?(s.kind==='siege'?(b.siege.captured?colors[b.siege.attacker]+' took '+colors[b.siege.defender]+'.':b.outcome):b.outcome):s.kind==='siege'?
         colors[b.siege.attacker]+' advances on '+colors[b.siege.defender]+'. The defenders have '+b.siege.before+' wall strength.':s.line;
       if(id!==previous){
-        narrator.firstElementChild.textContent='Year '+(i+1)+'  ·  '+(battle?'Battle for the '+b.site:titles[s.kind]);
+        narrator.firstElementChild.textContent=window.islandClock.date(i+1)+'  ·  '+(battle?'Battle for the '+b.site:titles[s.kind]);
         narrator.lastElementChild.textContent=line;
         previous=id;
       }

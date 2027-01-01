@@ -13,7 +13,7 @@ window.islandLayout=(()=>{
   }
   return {scale,camps,coast,river,station,airport,path};
 })();
-window.createRoutes=({box,ball,pole,rock,roof,teams,lerp,ramp})=>{
+window.createRoutes=({box,ball,pole,rock,roof,teams,lerp,ramp,mist,glint})=>{
   const {camps,river,station,airport,path}=islandLayout;
   const {atan2,cos,sin,PI}=Math,wood=0x87523b,steel=0x36485b,cream=0xffecc0;
   function strip(a,b,w,y,h,color){
@@ -135,6 +135,23 @@ window.createRoutes=({box,ball,pole,rock,roof,teams,lerp,ramp})=>{
       if(!trip)continue;
       const {a,pose,points,f,y}=trip;
       vehicle(kind,a,...pose,t,y);
+      if(kind==='flight'&&y>1){
+        for(const d of [-1,1]){
+          const u=d*2.58*cos(pose[2]),v=-d*2.58*sin(pose[2]);
+          glint(d>0?0xff4a36:0x68ff8f,pose[0]+u,y+.63,pose[1]+v,.14+.05*sin(t*9));
+          for(let j=1;j<=16;j++){
+            const prior=transit(w,kind,p-j*.006);
+            if(prior.y<1)break;
+            mist(0xe4f8ff,prior.pose[0]+u,prior.y+.51,prior.pose[1]+v,.2*(1-j/17),.16,.52,pose[2]);
+          }
+        }
+      }else if(kind==='train'){
+        for(let i=0;i<8;i++){
+          const age=(t*.77+i/8)%1;
+          const [x,z,r]=transit(w,kind,p-age*.105).pose;
+          mist(0xfff7dc,x+.72*sin(r)+age*.6,2.1+age*2.2,z+.72*cos(r),.17+.77*sin(PI*age));
+        }
+      }
       if(kind==='train')for(let j=1;j<=2;j++){
         if(f<j*.068)continue;
         const [x,z,r]=along(points,f-j*.068);

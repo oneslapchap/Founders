@@ -3,6 +3,7 @@ import copy
 import json
 import random
 
+import simtime
 import bonds
 import campaign
 import chronicle
@@ -68,6 +69,8 @@ def new_world(count=FOUNDERS, seed=42, lineup="smol", *, fast_growth=True, annua
 def initial_world(w):
     # Older recordings used three days to birth and ten to adulthood.
     state = new_world(w["initial"], w["seed"], w["lineup"], fast_growth="camps" in w, annual="calendar" in w)
+    if w.get("calendar")=="month":
+        state["calendar"]="month"
     if w.get("campaign"):
         state["campaign"]=True
     if w.get("chronicle"):
@@ -141,7 +144,7 @@ def request(w, a):
         moves["give"] = "send 1 meal to " + other["name"]
     if other and other["food"]:
         moves["steal"] = "take 1 meal from " + other["name"]
-    if day % 10 == 0 and other and society.side(other) != society.side(a) and (other["food"] or ("camps" in w and w["camps"][society.side(other)]["grain"])):
+    if day % (10*simtime.period(w)) == 0 and other and society.side(other) != society.side(a) and (other["food"] or ("camps" in w and w["camps"][society.side(other)]["grain"])):
         moves["raid"] = "take up to 2 from " + other["name"] + " if 2+ of your side raid, else waste turn"
     mate=partner(w,a)
     adult_age = w.get("adult_age",10)
@@ -187,23 +190,28 @@ def request(w, a):
     large = w["lineup"] in LARGE_MODES
     history = 7 if large else 2
     past = " / ".join(m[:155] for m in a["memory"][-history:]) or "No prior events."
-    forecast = "Drought" if w["dry"] else "Rain"
-    if "camps" in w and day>10:
-        forecast = society.weather(day)
-    if "forecast" in w:
-        forecast = ", ".join(f"{season} {sky}" for season,sky in zip(travel.SEASONS,w["forecast"]))
     annual = "calendar" in w
-    unit = "year" if annual else "day"
+    unit = w.get("calendar","day")
+    monthly = unit=="month"
+    year = simtime.year(w)
+    forecast = "Drought" if w["dry"] else "Rain"
+    if "camps" in w and year>10:
+        forecast = society.weather(year)
+    if "forecast" in w:
+        if monthly:
+            quarter=simtime.season(day)
+            forecast=travel.SEASONS[quarter]+" "+w["forecast"][quarter]
+        else:
+            forecast=", ".join(f"{season} {sky}" for season,sky in zip(travel.SEASONS,w["forecast"]))
     if annual:
         status = status.replace("today","this turn").replace("tomorrow","next turn").replace(" days"," turns")
-        moves = {k:v.replace("today","this turn").replace(" days"," turns") for k,v in moves.items()}
-    prompt = (unit.capitalize()+" %d. %s. You have %d meals and missed %d. %s "
-              "Well needs %d more work. Your memory: %s\nOptions: %s." %
-              (day, forecast, a["food"], a["missed"], seen,
-               remaining, past, ". ".join(k + " = " + moves[k] for k in verbs)))
-    prompt += " Season "+unit+" %d/10. Side %s." % ((day-1)%10+1, society.COLORS[society.side(a)])
-    if "forecast" in w:
-        prompt=prompt.replace("Season year", "Well cycle year")
+        duration = " years" if monthly else " turns"
+        moves = {k:v.replace("today","this turn").replace(" days",duration) for k,v in moves.items()}
+    prompt = (f"{simtime.date(w,day)}. {forecast}. You have {a['food']} meals and missed {a['missed']}. {seen} "
+              f"Well needs {remaining} more work. Your memory: {past}\nOptions: "
+              + ". ".join(k + " = " + moves[k] for k in verbs)+".")
+    cycle = "Well cycle year" if monthly or "forecast" in w else "Season "+unit
+    prompt += f" {cycle} {(year-1)%10+1}/10. Side {society.COLORS[society.side(a)]}."
     prompt+=" Age %d. Trait %s. Adult at %d." % (a["age"],a["trait"],adult_age)
     prompt += (" Natural lifespan around 80 years." if annual else " Die at 60.") + status
     if large:
@@ -227,9 +235,11 @@ def request(w, a):
                   "It resets every 10 days. Jobs improve after three uses. "
                   "Choose one action. Return JSON fields: %s." % (a["name"],goal,", ".join(fields)))
         if annual:
+            timing = "One turn is one month. Twelve months age you one year." if monthly else "Each turn ages you one year."
+            interval = "year" if monthly else "turn"
             system = (f"You are {a['name']} on Crumb Island. Maximize long-term population. "
-                      "Each turn ages you one year. Take one action and eat one meal per turn. Two misses kill. "
-                      "Bad weather on turns 4-9 of each 10-turn cycle. Build the well before turn 4. "
+                      f"{timing} Take one action and eat one meal per turn. Two misses kill. "
+                      f"Bad weather on {interval}s 4-9 of each 10-{interval} cycle. Build the well before {interval} 4. "
                       "The well resets every cycle. Jobs improve after three uses. Return JSON fields: "+", ".join(fields)+".")
     req = dict(**extra,partner=mate["id"] if mate else None, agent=a["id"], model=a["model"], target=target, seed=seed, choices=verbs,
                 messages=[dict(role="system", content=system), dict(role="user", content=prompt)])
@@ -266,6 +276,7 @@ def resolve(w, decisions):
     out["agents"] = [copy.deepcopy(a) if a["alive"] else a for a in w["agents"]]
     annual = "calendar" in w
     label = "Y" if annual else "D"
+    period=simtime.period(w)
     agents = out["agents"]
     people = [a for a in agents if a["alive"]]
     day = w["day"]
@@ -282,10 +293,12 @@ def resolve(w, decisions):
             a["food"]-=1
             agents[j-1]["food"]-=1
             slots-=1
-            due = day + w.get("birth_years",w.get("birth_days",3))
+            due = day + period*w.get("birth_years",w.get("birth_days",3))
             out["pending"].append(dict(parents=[i,j],due=due))
-            events.append(a["name"]+" and "+agents[j-1]["name"]+" expect a child "+("in year " if annual else "on day ")+str(due)+".")
-            for k in (i,j): private[k].append("child due "+label+str(due))
+            arrival = "in "+simtime.date(w,due) if period==12 else ("in year " if annual else "on day ")+str(due)
+            events.append(f"{a['name']} and {agents[j-1]['name']} expect a child {arrival}.")
+            due_label=simtime.date(w,due) if period==12 else label+str(due)
+            for k in (i,j): private[k].append("child due "+due_label)
     for a, d in zip(people, row["decisions"]):
         a["action"] = d["action"]
         a["target"] = d["request"]["rival" if a["action"]=="attack" else "target"]
@@ -399,12 +412,13 @@ def resolve(w, decisions):
                 a["alive"] = False
                 a["died"] = day
                 events.append(a["name"] + " died of hunger.")
-        a["age"]+=1
+        if (day-a["born"]+1)%period==0:
+            a["age"]+=1
         if a["age"]>=a.get("lifespan",60) and a["alive"]:
             a.update(alive=False,died=day)
             events.append(a["name"]+" died of old age"+(f" at {a['age']}" if annual else "")+".")
         summary = [d["outcome"]] + private[a["id"]] + ["ate" if fed else "went hungry"]
-        a["memory"].append(label+"%d " % day + ", ".join(summary))
+        a["memory"].append((simtime.date(w,day)+" " if period==12 else label+"%d " % day) + ", ".join(summary))
         d.update(name=a["name"], ate=fed, remaining=a["food"], alive=a["alive"])
     for d in row["decisions"]:
         d["remaining"]=agents[d["request"]["agent"]-1]["food"]
@@ -431,13 +445,14 @@ def resolve(w, decisions):
             for field in ("hp","team","skills","unhappy"):
                 baby.pop(field,None)
         agents.append(baby)
-        events.append(baby["name"]+(" born for year " if annual else " born for day ")+str(day+1)+".")
+        birthday = simtime.date(w,day+1) if period==12 else ("year " if annual else "day ")+str(day+1)
+        events.append(f"{baby['name']} born for {birthday}.")
     if "camps" in w:
         society.sunset(out,queue,events)
         if w.get("chronicle"):
             chronicle.history(w,out,row)
     row["population"]=sum(a["alive"] for a in agents)
-    if day % 10 == 0 and (annual or day != DAYS) and row["population"]:
+    if day % (10*simtime.period(w)) == 0 and (annual or day != DAYS) and row["population"]:
         out.update(work=0,well=0.0,needed=(3*sum(a["alive"] for a in agents)+1)//2,complete_day=None)
         events.append(("Well cycle" if "forecast" in w else "Season")+" ended. The well needs rebuilding.")
     out["log"].append(row)
@@ -445,7 +460,7 @@ def resolve(w, decisions):
     out["over"] = (not annual and day == DAYS) or not row["population"]
     out["day"] = day if out["over"] else day + 1
     if "forecast" in w:
-        out["forecast"]=travel.forecast(w["seed"],out["day"])
-    out["dry"] = 4 <= out["day"] % 10 <= 9
+        out["forecast"]=travel.forecast(w["seed"],simtime.year(out))
+    out["dry"] = 4 <= simtime.year(out) % 10 <= 9
     return out
 

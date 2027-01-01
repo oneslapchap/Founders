@@ -4,21 +4,25 @@ On Mac, open **Start.command**, select SmolLM or a GPT experiment, then enter th
 
 Tap a villager or their name on the map for a **5× follow camera**. Use **C** or the camera menu to switch villagers. Scroll vertically, pinch, or use **+** and **−** to zoom up to **10×** while following. Drag the map or click the minimap to return to free movement. **Home** recenters the island and **Shift + arrows** pans. Open a sidebar card for the villager’s decisions or a flag for stock, leadership, buildings and agreements.
 
+New experiments run 12 turns per year. **Next month** advances one turn. Annual events keep their calendar schedules. Births take 12 months and villagers age on their own birthdays. Winter covers December through February, spring runs from March through May, summer runs from June through August and autumn runs from September through November. Every completed month is saved, including partial years.
+
 ## Watching the island
 
-Double-click **Watch-3D.command** on Mac or run `python3 showcase.py` for a scripted 80-year demonstration. On Windows use `py -3 showcase.py`. The demo starts with Pip and Bea, uses no model calls and writes to `runs/showcase/`. The 3D view uses WebGL 2 with an orthographic camera. Browsers without WebGL 2 fall back to the original flat view.
+Double-click **Watch-3D.command** on Mac or run `python3 showcase.py` for a scripted 80-year demonstration. On Windows use `py -3 showcase.py`. The demo keeps its original annual timeline for quick viewing. It starts with Pip and Bea, uses no model calls and writes to `runs/showcase/`. The 3D view uses WebGL 2 with an orthographic camera. Browsers without WebGL 2 fall back to the original flat view.
 
 Use **Q / E** to orbit, **B** to play the next battle, **Space** to play or pause and **F** to enter film mode. In the default camera the view moves closer as armies assemble. Manual navigation takes priority. **Home** restores the automatic camera.
 
+Watch for drifting spring petals, summer fireflies, autumn leaves, river ripples, and winter snow. Construction kicks up dust. Battles throw sparks and festivals and age changes launch fireworks. Trains leave steam and planes leave wingtip trails. These effects follow the playhead when paused or scrubbed.
+
 ### Director, chapters and close-ups
 
-The director is on by default. It frames the leading event of each year and displays a short account of what happened. **Chapters** also indexes events that share the same year. Select **Play highlights** to skip routine years and space out repeats of the same kind of event. Select **All years** for normal playback. **N** jumps to the next highlight. **D** toggles the director.
+The director is on by default. It frames the leading event of each turn and displays a short account of what happened. **Chapters** also indexes events that share the same turn. Select **Play highlights** to skip routine turns and space out repeats of the same kind of event. Select **All years** for normal playback. **N** jumps to the next highlight. **D** toggles the director.
 
 **Read aloud** uses a local English voice if the browser provides one. Spoken narration pauses above 1.5×. Captions are drawn from the replay and work without a voice. Try years 17, 20, 25, 30, 34, 54 and 63 of the scripted demo for disasters, political upheaval, exploration, siege warfare, a trial and an inheritance.
 
 New launcher experiments record an in-character line with each decision. Local villagers choose a contextual sentence. Codex villagers supply a sentence in their own words. The director occasionally shows one thought during a notable event or random close-up. At **2.5× or closer** in manual view, the followed villager or the villager nearest the center can show a thought for up to 2.55 seconds. **H** hides labels, bubbles and narration. Select a sidebar card for the full recorded line. Older recordings retain their original rules.
 
-**Music** and **Effects** toggle independently. The offline soundtrack follows play and pause. Effects pause above 2× speed. **Newspaper** opens a yearly edition with clickable stories. **Historic map** lets you scrub across years to compare settlements, territory and infrastructure. In the scripted demo, try year 59 for a train and a flight.
+**Music** and **Effects** toggle independently. The offline soundtrack follows play and pause. Effects pause above 2× speed. **Newspaper** opens a monthly edition with clickable stories. **Historic map** lets you scrub across years to compare settlements, territory and infrastructure. In the scripted demo, try year 59 for a train and a flight.
 
 ## Travel and friendships
 
@@ -67,7 +71,7 @@ Children with empty stores can receive spare food from a living parent even if t
 
 Each settlement starts with five trees. A tree normally yields two wood and regrows in four years. A garden cabin costs four wood and feeds one hungry child each night. Each settlement can build two cabins and a three-wood guard post.
 
-Adults have four health. A basic attack deals two damage. A guard post reduces damage by one. Guards block attacks and group raids against their settlement and allies for the year. Attacks resolve simultaneously. At zero health, a villager can lose a spare meal and spends the next year recovering. Otherwise a year without damage restores one health. Hunger and old age can still kill villagers.
+Adults have four health. A basic attack deals two damage. A guard post reduces damage by one. Guards block attacks and group raids against their settlement and allies for the turn. Attacks resolve simultaneously. At zero health, a villager can lose a spare meal and spends the next turn recovering. Otherwise a turn without damage restores one health. Hunger and old age can still kill villagers.
 
 ## From village to city
 

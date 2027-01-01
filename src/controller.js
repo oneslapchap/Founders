@@ -22,8 +22,9 @@
   const weather=n=>[['Spring','Summer','Autumn','Winter'],['Drought','Heat wave','Flood','Frost']][+(n%10>=4)][Math.floor((n-1)/10)%4];
   const weatherIcon=n=>n%10>=4?weather(n)==='Flood'?'rain':'dry':'sun';
   const escape=value=>String(value).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-  const annual=replay?.[0]?.calendar==='year';
-  const unit=annual?'year':'day', title=annual?'Year':'Day', short=title[0];
+  const {unit,monthly,date,season}=window.islandClock;
+  const annual=unit!=='day';
+  if(monthly)$('chapters').querySelector('[value="all"]').textContent='All months';
   // One playhead in fractional turns drives motion, effects, and the camera.
   const turnMs=12000;
   let w,position=0,playing=false,stopAt=0,lastTime=null,selected=0,idle,trip,labels=true;
@@ -51,8 +52,8 @@
   }
   function climate(){
     const n=day(),dry=n%10>=4;
-    $('day').textContent=title+' '+n;
-    $('duration').textContent=' of '+(replay.length-1);
+    $('day').textContent=date(n);
+    $('duration').textContent=monthly?' / '+date(replay.length-1,true):' of '+(replay.length-1);
     $('weather').innerHTML=w.camps?I(weatherIcon(n))+weather(n):I(dry?'dry':'sun')+(dry?'Drought':'Fertile');
     $('days').classList.toggle('long',n>90);
     $('days').innerHTML=Array.from({length:10},(_,i)=>{
@@ -66,10 +67,10 @@
     const army=camp.army;
     const chief=camp.chief?w.agents[camp.chief-1].name:'Vacant';
     const land=Object.keys(w.land).filter(k=>w.land[k]===index);
-    const treaties=Object.entries(w.treaties).map(([k,t])=>k.split('-').map(i=>colors[i]).join(' + ')+' · '+t.kind+' through '+unit+' '+t.until);
+    const treaties=Object.entries(w.treaties).map(([k,t])=>k.split('-').map(i=>colors[i]).join(' + ')+' · '+t.kind+' through '+date(t.until));
     const offers=Object.entries(w.proposals).map(([k,t])=>colors[t.from]+' proposed '+t.kind+' to '+colors[k.split('-').find(i=>+i!==t.from)]);
     const bridges=w.bridges.map(pair=>pair.map(i=>colors[i]).join(' + ')+' bridge');
-    const deals=[...w.camps.flatMap((c,i)=>c.offer?[colors[i]+' offers 2 wood for 2 meals through '+unit+' '+c.offer.until]:[]),...treaties,...offers,...bridges];
+    const deals=[...w.camps.flatMap((c,i)=>c.offer?[colors[i]+' offers 2 wood for 2 meals through '+date(c.offer.until)]:[]),...treaties,...offers,...bridges];
     const buildings=camp.buildings||[];
     const types=[...new Set(buildings)];
     const services=types.filter(k=>k!=='house'&&k!=='townhouse').length;
@@ -121,12 +122,12 @@
     }
     const cast=w.agents.filter(a=>a.alive||w.done-a.died<=3).sort((a,b)=>b.alive-a.alive);
     $('cast').innerHTML=cast.map(a=>{
-      const state=a.alive?(a.missed?'Missed 1 meal':'Fed'):'Died '+unit+' '+a.died;
+      const state=a.alive?(a.missed?'Missed 1 meal':'Fed'):'Died '+date(a.died,true);
       const decision=a.action?move[a.action]:'No move yet';
       return '<button class="card '+(a.alive?['','blue','gold'][team(a)]:'dead')+'" data-agent="'+a.id+'">'+
         '<div class="persona"><canvas width="60" height="60"></canvas><div><strong>'+escape(a.name)+'</strong><small>'+(a.hp!=null?(a.age<w.adult_age?'Child':skills(a)[0]||'Villager')+(annual?' · '+a.age+'y':'')+' · '+a.hp+'/4 HP':model(a.model))+'</small></div><b class="arrow">›</b></div>'+
         '<div class="meta"><span class="food">'+I('bread')+a.food+' meal'+(a.food===1?'':'s')+'</span><span class="'+(a.missed?'risk':'')+'">'+(w.done?state:'Ready')+'</span></div>'+
-        '<div class="choice">'+(a.action?I(symbol[a.action]):'')+decision+'<span>'+(a.action?Math.round(a.last_ms)+' ms':title+' '+a.born)+'</span></div></button>';
+        '<div class="choice">'+(a.action?I(symbol[a.action]):'')+decision+'<span>'+(a.action?Math.round(a.last_ms)+' ms':date(a.born))+'</span></div></button>';
     }).join('');
     for(const b of document.querySelectorAll('.card')){
       const id=+b.dataset.agent;
@@ -135,7 +136,7 @@
     }
     const row=w.log[w.log.length-1];
 
-    $('latest').textContent=w.over?(alive?'Playback end · '+alive+' survived':'Village extinct · '+title+' '+w.done):w.done?title+' '+w.done+' · After dinner':'Two founders · '+title+' 1';
+    $('latest').textContent=w.over?(alive?'Playback end · '+alive+' survived':'Village extinct · '+date(w.done)):w.done?date(w.done)+' · After dinner':'Two founders · '+date(1);
     if(row){
       const recap=row.decisions.map(d=>d.name+' '+d.outcome+'.');
       const counts=Object.keys(move).filter(k=>row.decisions.some(d=>d.action===k)).map(k=>move[k]+' '+row.decisions.filter(d=>d.action===k).length).join(' · ');
@@ -143,10 +144,10 @@
       $('recap').scrollTop=0;
       $('events').innerHTML=events.map(s=>'<div>'+escape(s)+'</div>').join('');
     }else{
-      $('events').textContent='Drought starts in '+unit+' 4. The shared well needs '+w.needed+' units of work. Two missed dinners in a row are fatal.';
+      $('events').textContent='Drought starts in '+(monthly?'year':unit)+' 4. The shared well needs '+w.needed+' units of work. Two missed dinners in a row are fatal.';
     }
     $('ledger').textContent=w.done?'View '+w.agents.reduce((n,a)=>n+a.calls,0)+' decisions':'Meet the models';
-    idle={...w,forecast:row?.forecast||w.forecast,dry:!!row?.dry};
+    idle={...w,displayTick:day(),forecast:row?.forecast||w.forecast,dry:!!row?.dry};
   }
   function inspect(id){
     if(!w)return;
@@ -162,7 +163,7 @@
       '<p>'+a.built+(a.built===1?' build action':' build actions')+' · '+a.donated+' given · '+a.taken+' stolen</p>'+
       (days.length?days.map((r,i)=>{
         const d=r.decisions.find(x=>x.request.agent===a.id);
-        return '<details '+(!i?'open':'')+'><summary>'+title+' '+r.day+' · '+move[d.action]+' · '+Math.round(d.ms)+' ms</summary>'+
+        return '<details '+(!i?'open':'')+'><summary>'+date(r.day)+' · '+move[d.action]+' · '+Math.round(d.ms)+' ms</summary>'+
           (JSON.parse(d.raw).say?'<p>“'+escape(JSON.parse(d.raw).say)+'”</p>':'')+
           '<p>'+escape(a.memory[r.day-a.born])+'</p><strong>Recorded reply</strong><pre>'+escape(d.raw)+'</pre>'+
           '<strong>Input sent to '+escape(a.name)+'</strong><p>'+escape(d.request.messages[0].content)+'</p><p>'+escape(d.request.messages[1].content)+'</p>'+
@@ -171,13 +172,13 @@
   }
   $('family').onclick=()=>{
     if(!w)return;
-    const lineage=w.agents.map(a=>'<p><b>G'+a.generation+' · '+a.name+'</b> · '+a.trait+' · '+(a.alive?'age '+a.age:'died '+short+a.died)+'<br>'+(a.parents.length?a.parents.map(id=>w.agents[id-1].name).join(' + ')+' → '+a.name+' ('+short+a.born+')':'Founder')+'</p>');
-    open('Family tree', '<p>'+w.pending.map(p=>p.parents.map(i=>w.agents[i-1].name).join(' + ')+' · due '+short+p.due).join('<br>')+'</p>'+lineage.join(''));
+    const lineage=w.agents.map(a=>'<p><b>G'+a.generation+' · '+a.name+'</b> · '+a.trait+' · '+(a.alive?'age '+a.age:'died '+date(a.died,true))+'<br>'+(a.parents.length?a.parents.map(id=>w.agents[id-1].name).join(' + ')+' → '+a.name+' ('+date(a.born,true)+')':'Founder')+'</p>');
+    open('Family tree', '<p>'+w.pending.map(p=>p.parents.map(i=>w.agents[i-1].name).join(' + ')+' · due '+date(p.due,true)).join('<br>')+'</p>'+lineage.join(''));
   };
   function history(){
     open('Model replies','<p>'+(w.lineup==='demo'?'Simulated decisions, no AI.':'Recorded decisions.')+' Select a name to inspect its prompts and raw responses.</p>'+
       w.agents.map(a=>'<button class="flat who" data-id="'+a.id+'">'+escape(a.name)+' · '+model(a.model)+' · '+a.calls+(a.calls===1?' call':' calls')+'</button>').join('')+
-      [...w.log].reverse().map(r=>'<details><summary>'+title+' '+r.day+' · '+r.decisions.length+' decisions</summary>'+
+      [...w.log].reverse().map(r=>'<details><summary>'+date(r.day)+' · '+r.decisions.length+' decisions</summary>'+
         r.decisions.map(d=>'<p><strong>'+escape(d.name)+'</strong> '+escape(d.outcome)+' · '+d.remaining+' left</p><pre>'+escape(d.raw)+'</pre>').join('')+'</details>').join(''));
     document.querySelectorAll('.who').forEach(b=>b.onclick=()=>inspect(+b.dataset.id));
   }
@@ -209,19 +210,19 @@
         for(const d of row.decisions){
           const a=agents[d.request.agent-1];
           Object.assign(a,{action:d.action,target:d.action==='attack'?d.request.rival:d.request.target,
-            outcome:d.outcome,loot:d.loot,lot:d.lot,tree:d.tree,damage:d.damage,site:d.request.site,
+            outcome:d.outcome,built:d.built,loot:d.loot,lot:d.lot,tree:d.tree,damage:d.damage,site:d.request.site,
             nextTeam:team(next.agents[a.id-1]),nextHp:next.agents[a.id-1].hp,harvest:d.harvest??row.yield});
         }
         trip={...w,forecast:row.forecast,agents,row,newborns:next.agents.slice(w.agents.length),battle:row.battle,dry:row.dry,nextCamps:next.camps,nextLand:next.land,nextBridges:next.bridges,
           builders:row.finished?w.needed-w.work:Math.max(0,next.work-w.work)};
         climate();
-        setStatus(story.enabled?'':title+' '+row.day+' · '+(row.battle?'War council · '+row.battle.site:row.decisions.length<=4?
+        setStatus(story.enabled?'':date(row.day)+' · '+(row.battle?'War council · '+row.battle.site:row.decisions.length<=4?
           row.decisions.map(d=>d.name+' · '+move[d.action]).join('   /   '):row.decisions.length+' decisions'));
       }
     }else{
       trip=null;
       climate();
-      setStatus(w.over?title+' '+w.done+' · Playback end':'');
+      setStatus(w.over?date(w.done)+' · Playback end':'');
     }
   }
   function play(end){
@@ -242,8 +243,8 @@
     else if(replay.length>1)play(replay.length-1);
   }
   function info(){
-    open('Survival rules','<p>'+(replay?'Playback shows saved decisions. DEMO uses simulated choices without AI. Every ten turns the well resets. Turn ten allows a raid if two allies join. Two eligible adults must both vote yes. Each contributes one meal. Birth takes '+(annual?'one year':(w.birth_days||3)+' days')+'. Children can ask for food or wait. Adulthood begins at age '+(w.adult_age||10)+' and '+(annual?'natural lifespans range from 72 to 88 years, usually around 80':'life ends at 60')+'.':'Local villagers each have a private model. It sees its own last two memories and one neighbor’s food and hunger. All actions resolve together after the final response.')+'</p>'+
-      '<p><strong>Farm</strong> normally grows two meals. Turns 4–9 bring bad weather. Unprotected farms produce nothing. <strong>Build</strong> adds at least one unit of work to the shared well. Irrigation starts the next turn.</p>'+
+    open('Survival rules','<p>'+(replay?'Playback shows saved decisions. DEMO uses simulated choices without AI. '+(monthly?'Each year has 12 monthly turns. The well resets every ten years. Two allies can raid in December of year ten.':'Every ten turns the well resets. Turn ten allows a raid if two allies join.')+' Two eligible adults must both vote yes. Each contributes one meal. Birth takes '+(annual?'one year':(w.birth_days||3)+' days')+'. Children can ask for food or wait. Adulthood begins at age '+(w.adult_age||10)+' and '+(annual?'natural lifespans range from 72 to 88 years, usually around 80':'life ends at 60')+'.':'Local villagers each have a private model. It sees its own last two memories and one neighbor’s food and hunger. All actions resolve together after the final response.')+'</p>'+
+      '<p><strong>Farm</strong> normally grows two meals. '+(monthly?'Years':'Turns')+' 4–9 bring bad weather. Unprotected farms produce nothing. <strong>Build</strong> adds at least one unit of work to the shared well. Irrigation starts the next turn.</p>'+
       '<p><strong>Give</strong> or <strong>Steal</strong> transfers one existing meal to or from the displayed neighbor. Dinner costs one meal. Two consecutive misses are fatal.</p>'+
       (w.camps?'<p>Tap the settlement flags to inspect wood, grain, livestock, research and treaties. Chop trees for 2 wood. Trees grow back in four turns. A 4-wood cabin feeds a hungry child. A granary or guard post costs 3. Cattle produce milk and pairs breed every five turns.</p>'+
       '<p>Practice a job three times to specialize. Adults elect chiefs every five turns. Matching the chief’s last job gives a bonus. Claim fields for food, forests for wood or the ford for faster construction. Research axes, irrigation and masonry for 2 wood each.</p>'+
@@ -381,7 +382,7 @@
     story.update(trip,position-w.done,playing,labels,Number($('speed').value));
     const frame=trip||idle,p=trip?position-w.done:w.done?1:0;
     if(frame.forecast){
-      const quarter=Math.min(3,Math.floor(p*4));
+      const quarter=season(day(),p);
       const badge=['Spring','Summer','Autumn','Winter'][quarter]+' · '+frame.forecast[quarter];
       if($('weather').textContent!==badge)$('weather').textContent=badge;
     }

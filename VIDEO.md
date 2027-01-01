@@ -8,8 +8,8 @@ For a scripted camera rehearsal run `python3 showcase.py`. For footage of AI dec
 
 Run the simulation first. For example, `py -3 run.py smol --seed 42 --until 10` runs through year ten with the local model. Open `runs/42/smol/replay.html` in a browser. Repeating the command for a completed stage rebuilds the viewer using saved decisions.
 
-1. Press Space to play. Use ] to scan up to 16x and [ to slow down to 0.25x. At 1x each year lasts 12 seconds.
-2. Drag the slider to pause at a shot or use the left and right arrows to jump to year boundaries. Next year plays to the next dinner.
+1. Press Space to play. Use ] to scan up to 16x and [ to slow down to 0.25x. At 1x each month lasts 12 seconds. A full year takes 2 minutes and 24 seconds.
+2. Drag the slider to pause at a shot or use the left and right arrows to jump to month boundaries. Next month plays to the next dinner.
 3. Press C to cycle between the whole island and a close-up of each living villager. F switches to a 16:9 view. H hides or restores names and the well meter. Escape leaves film mode.
 4. Start OBS, then press Space to roll. Rewind and repeat for another angle. Playback is offline. Capturing a clip takes as long as playing that clip at your chosen speed.
 

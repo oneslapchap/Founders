@@ -491,10 +491,10 @@
     }
   }
   function forecast(c,r,day,t){
-    const season=Math.floor((day-1)/10)%4;
+    const season=window.islandClock.monthly?window.islandClock.season(day):Math.floor((day-1)/10)%4;
     if(!season)return;
     r(0,0,W,H,['','#ff902215','#8b657921','#c4f6ff42'][season]);
-    if(day%10<4)return;
+    if((window.islandClock.monthly?window.islandClock.year(day):day)%10<4)return;
     for(let j=0;j<180;j++){
       const x=Math.floor((j*373+t*11+6*Math.sin(t+j))%W);
       const y=Math.floor((j*181+t*[0,13,156,22][season])%H);

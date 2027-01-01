@@ -24,7 +24,7 @@ Intel Mac mini running Windows | Two founders per experiment
    2  GPT via Codex
    3  GPT via Codex with longer memory and room to grow to 500 villagers
    All three start with two villagers, Pip and Bea.
-   Enter the total number of years. Each run starts a fresh village in year 1
+   Enter the total number of years. There are 12 monthly turns per year. Each run starts a fresh village in year 1
    using the first unused seed for that experiment. Extinction ends the run.
    Earlier saves and replays remain available in their own folders.
    Press Enter on an empty prompt to go back or quit.
@@ -34,21 +34,21 @@ Intel Mac mini running Windows | Two founders per experiment
    Install the Codex CLI from https://developers.openai.com/codex/cli/
    Run codex login with ChatGPT and check codex login status.
    Set your default Codex model or set FOUNDERS_MODEL to its model ID.
-   Each living villager uses one Codex session per year. Plan limits apply.
+   Each living villager uses one Codex session per month. Plan limits apply.
    Start with one year. No API key is needed. See README.md for details.
 
 5. Results and recovery
    The launcher requests that Windows stay awake while working. Keep the computer on.
    You can stop with Ctrl+C. Use the printed command to resume.
    The launcher always starts a new village, even after an interrupted run.
-   A request in flight might be repeated. Completed years persist in world.json.
+   A request in flight might be repeated. Completed months persist in world.json.
    Replays are under runs\<seed>\smol, codex or codex-large in replay.html.
    Run py -3 run.py compare --seed 42 to score matched runs for seed 42. Back up runs separately from Git.
    The app runs inference first and opens the animated replay at the end of each stage.
    For troubleshooting, commands, filming and GitHub instructions see README.md.
 
 6. Filming
-   Open replay.html and press Space to play or pause. Next year plays one year.
+   Open replay.html and press Space to play or pause. Next month plays one month.
    Drag the timeline to pause anywhere. Use [ and ] for speed, C for camera,
    H for labels and F for film mode. Escape returns to the controls.
    Capture the replay in OBS after the run. See VIDEO.md for details.

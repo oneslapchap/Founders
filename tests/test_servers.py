@@ -27,21 +27,21 @@ class LocalServers(TestCase):
                 reply = {"action": "ask" if "ask" in req["choices"] else "farm"}
                 reply["say"]=req["speech"][0]
                 if req["partner"]:
-                    reply["family"] = "yes" if req["messages"][1]["content"].startswith("Year 1.") else "no"
+                    reply["family"] = "yes" if req["messages"][1]["content"].startswith("Year 1 · Jan.") else "no"
                 return dict(agent=self.agent, model=self.model, raw=json.dumps(reply), ms=1,
                             in_tokens=1, out_tokens=1)
 
             def close(self):
                 events.append(("close", self.agent))
 
-        options = Namespace(mode="smol", seed=42, until=3, threads=4)
+        options = Namespace(mode="smol", seed=42, until=2, threads=4)
         with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
                 patch.object(run, "Engine", Server), patch.object(run, "cloud") as paid, \
                 contextlib.redirect_stdout(io.StringIO()):
             w = run.run(options)
             paid.assert_not_called()
             self.assertEqual([a["model"] for a in w["agents"]], [SMOL] * 3)
-            sequence = [1,2, 1,2,3, 1,2,3]
+            sequence = [1,2]*12+[1,2,3]*12
             self.assertEqual(events, [(event,i) for i in sequence for event in ("open","close")])
             from report import render
             render(w, Path(tmp)/"runs"/"42"/"smol")

@@ -1,5 +1,6 @@
-"""Settlement history and public, replayable scenes. All clocks use simulation years."""
+"""Settlement history and public, replayable scenes. Calendar events follow the recorded clock."""
 import travel
+import simtime
 import random
 import city
 from society import COLORS, side
@@ -100,7 +101,7 @@ def projects(w,queue,row):
             scene(row,job,k,f"{name} lit the first lantern in the temple of {c['faith']}.",a["id"])
         elif job=="festival":
             a["food"]-=1
-            c["festival"]=5
+            c["festival"]=5*simtime.period(w)
             c["unrest"]=max(0,c["unrest"]-3)
             guests=[b for b,_ in queue if side(b)==k]
             min(guests,key=lambda b:b["food"])["food"]+=1
@@ -139,7 +140,7 @@ def projects(w,queue,row):
             escaped=job=="escape" and random.Random(f"escape:{w['seed']}:{day}:{a['id']}").random()<.55
             a["jail"]=0 if escaped else max(0,a["jail"]-1)
             a["food"]+=1
-            d["outcome"]="escaped from prison" if escaped else "served a year in prison"
+            d["outcome"]="escaped from prison" if escaped else ("served a month in prison" if simtime.period(w)==12 else "served a year in prison")
             if escaped:
                 c["unrest"]+=1
                 scene(row,"escape",k,f"{name} slipped out of the stockade before dawn.",a["id"])
@@ -166,7 +167,7 @@ def siege(w,battle,power):
     battle["siege"]=dict(attacker=attacker,defender=defender,catapult=army["catapult"],
                          tower=army["tower"],before=before,after=fort["wall"],captured=captured)
     if captured:
-        fort["occupation"]=dict(owner=attacker,until=w["day"]+4)
+        fort["occupation"]=dict(owner=attacker,until=w["day"]+5*simtime.period(w)-1)
         fort["unrest"]+=2
     elif fort["wall"] and not breach:
         power[lead]=min(power[lead],power[1-lead])
@@ -186,7 +187,7 @@ def incidents(w,queue,row):
         if len(witnesses)>=2 or c["post"] or any(b["action"]=="guard" for b in witnesses):
             guilty=bool(c["post"] or sum(b["trait"]!="selfish" for b in witnesses)*2>=len(witnesses))
             if guilty:
-                a["jail"]=2
+                a["jail"]=2*simtime.period(w)
                 if a["food"]:
                     a["food"]-=1
                     victim["food"]+=1
@@ -201,17 +202,17 @@ def incidents(w,queue,row):
         if not people:
             continue
         c["festival"]=max(0,c["festival"]-1)
-        if c["colony"] and (day-c["landfall"])%2==0 and day>c["landfall"]:
+        if c["colony"] and (day-c["landfall"])%(2*simtime.period(w))==0 and day>c["landfall"]:
             c["wood"]+=2
             min(people,key=lambda a:a["food"])["food"]+=2
             row["events"].append(f"{ISLES[k]} shipped two wood and two meals.")
         if c["occupation"]:
             if day>c["occupation"]["until"]:
                 c["occupation"]=None
-            elif c["wood"]:
+            elif c["wood"] and day%simtime.period(w)==0:
                 c["wood"]-=1
                 w["camps"][c["occupation"]["owner"]]["wood"]+=1
-        if c["wolves"] and not (day+k)%3:
+        if c["wolves"] and day%simtime.period(w)==0 and not (simtime.year(w)+k)%3:
             if c["herd"]:
                 c["herd"]-=1
                 scene(row,"wolves",k,f"Wolves took a cow from {COLORS[k]}. The herd is down to {c['herd']}.")
@@ -220,21 +221,21 @@ def incidents(w,queue,row):
                 if target["food"]>1:
                     target["food"]-=1
                     scene(row,"wolves",k,f"A wolf stole a meal from {target['name']}'s stores.",target["id"])
-        if (day+k*5+w["seed"])%11==0 and c["wolves"]<3:
+        if day%simtime.period(w)==0 and (simtime.year(w)+k*5+w["seed"])%11==0 and c["wolves"]<3:
             c["wolves"]+=1
             scene(row,"pack",k,f"Tracks by the fence reveal a new wolf near {COLORS[k]}.")
         if c["era"]<(4 if "forecast" in w else 3) and c["knowledge"]>= (6,16,32,55)[c["era"]]:
             c["era"]+=1
             scene(row,"era",k,f"{COLORS[k]} entered the {AGES[c['era']]} Age. "+(
                 "Smiths can now build siege engines.","New ploughs yield an extra meal.","The mill now produces timber every year.","Engineers can now build airports.")[c["era"]-1])
-        if c["era"]>=3:
+        if c["era"]>=3 and day%simtime.period(w)==0:
             c["wood"]+=1
-    if day%17==0:
+    if day%(17*simtime.period(w))==0:
         rng=random.Random(f"disaster:{w['seed']}:{day}")
         occupied=sorted({side(a) for a,_ in queue})
         k=rng.choice(occupied)
         c=w["camps"][k]
-        kind=("eruption","tsunami")[(day//17+w["seed"])%2]
+        kind=("eruption","tsunami")[(simtime.year(w)//17+w["seed"])%2]
         damage=1 if c["wall"] else 2
         lost=c["buildings"][-damage:]
         c["ruins"].extend(lost)
@@ -276,7 +277,7 @@ def history(dawn,w,row):
             scene(row,"election",k,f"{ruler['name']} of House {ruler['house']} took office in {COLORS[k]}.",ruler["id"])
         loss=k in battle.get("teams",[]) and battle.get("winner") not in (k,None)
         c["unrest"]=min(6,max(0,c["unrest"]+int(loss)+int(any(a["missed"] for a in members))-
-                              int(day%4==0 and not loss)))
+                              int(day%(4*simtime.period(w))==0 and not loss)))
         rebels=[a for a in adults if a["id"]!=c["chief"]]
         if rebels and c["unrest"]>=6:
             leader=max(rebels,key=lambda a:(a["action"]=="revolt",a["unhappy"],a["campaigns"] if "campaigns" in a else 0))
