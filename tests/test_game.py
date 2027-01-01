@@ -104,3 +104,40 @@ class Game(unittest.TestCase):
                 run.save(f/mode/"world.json",w)
             report.compare(f)
             self.assertIn("Draw",(f/"comparison.html").read_text(encoding="utf-8"))
+
+    def test_large_cloud_growth_and_privacy(self):
+        w = new_world(100, lineup="cloud-large")
+        w["agents"][0]["memory"] = ["old", "day-two"] + ["recent"] * 6
+        w["agents"][1]["memory"] = ["private123"]
+        prompt = request(w,w["agents"][0])["messages"][1]["content"]
+        self.assertIn("day-two",prompt)
+        self.assertIn("100 alive",prompt)
+        self.assertNotIn("private123",prompt)
+        for _ in range(3):
+            w = pick(w,lambda r:"farm",range(1,101))
+        self.assertEqual(len(w["agents"]),150)
+        self.assertEqual({a["model"] for a in w["agents"]},{"gpt-6-luna"})
+
+    def test_large_cloud_resume(self):
+        def fake(req,key):
+            return dict(agent=req["agent"], model=req["model"], raw='{"action":"farm","family":"yes"}',
+                        in_tokens=1, out_tokens=1)
+        o = Namespace(seed=42, mode="cloud-large", founders=20, until=1, max_calls=2, paid=False)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(run,"ROOT",Path(tmp)), \
+                patch.dict("os.environ",OPENAI_API_KEY="fake"), patch.object(run,"Engine") as local, \
+                patch.object(run,"cloud",side_effect=fake) as post, contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(ValueError):
+                run.run(o)
+            post.assert_not_called()
+            o.paid = True
+            with self.assertRaisesRegex(ValueError,"cap reached"):
+                run.run(o)
+            o.founders = None
+            o.max_calls = 20
+            w = run.run(o)
+            self.assertEqual(w["initial"],20)
+            self.assertEqual(post.call_count,20)
+            local.assert_not_called()
+            folder = Path(tmp)/"runs"/"42"
+            self.assertFalse((folder/"cloud").exists())
+            report.render(w,folder/"cloud-large")

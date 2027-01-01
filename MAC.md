@@ -6,15 +6,17 @@
 2. Check `python3 --version`. Install [Python 3.9 or newer](https://www.python.org/downloads/macos/) if needed. No pip packages are required. For cloud play with python.org Python, also run Install Certificates.command in its Applications folder.
 3. For local AI, install [Ollama](https://ollama.com/download/mac) in Applications and open it once. Accept the command-line link if prompted. [Ollama supports Apple silicon GPU acceleration on macOS Sonoma 14 and newer](https://docs.ollama.com/macos). A native Homebrew install also works.
 4. Double-click **Start.command** or run `bash Start.command` in Terminal. Choose **1** to run offline tests and check the printed Ollama path. Choose **2** for a random demo or **9** for the included recording.
-5. Choose **3** to play ten days locally, then **4** to resume through day 100 or extinction. **L** reopens the local replay, **F** opens results and **Q** quits. Local play needs no API key. Options **5–7** send prompts to OpenAI and cost money.
+5. Choose **3** to play ten days locally, then **4** to resume through day 100 or extinction. **L** reopens the local replay, **F** opens results and **Q** quits. Local play needs no API key. Options **5–7** and **B** send prompts to OpenAI and cost money.
 
 The launcher keeps the Mac awake during a run. Keep the lid open. To pause, press Control+C and wait for cleanup. Reopen the launcher and choose the same option to resume. Results live in `runs/42/`. Starting another run with the same seed and mode resumes that save.
 
 ## How many villagers fit on a 16 GB M5?
 
-The island starts with two founders and allows **100 living villagers including reserved birth slots**. Each villager gets a private Ollama server when needed. They use the same [SmolLM2 360M weights](https://ollama.com/library/smollm2:360m) with individual prompts and game memories. Decisions run one at a time. More villagers than server slots means more time spent restarting servers.
+The island starts with two founders and allows **100 living villagers including reserved birth slots**. Each local villager runs a private Ollama server with its own [SmolLM2 360M](https://ollama.com/library/smollm2:360m) weight files. Each starts with the same pretrained values. Only their individual game memories change during play. Allow about 726 MB of disk space for every villager that has taken a turn, including those who have since died, plus the base download. Ten villagers use about 7.3 GB of disk. Files stay in `runs/42/local/models/` for reuse on resume.
 
-The Mac menu keeps up to **four** instances loaded between decisions. For a larger village on a 16 GB M5, try **eight**. From the project folder run
+Decisions run one at a time. More villagers than server slots means more time spent restarting servers.
+
+The Mac menu keeps up to **four** instances loaded between decisions. For a larger village on a 16 GB M5, try **six to eight**. From the project folder run
 
 ```bash
 caffeinate -i python3 -B run.py local --resident --servers 8
@@ -22,9 +24,15 @@ caffeinate -i python3 -B run.py local --resident --servers 8
 
 This changes how many servers stay available, leaving the starting population and save intact. Add `--until 10` for the pilot. With `--resident`, idle weights can stay loaded for up to 30 minutes while the run is active. The command line defaults to four servers and unloads weights after each decision unless you pass `--resident`.
 
-In a short test on a 16 GB M5 with Ollama 0.40.25 and 1,024-token contexts, **12** separate instances each answered two sequential requests. At the final load, Ollama reported about 0.79 GB per instance (9.44 GB summed), and macOS reported zero swap used. These estimates can include shared memory. Twelve was the highest count tested. Longer runs, different models and other apps can change the result.
+On a 16 GB M5 with Ollama 0.40.25 and 1,024-token contexts, ten private weight copies each answered two sequential requests. At ten, Ollama reported about 7.86 GB combined and macOS memory pressure rose above normal. The test stopped there. Eight stayed within normal pressure during this short test. Other apps can reduce headroom.
 
 Watch Activity Monitor → Memory. If pressure turns yellow or red, pause and resume with `python3 -B run.py local --servers 2`. For startup errors check `logs/agent-01.log`.
+
+## Large GPT village
+
+For a separate paid experiment choose **B** after checking the API setup in section 4. For example, enter **20** starting adults, **1** day and **20** cumulative attempts. Confirm with PAID only if ready to spend. Check usage before choosing B again. A repeated run keeps the same founders and counts previous attempts. The replay is in `runs/42/cloud-large/replay.html`.
+
+Villagers use one GPT model with separate prompts, seven days of personal memory and a village census. Up to 500 living villagers and reserved birth slots are allowed in total. A full village can use 500 paid requests in a day. [See the command-line example](README.md#separate-experiments). The filming steps below use the original matched pair of experiments.
 
 ## 1 · Order for filming day
 

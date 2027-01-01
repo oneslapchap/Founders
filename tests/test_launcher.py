@@ -40,3 +40,12 @@ class Launcher(TestCase):
                     run.lock_run(b)
             with path.open("a+b") as c:
                 run.lock_run(c)
+
+    def test_large_village(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(launcher, "RUNS", Path(tmp)), \
+                patch("builtins.input", side_effect=["20","1","20","PAID"]), \
+                patch("launcher.subprocess.run") as proc, patch("launcher.show") as show:
+            launcher.choose("B")
+            self.assertEqual(proc.call_args.args[0][-8:],
+                             ["cloud-large","--until","1","--founders","20","--paid","--max-calls","20"])
+            show.assert_called_once_with(Path(tmp)/"cloud-large"/"replay.html")

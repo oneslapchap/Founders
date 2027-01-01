@@ -47,7 +47,7 @@
     camera.value=prior;
     if(camera.selectedIndex<0)camera.selectedIndex=0;
     const alive=w.agents.filter(a=>a.alive).length;
-    $('mode').textContent=w.lineup==='demo'?'DEMO · No AI':model(w.agents[0].model)+' · Replay';
+    $('mode').textContent=w.lineup==='demo'?'DEMO · No AI':model(w.agents[0].model)+(w.lineup==='cloud-large'?' · Large village':' · Replay');
     $('mode').classList.toggle('replay',!!replay);
     $('restart').querySelector('span').textContent=replay?'Restart':'New run';
     $('alive').textContent=alive+' alive · Gen '+Math.max(...w.agents.map(a=>a.generation));
@@ -94,7 +94,7 @@
           '<p>'+escape(a.memory[r.day-a.born])+'</p><strong>Recorded reply</strong><pre>'+escape(d.raw)+'</pre>'+
           '<strong>Input sent to '+escape(a.name)+'</strong><p>'+escape(d.request.messages[0].content)+'</p><p>'+escape(d.request.messages[1].content)+'</p>'+
           '<p>'+escape(d.version)+' · Server '+(d.pid||'—')+' · Request '+escape(d.call)+' · '+d.out_tokens+' output tokens</p></details>';
-      }).join(''):'<p>Choose Next day to see this villager’s first move. Each agent receives its own two most recent daily memories.</p>'));
+      }).join(''):'<p>Choose Next day to see this villager’s first move. Each agent receives its own recent memories.</p>'));
   }
   $('family').onclick=()=>{
     if(!w)return;
@@ -164,7 +164,7 @@
     else if(replay.length>1)play(replay.length-1);
   }
   function info(){
-    open('Survive 100 days','<p>'+(replay?'Playback shows saved decisions. DEMO uses random choices. Every ten days the well resets. Day ten allows a raid if two allies join. Two eligible adults must both vote yes. Each contributes one meal. Birth takes three days. Children can ask for food or wait. Adulthood begins at age 10 and life ends at 60.':'Each agent receives a separate turn with one shared SmolLM2 model. It sees its own last two memories and one neighbor’s food and hunger. All actions resolve together after the final response.')+'</p>'+
+    open('Survive 100 days','<p>'+(replay?'Playback shows saved decisions. DEMO uses random choices. Every ten days the well resets. Day ten allows a raid if two allies join. Two eligible adults must both vote yes. Each contributes one meal. Birth takes three days. Children can ask for food or wait. Adulthood begins at age 10 and life ends at 60.':'Local villagers each have a private SmolLM2 model. It sees its own last two memories and one neighbor’s food and hunger. All actions resolve together after the final response.')+'</p>'+
       '<p><strong>Farm</strong> grows two meals. During drought on days 4–9 of each season, unprotected farms produce nothing. <strong>Build</strong> adds one unit of work to the shared well. Irrigation starts the next day.</p>'+
       '<p><strong>Give</strong> or <strong>Steal</strong> transfers one existing meal to or from the displayed neighbor. Dinner costs one meal. Two consecutive misses are fatal.</p>'+
       '<p>Click a villager to inspect its actual inputs and outputs. Each day lasts 12 seconds at 1x. Routes illustrate recorded actions. Cards and the log show the last completed day. Drag the timeline to pause anywhere. Space or A plays and pauses. Use [ and ] for speed, arrows to jump days, C to cycle cameras, H to toggle labels, and F for clean 16:9 film mode. Press F or Escape to exit.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');

@@ -3,9 +3,11 @@ import json
 import os
 from pathlib import Path
 import shutil
+import re
 import signal
 import socket
 import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -40,8 +42,44 @@ def local_port():
         return sock.getsockname()[1]
 
 
+MANIFEST = Path("manifests/registry.ollama.ai/library") / SMOL.replace(":", "/")
+
+
+def copy_weights(source, destination):
+    """Publish a complete private Ollama store, including only this tag's blobs."""
+    manifest = (source / MANIFEST).read_bytes()
+    spec = json.loads(manifest)
+    destination.mkdir(parents=True, exist_ok=True)
+    (destination / "blobs").mkdir(exist_ok=True)
+    (destination / MANIFEST).parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination) as tmp:
+        stage = Path(tmp) / "copy"
+        for layer in [spec["config"], *spec["layers"]]:
+            digest = layer["digest"]
+            if not re.fullmatch("sha256:[0-9a-f]{64}", digest):
+                raise ValueError("Invalid Ollama model digest")
+            blob = Path("blobs") / digest.replace(":", "-")
+            # Write separate blocks, even on filesystems supporting copy-on-write clones.
+            with (source / blob).open("rb") as src, stage.open("wb") as dst:
+                shutil.copyfileobj(src, dst, 4 * 1024 * 1024)
+            if stage.stat().st_size != layer["size"]:
+                raise ValueError("Incomplete Ollama model file")
+            stage.replace(destination / blob)
+        stage.write_bytes(manifest)
+        stage.replace(destination / MANIFEST)
+
+
 class Engine:
-    def __init__(self, threads, agent, resident=False):
+    def __init__(self, threads, agent, resident, stores):
+        self.store = stores / ("agent-%02d" % agent)
+        self.template = stores / "template"
+        if not (self.store / MANIFEST).exists():
+            installed = Path(os.getenv("OLLAMA_MODELS") or Path.home() / ".ollama/models")
+            for source in (self.template, installed):
+                if (source / MANIFEST).is_file():
+                    copy_weights(source, self.store)
+                    break
+            self.store.mkdir(parents=True, exist_ok=True)
         self.agent = agent
         self.resident = resident
 
@@ -50,6 +88,7 @@ class Engine:
         self.port = local_port()
         self.base = "http://127.0.0.1:%s" % self.port
         self.env = dict(os.environ, OLLAMA_HOST="127.0.0.1:%d" % self.port,
+                        OLLAMA_MODELS=str(self.store.resolve()),
                         OLLAMA_MAX_LOADED_MODELS="1", OLLAMA_NUM_PARALLEL="1",
                         OLLAMA_NO_CLOUD="1", OLLAMA_NOPRUNE="1",
                         OLLAMA_CONTEXT_LENGTH="512", OLLAMA_KEEP_ALIVE="30m")
@@ -96,6 +135,9 @@ class Engine:
                 raise RuntimeError("Missing %s. Start with --pull to download the local weights." % tag)
             print("One-time model download:", tag, flush=True)
             subprocess.run([executable(), "pull", tag], env=self.env, check=True)
+            # On a fresh install cache a pristine template before any inference.
+            if not (self.template / MANIFEST).exists():
+                copy_weights(self.store, self.template)
 
     def decide(self, request):
         if request["agent"] != self.agent or request["model"] != SMOL:

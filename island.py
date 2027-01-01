@@ -7,13 +7,21 @@ SMOL = "smollm2:360m"
 NAMES = "Pip Bea Theo Rose Milo Juno Finn Dot Moss Nova Felix Bo Wren Mina Rune Ash".split()
 DAYS = 100
 LIMIT = 100
+CLOUD_MODES = ("cloud", "cloud-large")
+MODELS = {"local": SMOL, "demo": "fixture", **dict.fromkeys(CLOUD_MODES, "gpt-6-luna")}
+
+
+def population_limit(lineup):
+    return 500 if lineup == "cloud-large" else LIMIT
+
+
 NAMES.extend("V%03d" % i for i in range(len(NAMES)+1, LIMIT+1))
 
 
 def new_world(count=2, seed=42, lineup="local"):
-    if not 2 <= count <= LIMIT or lineup not in ("local","cloud","demo"):
+    if not 2 <= count <= LIMIT or lineup not in MODELS:
         raise ValueError("Choose 2 to 100 agents and a supported lineup.")
-    people = [dict(id=i + 1, name=NAMES[i], model={"local": SMOL, "cloud":"gpt-6-luna","demo":"fixture"}[lineup], food=9, missed=0,
+    people = [dict(id=i + 1, name=NAMES[i], model=MODELS[lineup], food=9, missed=0,
                    born=1, age=10, parents=[], generation=1, trait=("helpful" if i%2 else "cautious"), alive=True, action=None, target=None, memory=[], calls=0, built=0,
                    donated=0, taken=0, died=None, last_ms=None) for i in range(count)]
     return dict(seed=seed, initial=count, pending=[], day=1, done=0, dry=False, agents=people,
@@ -30,7 +38,7 @@ def partner(w,a):
     day=w["day"]
     busy={i for p in w["pending"] for i in p["parents"]}
     pool=[b for b in w["agents"] if b["alive"] and b["age"]>=10 and b["food"]>=3 and b["id"] not in busy]
-    if day>DAYS-3 or a not in pool or sum(b["alive"] for b in w["agents"])+len(w["pending"])>=LIMIT:
+    if day>DAYS-3 or a not in pool or sum(b["alive"] for b in w["agents"])+len(w["pending"])>=population_limit(w["lineup"]):
         return None
     random.Random(w["seed"]+day).shuffle(pool)
     j=pool.index(a)^1
@@ -71,13 +79,20 @@ def request(w, a):
               "Choose one available action. Output only JSON with the action field." % a["name"])
     seen = ("%s has %d meals, missed %d." % (other["name"], other["food"], other["missed"])
             if other else "You are alone.")
-    past = " / ".join(m[:155] for m in a["memory"][-2:]) or "No prior events."
+    large = w["lineup"] == "cloud-large"
+    history = 7 if large else 2
+    past = " / ".join(m[:155] for m in a["memory"][-history:]) or "No prior events."
     prompt = ("Day %d. %s. You have %d meals and missed %d. %s "
               "Well needs %d more work. Your memory: %s\nOptions: %s." %
               (day, "Drought" if w["dry"] else "Rain", a["food"], a["missed"], seen,
                remaining, past, ". ".join(k + " = " + moves[k] for k in verbs)))
     prompt += " Season day %d/10. Side %s." % ((day-1)%10+1, "Red" if a["id"]%2 else "Blue")
     prompt+=" Age %d. Trait %s. Adult at 10. Die at 60." % (a["age"],a["trait"])
+    if large:
+        children = sum(b["age"] < 10 for b in others) + int(a["age"] < 10)
+        prompt += (f" Village census: {len(others)+1} alive, {children} children, "
+                   f"{len(w['pending'])} expected births. Consider food through the next drought, "
+                   "how many adults can build the well and how to keep children fed.")
     if mate:
         prompt+=" Also output family yes or no. If both you and %s say yes, each pays 1 meal today and a child arrives in 3 days. Help feed children until age 10." % mate["name"]
     return dict(partner=mate["id"] if mate else None, agent=a["id"], model=a["model"], target=target, seed=seed, choices=verbs,
@@ -106,7 +121,7 @@ def resolve(w, decisions):
     events = row["events"]
     private = {a["id"]: [] for a in people}
     votes={d["request"]["agent"]:json.loads(d["raw"]).get("family") for d in decisions}
-    slots=LIMIT-len(people)-len(out["pending"])
+    slots=population_limit(w["lineup"])-len(people)-len(out["pending"])
     for a,d in zip(people,decisions):
         i,j=a["id"],d["request"]["partner"]
         if j and i<j and votes[i]==votes[j]=="yes" and slots:

@@ -6,9 +6,21 @@ This is a new edition of Twin Islands for macOS and Windows. Use the Founders fo
 
 On an M5, open Terminal in this folder and run `bash Start.command` or double-click **Start.command**. Choose **1** to check Python and Ollama, **3** for the local ten-day pilot and **4** to finish. See [Mac setup and 16 GB M5 capacity tests](MAC.md) for installation, replay controls and how to keep more villager models loaded.
 
+## Separate experiments
+
+- **3 and 4** run SmolLM2 locally. Each villager, including each child, gets its own Ollama server and independent copy of the pretrained weights on first use. These files stay in `runs/<seed>/local/models/agent-<id>/` across restarts. Allow about 726 MB per villager ever activated, plus space for the initial download. All copies start with identical values. Gameplay updates individual memories without training the weights.
+- **B** runs a larger paid GPT village. Choose 2–100 starting adults, the day to reach and a cumulative request limit. For a first test, enter **20**, **1**, **20**. Only type PAID if ready for API charges. Use B again to continue. Each living villager sends one request per day to the same GPT model with up to seven days of personal memories and village population counts. Growth is capped at 500 including pending births. The provider controls how the model is hosted.
+- **5–7** preserve the original paid two-founder GPT experiment with the same observations and population limit as local play. **8** compares only that pair. The larger experiment has different rules and its own replay and request counter in `runs/<seed>/cloud-large/`.
+
+For the larger experiment from Terminal, this paid pilot allows 20 attempts. Review usage before increasing the limit. The limit counts requests including failed attempts and does not cap dollars.
+
+```bash
+python3 -B run.py cloud-large --founders 20 --until 1 --max-calls 20 --paid
+```
+
 ## Windows quick start
 
-Read [WINDOWS.txt](WINDOWS.txt) for every step. Extract All first, then double-click **Setup-Windows.cmd** for any missing prerequisites. Double-click **Start-Windows.cmd** for the menu. Use 1, 2, 3, 5, 4, 6, 7 and 8 in that order. Only 5, 6 and 7 make paid calls. Use 9 for an instant preview of the genuine ten-day local pilot.
+Read [WINDOWS.txt](WINDOWS.txt) for every step. Extract All first, then double-click **Setup-Windows.cmd** for any missing prerequisites. Double-click **Start-Windows.cmd** for the menu. Use 1, 2, 3, 5, 4, 6, 7 and 8 in that order. Options 5, 6, 7 and B make paid calls. Use 9 for an instant preview of the genuine ten-day local pilot.
 
 - [Ollama Windows requirements](https://docs.ollama.com/windows) include Windows 10 22H2 or newer. Python 3.12 x64 is recommended. There are no pip dependencies. The optional GitHub workflow includes macOS, Windows and Linux test jobs.
 - [VIDEO.md](VIDEO.md) contains narration and filming instructions. [AI-HANDOFF.md](AI-HANDOFF.md) is for continuing in Codex or another IDE assistant.
@@ -45,7 +57,7 @@ py -3 run.py compare
 start "" "runs\42\comparison.html"
 ```
 
-A fresh seed needs --seed 43 on both experiment commands and compare. Open runs/43 instead. Each seed has its own counter. If memory pressure is high try py -3 run.py local --threads 2. At most four private servers are retained and each default request asks Ollama to unload after completion. The servers share identical model files on disk. They reload when needed. The embedded example used a Linux CPU and records 31 decisions, two births, and four survivors. A real Windows run might differ.
+A fresh seed needs --seed 43 on both experiment commands and compare. Open runs/43 instead. Each seed has its own counter. If memory pressure is high try py -3 run.py local --threads 2. Windows retains up to four servers by default and unloads each private model after its response. The embedded example used a Linux CPU and records 31 decisions, two births, and four survivors. A real Windows run might differ.
 
 ## Troubleshooting
 
@@ -64,7 +76,7 @@ Open both linked replays in separate tabs. Use the day slider to align the cuts.
 
 Back up the entire runs/42 folder to keep report links working. Each replay.html also plays on its own without Python or Ollama. On your editing computer open the HTML file in a browser. Do not upload private logs to a public repo.
 
-## Game rules
+## Game rules for the two-founder comparison
 
 - Both islands begin with two adults aged ten and nine meals each. Every living villager receives one decision request per dawn with the same rules, their trait, two recent memories, public conditions and one neighbor. The game selects targets. The AI selects from legal actions.
 - Adults can farm, build, give or steal when available. Group raids need two eligible allies on the tenth day. Farms produce two meals except during drought on days 4–9 of each ten-day season without a working well. Construction needs 1.5 times the season's initial population rounded up. Irrigation starts next day. Wells reset after the season.

@@ -16,7 +16,7 @@ class LocalServers(TestCase):
         starts = []
 
         class FakeEngine:
-            def __init__(self, threads, agent, resident):
+            def __init__(self, threads, agent, resident, stores):
                 self.agent = agent
                 active.add(agent)
                 starts.append((agent, len(active)))
@@ -43,3 +43,33 @@ class LocalServers(TestCase):
             run.run(options)
         self.assertEqual(starts, [(1, 1), (2, 2), (3, 2), (2, 2), (3, 2)])
         self.assertFalse(active)
+
+    def test_independent_weights(self):
+        import engines
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            installed = root / "installed"
+            manifest = installed / engines.MANIFEST
+            manifest.parent.mkdir(parents=True)
+            blob = Path("blobs") / ("sha256-" + "a"*64)
+            (installed / blob).parent.mkdir()
+            (installed / blob).write_bytes(b"base")
+            manifest.write_text(json.dumps({"config": {"digest": "sha256:" + "a"*64, "size": 4},
+                                            "layers": []}))
+            with patch.dict("os.environ", OLLAMA_MODELS=str(installed)), \
+                    patch("engines.__file__", str(root / "engines.py")), \
+                    patch("engines.executable", return_value="ollama"), \
+                    patch("engines.subprocess.Popen") as popen, \
+                    patch.object(engines.Engine, "api", return_value={"version": "test"}):
+                popen.return_value.poll.return_value = None
+                def start(agent):
+                    engine = engines.Engine(4, agent, True, root / "stores")
+                    return Path(popen.call_args.kwargs["env"]["OLLAMA_MODELS"]) / blob
+
+                first, second = start(1), start(2)
+                self.assertFalse(first.samefile(second))
+                self.assertFalse(first.samefile(installed / blob))
+                first.write_bytes(b"mine")
+                self.assertEqual(start(1).read_bytes(), b"mine")
+                self.assertEqual(second.read_bytes(), b"base")
+                self.assertEqual((installed / blob).read_bytes(), b"base")

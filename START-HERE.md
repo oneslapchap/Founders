@@ -18,7 +18,7 @@ Intel Mac mini running Windows | Two founders per experiment
    https://git-scm.com/download/win
    Python runs the program. Ollama is only needed for local AI. Git is optional.
    No pip packages, Visual Studio, WSL, Bash or PowerShell policy changes needed.
-   Allow at least 6 GB free for installation, model and results. Leave room for OBS.
+   Allow 6 GB for setup plus 726 MB per local villager ever activated.
    Open Ollama once after installation. Close and reopen the launcher after installs.
 
 3. Double-click Start-Windows.cmd. Enter a menu number and press Enter.
@@ -33,10 +33,11 @@ Intel Mac mini running Windows | Two founders per experiment
    7  Finish paid GPT through day 100 or extinction.
    8  Compare after BOTH finish. View population, survivor counts and other outcomes.
    9  Open the included real Linux pilot from examples.
+   B  Separate paid GPT village with 2–100 starting adults. See README.md.
    L  Open your local replay. G opens your GPT replay. F opens the results folder.
    Q  Quit when back at the menu.
 
-4. Paid GPT setup, only for options 5, 6 and 7
+4. Paid GPT setup, for options 5, 6, 7 and B
    Set up separate OpenAI API billing, confirm access to gpt-6-luna and create a key.
    https://platform.openai.com/settings/organization/billing/overview
    https://platform.openai.com/api-keys

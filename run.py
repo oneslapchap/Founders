@@ -3,7 +3,7 @@ import argparse, getpass, json, os, random, time, urllib.request, urllib.error, 
 from pathlib import Path
 from contextlib import ExitStack
 from engines import Engine
-from island import new_world, request, resolve, DAYS, LIMIT, SMOL, schema as decision_schema
+from island import new_world, request, resolve, DAYS, LIMIT, SMOL, CLOUD_MODES, schema as decision_schema
 
 ROOT = Path(__file__).resolve().parent
 def save(path, obj):
@@ -42,16 +42,25 @@ def run(o):
     folder=ROOT/"runs"/str(o.seed)/o.mode
     folder.mkdir(parents=True,exist_ok=True)
     state=folder/"world.json"
-    w=json.loads(state.read_text(encoding="utf-8")) if state.exists() else new_world(2,o.seed,o.mode)
+    founders = getattr(o, "founders", None)
+    if state.exists():
+        w=json.loads(state.read_text(encoding="utf-8"))
+    else:
+        w=new_world(founders or 2,o.seed,o.mode)
+    if founders is not None and founders != w["initial"]:
+        raise ValueError("This seed already has a different founder count. Use a fresh seed.")
     if w["lineup"]!=o.mode or w["seed"]!=o.seed:
         raise ValueError("Checkpoint mismatch")
     if w["over"] or w["done"]>=o.until:
         return w
     key=None
-    if o.mode=="cloud":
+    if o.mode in CLOUD_MODES:
         if not o.paid: raise ValueError("Paid requests disabled. Read README.md and explicitly pass --paid.")
         key=os.getenv("OPENAI_API_KEY") or getpass.getpass("OpenAI API key (hidden): ").strip()
         if not key: raise ValueError("Missing API key")
+        if o.mode == "cloud-large" and not state.exists():
+            # Remember the starting count even if the first paid day is interrupted.
+            save(state,w)
     meter=folder/"attempts.json"
     attempts=json.loads(meter.read_text(encoding="utf-8")) if meter.exists() else 0
     with ExitStack() as stack:
@@ -78,11 +87,11 @@ def run(o):
                             if len(servers)>=o.servers:
                                 # Keep the first villagers warm across days and rotate the last slot.
                                 servers.popitem()[1].close()
-                            eng=Engine(o.threads,i,o.resident)
+                            eng=Engine(o.threads,i,o.resident,folder/"models")
                             servers[i]=eng
                             eng.ensure([SMOL],True)
                         ans=servers[i].decide(req)
-                    elif o.mode=="cloud":
+                    elif o.mode in CLOUD_MODES:
                         if attempts>=o.max_calls: raise ValueError("Cloud request cap reached. Check usage before increasing.")
                         attempts+=1
                         save(meter,attempts)
@@ -119,7 +128,8 @@ def lock_run(lock):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode",choices=["demo","local","cloud","compare"])
+    parser.add_argument("mode",choices=["demo","local",*CLOUD_MODES,"compare"])
+    parser.add_argument("--founders", type=int, help="Starting adults for cloud-large (2–100, default 2)")
     parser.add_argument("--seed",type=int,default=42)
     parser.add_argument("--until",type=int,default=DAYS)
     parser.add_argument("--threads",type=int,default=4)
@@ -131,6 +141,8 @@ def main():
     parser.add_argument("--paid",action="store_true")
     parser.add_argument("--max-calls",type=int,default=10000)
     o=parser.parse_args()
+    if o.founders is not None and (o.mode != "cloud-large" or not 2 <= o.founders <= LIMIT):
+        parser.error("--founders requires cloud-large and 2–100 adults")
     if not 1 <= o.servers <= LIMIT:
         parser.error(f"Use 1–{LIMIT} servers.")
     if not (1<=o.until<=DAYS and 1<=o.threads<=16 and 0<=o.seed<2**31):
