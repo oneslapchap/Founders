@@ -1,8 +1,8 @@
-# Can Two Qwen Villagers Outlive GPT?
+# Can Two SmolLM Villagers Outlive GPT?
 
 ## Recording the replay
 
-Run the simulation first. For example, `py -3 run.py qwen --seed 42 --until 10` runs through year ten with the local model. Open `runs/42/qwen/replay.html` in a browser. Repeating the command for a completed stage rebuilds the viewer using saved decisions.
+Run the simulation first. For example, `py -3 run.py smol --seed 42 --until 10` runs through year ten with the local model. Open `runs/42/smol/replay.html` in a browser. Repeating the command for a completed stage rebuilds the viewer using saved decisions.
 
 1. Press Space to play. Use ] to scan up to 16x and [ to slow down to 0.25x. At 1x each year lasts 12 seconds.
 2. Drag the slider to pause at a shot or use the left and right arrows to jump to year boundaries. Next year plays to the next dinner.

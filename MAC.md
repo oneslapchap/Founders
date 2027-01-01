@@ -6,35 +6,35 @@
 2. Check `python3 --version`. Install [Python 3.9 or newer](https://www.python.org/downloads/macos/) if needed. No pip packages are required.
 3. For local AI, install [Ollama](https://ollama.com/download/mac) in Applications and open it once. Accept the command-line link if prompted. [Ollama supports Apple silicon GPU acceleration on macOS Sonoma 14 and newer](https://docs.ollama.com/macos). A native Homebrew install also works.
 4. Double-click **Start.command** or run `bash Start.command`. For offline setup checks use `bash Start.command --check`.
-5. Select **1** for local Qwen3 0.6B, **2** for GPT via Codex or **3** for GPT via Codex with longer memory. Every village starts with Pip and Bea. Enter the **total number of years**. Each selection starts a fresh village in year 1. Entering 10 twice gives two separate experiments.
+5. Select **1** for local SmolLM 135M, **2** for GPT via Codex or **3** for GPT via Codex with longer memory. Every village starts with Pip and Bea. Enter the **total number of years**. Each selection starts a fresh village in year 1. Entering 10 twice gives two separate experiments.
 
 Extinction ends the run immediately. The launcher picks the first unused seed for that mode starting at 42 and keeps all previous results. Replays are in `runs/<seed>/<mode>/replay.html`. Press Enter at the year prompt to go back or at experiment selection to quit.
 
-Keep the lid open. The launcher keeps the Mac awake during a run. Control+C stops it. To start fresh from Terminal use `python3 -B run.py qwen --years 10`. The manual `--until` commands below can resume a specific seed. They default to seed 42 unless you supply `--seed`.
+Keep the lid open. The launcher keeps the Mac awake during a run. Control+C stops it. To start fresh from Terminal use `python3 -B run.py smol --years 10`. The manual `--until` commands below can resume a specific seed. They default to seed 42 unless you supply `--seed`.
 
 ## Local model
 
-Option **1** uses `qwen3:0.6b`. The base download and two independent founder copies need about 1.6 GB of disk space in total.
+Option **1** uses `smollm:135m`. The base download and two independent founder copies need about 276 MB of disk space in total.
 
 ## Long experiments
 
 One turn advances the calendar by a year. Pip and Bea start at 20. A child arrives one year after two yes votes, begins working at 18 and usually lives to about 80. Each turn still has one action and dinner, with 12 seconds of animation at normal speed. The [settlement guide](MECHANICS.md) explains how houses, workshops and other buildings grow into cities.
 
-For a fresh 1,000-year experiment, choose **1** and type **1000**, or use `python3 -B run.py qwen --years 1000`. Extinction stops the run. Every local villager who acts gets a separate 522 MB weight copy. Copies persist after death, so 100 villagers across all generations need roughly 52 GB. Start with a short test and monitor free disk space.
+For a fresh 1,000-year experiment, choose **1** and type **1000**, or use `python3 -B run.py smol --years 1000`. Extinction stops the run. Every local villager who acts gets a separate 92 MB weight copy. Copies persist after death, so 100 villagers across all generations need roughly 9.2 GB. Start with a short test and monitor free disk space.
 
-Other local experiments include `qwen4`, `qwen8`, `qwen14` and `qwen32`. For example, run `python3 -B run.py qwen14 --years 3`. Older saves retain their original model and rules.
+Other local experiments include `qwen` (Qwen3 0.6B), `qwen4`, `qwen8`, `qwen14` and `qwen32`. For example, run `python3 -B run.py qwen14 --years 3`. Older saves retain their original model and rules.
 
-## Qwen3 0.6B on a 16 GB M5
+## SmolLM 135M on a 16 GB M5
 
 Choose **1**, then enter the total years. Try **2** first. The launcher opens the replay automatically. For a fresh two-year experiment from Terminal use
 
 ```bash
-caffeinate -i python3 -B run.py qwen --years 2
+caffeinate -i python3 -B run.py smol --years 2
 ```
 
-Qwen runs locally without an API key. Founders uses the installed `qwen3:0.6b` model or downloads it on first use. Each villager gets separate files and a private Ollama process. Founders loads one copy at a time and disables Qwen thinking for short JSON replies.
+SmolLM runs locally without an API key. Founders uses the installed `smollm:135m` model or downloads it on first use. Each villager gets separate files and a private Ollama process. Founders loads one copy at a time.
 
-Allow **522 MB of additional disk space per villager** who takes a turn, starting at **1.04 GB per experiment** for Pip and Bea. Previous runs keep their copies under `runs/<seed>/qwen/models/`. Watch free disk space as the village grows. The standalone `runs/<seed>/qwen/replay.html` works without those files.
+Allow **92 MB of additional disk space per villager** who takes a turn, starting at **184 MB per experiment** for Pip and Bea. Previous runs keep their copies under `runs/<seed>/smol/models/`. Watch free disk space as the village grows. The standalone `runs/<seed>/smol/replay.html` works without those files.
 
 ## GPT with ChatGPT sign-in
 
@@ -69,10 +69,10 @@ This tests the simulation and viewer with random choices. The yellow DEMO label 
 
 ## 3 · Start local with ten years
 
-Connect to power and Internet for the initial download. Use Activity Monitor → Memory to watch memory pressure. The launcher obtains qwen3:0.6b automatically, about 522 MB. Do not start a separate ollama run session. The caffeinate command keeps macOS from idle sleep for this job. Do not manually put the computer to sleep or close its Terminal window.
+Connect to power and Internet for the initial download. Use Activity Monitor → Memory to watch memory pressure. The launcher obtains smollm:135m automatically, about 92 MB. Do not start a separate ollama run session. The caffeinate command keeps macOS from idle sleep for this job. Do not manually put the computer to sleep or close its Terminal window.
 
 ```bash
-caffeinate -i python3 run.py qwen --until 10 && open runs/42/qwen/replay.html
+caffeinate -i python3 run.py smol --until 10 && open runs/42/smol/replay.html
 ```
 
 An early extinction is a valid result. Otherwise watch the first ten years and check a villager's prompts and replies. The included Linux pilot had 31 decisions, two births, four survivors and one remaining meal. Your results may differ.
@@ -88,7 +88,7 @@ caffeinate -i python3 run.py codex --until 1 && open runs/42/codex/replay.html
 Check disk space and Codex usage before continuing. Use matching seeds and targets.
 
 ```bash
-caffeinate -i python3 run.py qwen --until 100
+caffeinate -i python3 run.py smol --until 100
 caffeinate -i python3 run.py codex --until 100
 ```
 
@@ -115,4 +115,4 @@ For example, resume option 3 on seed 42 through year 100 with `python3 run.py co
 - Farms normally yield two meals. Bad weather in years 4–9 of each ten-year season stops ordinary crops unless a well, irrigation or a bridge protects the crop. Parents with two or fewer meals and adults who missed dinner prioritize farming and foraging when able. See [food rules](MECHANICS.md). The shared well needs 1.5 times the season's initial population in work, rounded up. It takes effect the next year and resets each season.
 - Eligible adults have at least four meals each, fewer than three dependent children and no pending child. They are paired by a seeded shuffle. Each can vote yes or no separately from the work decision. Two yes votes cost one meal each. One year later a child joins with those two meals if either parent survives. There is no immigration. This is an abstract population game with no ancestry exclusions.
 - The birth appears in the preceding evening recap. The first child can act in year two. Children can wait or ask for help. When out of food, either choice draws a spare meal from a surviving parent after the parent's dinner if available. Children become adults at 18. They inherit one trait with a 20% chance of mutation. Traits influence the prompt only.
-- Everyone eats one meal each turn. Two consecutive missed meals cause death. Natural lifespans range from 72 to 88 years and average about 80. The limit including reserved births is 100 for Qwen and standard GPT or 500 for large GPT. Growth depends on choices. No child is guaranteed.
+- Everyone eats one meal each turn. Two consecutive missed meals cause death. Natural lifespans range from 72 to 88 years and average about 80. The limit including reserved births is 100 for SmolLM and standard GPT or 500 for large GPT. Growth depends on choices. No child is guaranteed.

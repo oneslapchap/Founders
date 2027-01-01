@@ -141,6 +141,13 @@ class Game(unittest.TestCase):
             self.assertIn("Draw",page)
             self.assertIn("Qwen3 0.6B",page)
             self.assertIn('href="qwen/replay.html"',page)
+            (f/"smol").mkdir()
+            w=pick(new_world(lineup="smol"),lambda r:"build")
+            run.save(f/"smol"/"world.json",w)
+            report.compare(f)
+            page=(f/"comparison.html").read_text(encoding="utf-8")
+            self.assertIn("SmolLM 135M",page)
+            self.assertIn('href="smol/replay.html"',page)
 
     def test_large_cloud_growth_and_privacy(self):
         w = new_world(100, lineup="cloud-large")
@@ -379,8 +386,8 @@ class Settlements(unittest.TestCase):
         self.assertEqual(w["camps"][0]["buildings"],["house","school"])
         self.assertEqual(w["camps"][0]["wood"],5)
 
-    def test_qwen_model_selection(self):
-        for mode,tag in (("qwen","qwen3:0.6b"),("qwen32","hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M"),("qwen8","qwen3:8b"),("qwen4","qwen3:4b"),("qwen14","qwen3:14b")):
+    def test_local_model_selection(self):
+        for mode,tag in (("smol","smollm:135m"),("qwen","qwen3:0.6b"),("qwen32","hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M"),("qwen8","qwen3:8b"),("qwen4","qwen3:4b"),("qwen14","qwen3:14b")):
             w=pick(new_world(lineup=mode),lambda r:"farm",[1,2])
             self.assertEqual([a["model"] for a in w["agents"]],[tag]*3)
 

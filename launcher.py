@@ -13,10 +13,10 @@ from island import CODEX_MODES, FOUNDERS
 
 ROOT = Path(__file__).resolve().parent
 RUNS = ROOT / "runs"
-MODES = {"1": "qwen", "2": "codex", "3": "codex-large"}
+MODES = {"1": "smol", "2": "codex", "3": "codex-large"}
 MENU = """
 Founders · Pip and Bea start every village
- 1  Local Qwen3 0.6B
+ 1  Local SmolLM 135M
  2  GPT via ChatGPT sign-in (Codex)
  3  GPT with longer memory (Codex, up to 500 villagers)
 """
@@ -43,8 +43,8 @@ def show(path):
 
 
 def play(mode):
-    if mode == "qwen":
-        print("Allow 522 MB per villager on disk, plus 522 MB for the base model. Two founders need about 1.6 GB total.")
+    if mode == "smol":
+        print("Allow 92 MB per villager on disk, plus 92 MB for the base model. Two founders need about 276 MB total.")
     if mode in CODEX_MODES:
         print("Uses your ChatGPT plan’s Codex allowance once per living villager per year. Limits may interrupt play.")
     print(f"Fresh experiment · {FOUNDERS} founders · Starting in year 1")

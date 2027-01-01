@@ -13,7 +13,7 @@ import time
 import urllib.error
 import urllib.request
 
-from island import LOCAL_MODELS, QWEN, QWEN32, schema as decision_schema
+from island import LOCAL_MODELS, SMOL, QWEN32, schema as decision_schema
 
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -53,7 +53,7 @@ def manifest_path(model):
     return Path("manifests") / name / tag
 
 
-def copy_weights(source, destination, model=QWEN):
+def copy_weights(source, destination, model=SMOL):
     """Publish a complete private Ollama store, including only this tag's blobs."""
     path = manifest_path(model)
     manifest = (source / path).read_bytes()
@@ -111,7 +111,7 @@ def recover_metadata(store, model):
 
 
 class Engine:
-    def __init__(self, threads, agent, stores, model=QWEN):
+    def __init__(self, threads, agent, stores, model=SMOL):
         self.model = model
         self.manifest = manifest_path(model)
         self.store = stores / ("agent-%02d" % agent)

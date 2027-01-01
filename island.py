@@ -9,9 +9,10 @@ import society
 FOUNDERS = 2
 BIRTH_YEARS = 1
 ADULT_AGE = 18
+SMOL = "smollm:135m"
 QWEN = "qwen3:0.6b"
 QWEN32 = "hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M"
-LOCAL_MODELS = {"qwen": QWEN, "qwen32": QWEN32, "qwen4": "qwen3:4b", "qwen8": "qwen3:8b", "qwen14": "qwen3:14b"}
+LOCAL_MODELS = {"smol": SMOL, "qwen": QWEN, "qwen32": QWEN32, "qwen4": "qwen3:4b", "qwen8": "qwen3:8b", "qwen14": "qwen3:14b"}
 NAMES = "Pip Bea Theo Rose Milo Juno Finn Dot Moss Nova Felix Bo Wren Mina Rune Ash".split()
 DAYS = 100
 LIMIT = 100
@@ -33,7 +34,7 @@ def lifespan(seed, agent_id):
     return round(random.Random(f"age:{seed}:{agent_id}").triangular(72,88,80))
 
 
-def new_world(count=FOUNDERS, seed=42, lineup="qwen", *, fast_growth=True, annual=True):
+def new_world(count=FOUNDERS, seed=42, lineup="smol", *, fast_growth=True, annual=True):
     if not 2 <= count <= LIMIT or lineup not in MODELS:
         raise ValueError("Choose 2 to 100 agents and a supported lineup.")
     people = [dict(id=i + 1, name=NAMES[i], model=MODELS[lineup], food=9, missed=0,

@@ -8,11 +8,11 @@ from unittest import TestCase
 from unittest.mock import patch
 
 import run
-from island import QWEN, QWEN32
+from island import SMOL, QWEN32
 
 
 class LocalServers(TestCase):
-    def test_qwen_private_models(self):
+    def test_smol_private_models(self):
         events = []
         class Server:
             def __init__(self, threads, agent, stores, model):
@@ -33,24 +33,24 @@ class LocalServers(TestCase):
             def close(self):
                 events.append(("close", self.agent))
 
-        options = Namespace(mode="qwen", seed=42, until=3, threads=4)
+        options = Namespace(mode="smol", seed=42, until=3, threads=4)
         with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
                 patch.object(run, "Engine", Server), patch.object(run, "cloud") as paid, \
                 contextlib.redirect_stdout(io.StringIO()):
             w = run.run(options)
             paid.assert_not_called()
-            self.assertEqual([a["model"] for a in w["agents"]], [QWEN] * 3)
+            self.assertEqual([a["model"] for a in w["agents"]], [SMOL] * 3)
             sequence = [1,2, 1,2,3, 1,2,3]
             self.assertEqual(events, [(event,i) for i in sequence for event in ("open","close")])
             from report import render
-            render(w, Path(tmp)/"runs"/"42"/"qwen")
+            render(w, Path(tmp)/"runs"/"42"/"smol")
 
     def test_registry_paths(self):
         from engines import manifest_path
         self.assertEqual(manifest_path(QWEN32),
                          Path("manifests/hf.co/unsloth/Qwen3-32B-GGUF/UD-IQ2_M"))
-        self.assertEqual(manifest_path("qwen3:8b"),
-                         Path("manifests/registry.ollama.ai/library/qwen3/8b"))
+        self.assertEqual(manifest_path("smollm:135m"),
+                         Path("manifests/registry.ollama.ai/library/smollm/135m"))
         with self.assertRaises(ValueError):
             manifest_path("hf.co/../unknown:latest")
 
@@ -59,7 +59,7 @@ class LocalServers(TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             installed = root / "installed"
-            manifest = installed / engines.manifest_path(QWEN)
+            manifest = installed / engines.manifest_path(SMOL)
             manifest.parent.mkdir(parents=True)
             blob = Path("blobs") / ("sha256-" + "a"*64)
             (installed / blob).parent.mkdir()
