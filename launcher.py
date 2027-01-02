@@ -3,6 +3,7 @@ import argparse
 import json
 import simtime
 import subscription
+import storage
 import os
 from pathlib import Path
 import shutil
@@ -11,7 +12,7 @@ import sys
 import webbrowser
 
 from engines import executable
-from run import CODEX_WORKERS, reserve_seed
+from run import CODEX_WORKERS, lock_run, reserve_seed
 from island import CODEX_MODES, FOUNDERS, LOCAL_MODELS
 
 ROOT = Path(__file__).resolve().parent
@@ -23,6 +24,7 @@ Founders · Pip and Bea start every village
  2  GPT via ChatGPT sign-in (Codex)
  3  GPT with longer memory (Codex, up to 500 villagers)
  4  Saved experiments · watch or continue
+ 5  Storage · inspect and remove private model copies
 """
 
 
@@ -172,11 +174,13 @@ def main():
         choice = input("Experiment (Enter to quit) ").strip()
         if not choice or choice.upper() == "Q":
             return
-        if choice!="4" and choice not in MODES:
+        if choice not in ("4","5") and choice not in MODES:
             print("Choose a listed experiment.")
             continue
         try:
-            if choice=="4":
+            if choice=="5":
+                storage.manage(RUNS,lock_run)
+            elif choice=="4":
                 saved_experiments()
             else:
                 play(MODES[choice])

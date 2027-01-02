@@ -44,7 +44,7 @@ When updating a partially completed monthly experiment, the first decision of th
 - The permanent replay for an experiment is `runs/<seed>/<mode>/replay.html`. The launcher prints its full local URL. You can open the file during generation after the first complete turn.
 - **R** rebuilds the selected replay with the current viewer and opens it. Use this for an older viewer, a missing file or an interrupted write. Stop generation first so the experiment lock is available. If no turn has finished yet, use **C** to complete the first turn.
 - The world checkpoint includes the population, pending births, histories and settlement state. Individual decision files let Founders reuse replies saved during an incomplete month. A request interrupted before its reply was saved may be sent again and consume usage. Only completed months appear in the replay.
-- For a resumable backup, stop generation and copy the entire `runs/<seed>/<mode>/` folder, including `world.json`, decisions and any local model files. Keep the original folder layout when restoring. A standalone HTML copy is sufficient for watching. Only one process can generate a given experiment at a time.
+- For a resumable backup, stop generation and copy the entire `runs/<seed>/<mode>/` folder, including `world.json` and the individual decisions. Founders automatically clears private model copies on exit and recreates them when needed. Option **5** clears leftover copies from idle runs. Keep the original folder layout when restoring. A standalone HTML copy is sufficient for watching. Only one process can generate a given experiment at a time.
 
 ## Model and reasoning effort
 

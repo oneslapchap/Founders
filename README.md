@@ -38,11 +38,17 @@ The launcher reserves the first unused seed for that mode starting at 42. Earlie
 
 Option **1** uses `smollm:135m`. The base download and two independent founder copies need about 276 MB of disk space in total.
 
+## Storage
+
+Local runs remove private model copies when villagers die and when the simulation finishes or stops normally, including Control+C. On resume, Founders recreates each private copy from the installed model or downloads it again if needed. Your saved decisions and replays stay available.
+
+Choose **5 · Storage** to see how much space each experiment uses for private models. Type **CLEAN** to remove remaining copies from idle experiments after a crash or an older run. Press Enter to leave without deleting anything. This keeps the installed Ollama models and all saved games.
+
 ## Long experiments
 
 Keep entering the duration in years. Each year runs from January through December, with one decision per villager each month. The replay shows both the year and month. Older annual saves keep their original clock. Pip and Bea start at 20. A child arrives one year after two yes votes, begins working at 18 and usually lives to about 80. Each turn still has one action and dinner, with 12 seconds of animation at normal speed. The [settlement guide](MECHANICS.md) explains how houses, workshops and other buildings grow into cities.
 
-For a fresh 1,000-year experiment, choose **1** and type **1000**, or use `python3 -B run.py smol --years 1000`. Extinction stops the run. Every local villager who acts gets a separate 92 MB weight copy. Copies persist after death, so 100 villagers across all generations need roughly 9.2 GB. Start with a short test and monitor free disk space.
+For a fresh 1,000-year experiment, choose **1** and type **1000**, or use `python3 -B run.py smol --years 1000`. Extinction stops the run. Every local villager who acts gets a separate 92 MB weight copy. Copies are removed when villagers die, so 100 living villagers need roughly 9.2 GB. Start with a short test and monitor free disk space.
 
 Other local experiments include `qwen` (Qwen3 0.6B), `qwen4`, `qwen8`, `qwen14` and `qwen32`. For example, run `python3 -B run.py qwen14 --years 3`. Older saves retain their original model and rules.
 

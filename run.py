@@ -1,10 +1,11 @@
 """Resumable, one decision per living villager. Python 3.9+, no pip dependencies."""
 import argparse, getpass, json, os, random, time, urllib.request, urllib.error, sys, signal
 from pathlib import Path
-from contextlib import closing
+from contextlib import closing, ExitStack
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from threading import Event
 from engines import Engine
+import storage
 import subscription
 import chronicle
 import travel
@@ -208,6 +209,10 @@ def run(o):
                 decisions.append(d)
         w=resolve(w,decisions)
         save(state,w)
+        if o.mode in LOCAL_MODELS:
+            retired={f"agent-{a['id']:02d}" for a in w["agents"] if a["died"]==w["done"]}
+            if retired:
+                storage.cleanup(folder,retired)
         if live:
             live.publish(w)
         if w["done"] < target:
@@ -260,7 +265,7 @@ def main():
         compare(folder)
     else:
         folder.mkdir(parents=True,exist_ok=True)
-        with (folder/(o.mode+".lock")).open("a+b") as lock:
+        with (folder/(o.mode+".lock")).open("a+b") as lock, ExitStack() as on_exit:
             lock_run(lock)
             state=folder/o.mode/"world.json"
             if (o.resume or o.replay_only) and not state.is_file():
@@ -272,6 +277,9 @@ def main():
                     parser.error("No completed turns to replay yet")
                 render(saved,folder/o.mode)
                 return
+            if o.mode in LOCAL_MODELS:
+                # Close private engines first, then clean up while still holding the run lock.
+                on_exit.callback(storage.cleanup,folder/o.mode)
             try:
                 w=run(o)
             except (KeyboardInterrupt, SystemExit, Exception):
