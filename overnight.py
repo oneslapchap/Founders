@@ -77,8 +77,48 @@ def keep_warm(llm):
             end_group(llm)
 
 
+class EngineFailure(RuntimeError):
+    """A failed simulation whose model server needs restarting."""
+
+
+def engine_failure(llm, offset):
+    # Ignore earlier seeds and avoid loading an entire long-running access log.
+    path = ROOT/"runs/vllm.log"
+    if path.exists():
+        with path.open("rb") as log:
+            log.seek(offset)
+            for line in log:
+                if b"cuda out of memory" in line.lower() or b"OutOfMemoryError" in line:
+                    return "GPU out of memory"
+                if b"EngineDeadError" in line:
+                    return "vLLM engine died"
+    if llm is not None and llm.poll() is not None:
+        return "vLLM exited"
+    try:
+        with LOCAL.open("http://127.0.0.1:8000/health", timeout=3):
+            return None
+    except OSError:
+        return "vLLM health check failed"
+
+
 def supervise(o):
     deadline = time.monotonic()+3600*o.hours
+    for attempt in range(3):
+        try:
+            return run_attempt(o, deadline)
+        except EngineFailure as exc:
+            if attempt == 2 or time.monotonic()+10 >= deadline:
+                raise RuntimeError(f"{exc}. Recovery stopped. Check runs/vllm.log.") from exc
+            o.concurrency = max(1, o.concurrency // 2)
+            print(f"{exc}. Recovery {attempt+1}/2 in 10s · seed {o.seed} · "
+                  f"up to {o.concurrency} simultaneous decisions · resuming checkpoint",
+                  flush=True)
+            time.sleep(10)
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Session limit reached during recovery") from exc
+
+
+def run_attempt(o, deadline):
     env = dict(os.environ)
     env.pop("RUNPOD_API_KEY",None)
     env.setdefault("HF_HOME",str(ROOT/".hf-cache"))
@@ -89,6 +129,7 @@ def supervise(o):
     if not cli:
         raise RuntimeError("Install vLLM first. See SERVER.md")
     command = [cli,"serve",o.model,"--host","127.0.0.1","--port","8000",
+               "--gpu-memory-utilization","0.85",
                "--max-model-len","8192","--max-num-seqs",str(o.concurrency)]
     llm = None
     try:
@@ -98,7 +139,7 @@ def supervise(o):
         except urllib.error.URLError as exc:
             if not isinstance(exc.reason, ConnectionRefusedError):
                 raise RuntimeError("Cannot verify vLLM on port 8000. Check runs/vllm.log") from exc
-            print(f"Starting vLLM for {o.model}. Cached weights are reused when available.", flush=True)
+            print(f"Starting vLLM for {o.model} with an 85% GPU memory target. Cached weights are reused when available.", flush=True)
             with (ROOT/"runs/vllm.log").open("a") as log:
                 print(f"\nSeed {o.seed} · {o.model} · {time.ctime()}", file=log, flush=True)
                 llm = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, **settings)
@@ -120,9 +161,15 @@ def supervise(o):
             args.append("--benchmark")
         if o.archive_only:
             args.append("--archive-only")
+        log_path = ROOT/"runs/vllm.log"
+        offset = log_path.stat().st_size if log_path.exists() else 0
         job = subprocess.Popen(args,**settings)
         try:
             status = job.wait(timeout=max(0,deadline-time.monotonic()))
+            if status == 1 and not o.benchmark:
+                reason = engine_failure(llm, offset)
+                if reason:
+                    raise EngineFailure(reason)
             if status:
                 raise RuntimeError(f"Founders exited with status {status}")
         except subprocess.TimeoutExpired:
