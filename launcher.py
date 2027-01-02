@@ -12,7 +12,7 @@ import sys
 import webbrowser
 
 from engines import executable
-from run import lock_run, reserve_seed
+from run import RUN_BUSY, lock_run, reserve_seed
 from island import CODEX_MODES, LOCAL_MODELS
 
 ROOT = Path(__file__).resolve().parent
@@ -178,6 +178,8 @@ def main():
             else:
                 play(MODES[choice])
         except (OSError, subprocess.CalledProcessError) as err:
+            if isinstance(err, subprocess.CalledProcessError) and err.returncode == RUN_BUSY:
+                continue
             print("Check the previous message.", err)
 
 

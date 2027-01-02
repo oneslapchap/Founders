@@ -1,5 +1,5 @@
 """Resumable, one decision per living villager. Python 3.9+, no pip dependencies."""
-import argparse, getpass, json, os, random, time, urllib.request, urllib.error, sys, signal
+import argparse, errno, getpass, json, os, random, time, urllib.request, urllib.error, sys, signal
 from pathlib import Path
 from contextlib import closing, ExitStack
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
@@ -221,6 +221,8 @@ def run(o):
             continue_village(w)
     return w
 
+RUN_BUSY = 75
+
 def lock_run(lock):
     # Closing the descriptor releases the lock, including on an interrupted run.
     if os.name=="nt":
@@ -266,7 +268,18 @@ def main():
     else:
         folder.mkdir(parents=True,exist_ok=True)
         with (folder/(o.mode+".lock")).open("a+b") as lock, ExitStack() as on_exit:
-            lock_run(lock)
+            try:
+                lock_run(lock)
+            except OSError as exc:
+                if exc.errno not in (errno.EAGAIN, errno.EWOULDBLOCK) and not (
+                        os.name=="nt" and exc.errno==errno.EACCES):
+                    raise
+                print(f"Seed {o.seed} · {o.mode} is already open in another process. "
+                      "Return to the original terminal.", file=sys.stderr)
+                if os.name!="nt":
+                    print("If you suspended it with Ctrl+Z, use jobs -l to find the job "
+                          "and fg %N to resume it (replace N with its job number).", file=sys.stderr)
+                sys.exit(RUN_BUSY)
             state=folder/o.mode/"world.json"
             if (o.resume or o.replay_only) and not state.is_file():
                 parser.error("No saved experiment for this mode and seed")

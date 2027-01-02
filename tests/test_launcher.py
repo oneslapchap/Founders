@@ -1,6 +1,7 @@
 from unittest import TestCase
 from unittest.mock import patch
 from pathlib import Path
+import io
 import tempfile
 import launcher
 import run
@@ -74,6 +75,21 @@ class Launcher(TestCase):
         show.assert_called_with(self.root/"45"/"smol"/"replay.html")
         self.assertEqual(old.read_text(), original)
         self.assertEqual(run.reserve_seed(self.root, "cloud"), 42)
+
+    def test_busy_resume_and_rebuild_explain_lock_without_running(self):
+        folder = self.root/"runs"/"49"
+        folder.mkdir(parents=True)
+        with (folder/"codex-large.lock").open("a+b") as lock, patch.object(run,"ROOT",self.root), \
+                patch("run.run") as simulate:
+            run.lock_run(lock)
+            for option in ("--resume","--replay-only"):
+                with patch("sys.argv",["run.py","codex-large","--seed","49",option]), \
+                        patch("sys.stderr",new_callable=io.StringIO) as errors, \
+                        self.assertRaises(SystemExit) as stopped:
+                    run.main()
+                self.assertEqual(stopped.exception.code,run.RUN_BUSY)
+                self.assertIn("Seed 49 · codex-large is already open",errors.getvalue())
+            simulate.assert_not_called()
 
     def test_exclusive_lock(self):
         path = self.root/"test.lock"
