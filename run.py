@@ -99,7 +99,7 @@ def run(o):
     while not w["over"] and w["done"]<target:
         start=time.monotonic()
         decisions=[]
-        civic="forecast" in w and w.get("calendar")=="month"
+        civic=2 if "forecast" in w and w.get("calendar")=="month" else 0
         for a in w["agents"]:
             if not a["alive"]: continue
             i=a["id"]
@@ -108,7 +108,7 @@ def run(o):
                 d=json.loads(path.read_text(encoding="utf-8"))
                 # Finish a partial month using the rules its first villager saw.
                 if not decisions:
-                    civic=d["request"].get("civic")==1
+                    civic=d["request"].get("civic",0)
                 req=request(w,a,civic=civic)
                 validate(req,d)
             else:

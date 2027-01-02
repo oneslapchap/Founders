@@ -135,6 +135,8 @@ def valid_reply(req, decoded):
 
 def request(w, a, *, civic=False):
     """No other villager's hidden messages, random state or pending move enters this prompt."""
+    if civic==2:
+        w=dict(w,seasonal_events=True)
     day = w["day"]
     others = [b for b in w["agents"] if b["alive"] and b["id"] != a["id"]]
     other = others[(day - 1) % len(others)] if others else None
@@ -181,7 +183,7 @@ def request(w, a, *, civic=False):
             status += " Food shortage. This turn is reserved for food."
     brief=""
     if civic and "forecast" in w:
-        extra["civic"]=1
+        extra["civic"]=int(civic)
         brief=council.assign(w,a,moves)
         if brief:
             status=status.replace(" Keep food in reserve.","")
@@ -279,7 +281,12 @@ def resolve(w, decisions):
     living = [a for a in w["agents"] if a["alive"]]
     if len(decisions) != len(living):
         raise ValueError("A model response is missing.")
-    civic=decisions[0]["request"].get("civic")==1
+    # The first saved decision fixes the rules for this whole turn, including replays.
+    civic=decisions[0]["request"].get("civic",0)
+    if civic not in (0,1,2):
+        raise ValueError("Unknown work rules")
+    if civic==2:
+        w=dict(w,seasonal_events=True)
     for a, d in zip(living, decisions):
         if d["request"] != request(w, a, civic=civic) or d["action"] not in d["request"]["choices"]:
             raise ValueError("Invalid choice or stale turn.")
@@ -478,5 +485,6 @@ def resolve(w, decisions):
     if "forecast" in w:
         out["forecast"]=travel.forecast(w["seed"],simtime.year(out))
     out["dry"] = 4 <= simtime.year(out) % 10 <= 9
+    out.pop("seasonal_events",None)
     return out
 

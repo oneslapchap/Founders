@@ -11,7 +11,8 @@ COUNTER = {"line":"wedge", "wedge":"flank", "flank":"line"}
 
 
 def muster(w):
-    if w["day"] % (5*simtime.period(w)):
+    interval=12 if w.get("seasonal_events") else 5*simtime.period(w)
+    if w["day"] % interval:
         return None
     troops = []
     for i in range(len(w["camps"])):
@@ -21,7 +22,7 @@ def muster(w):
              if min(len(group),len(troops[j]))>=2 and not society.pact(w,i,j)]
     if not pairs:
         return None
-    turn = simtime.year(w)//5-1
+    turn = w["day"]//interval-1
     teams = pairs[turn%len(pairs)]
     return dict(teams=list(teams), units=[troops[i] for i in teams], site=society.SITES[turn%3])
 
@@ -98,7 +99,11 @@ def resolve(dawn,w,row,private):
     teams = battle["teams"]
     names = [society.COLORS[i] for i in teams]
     if formations==["peace","peace"] or society.pact(w,*teams):
-        row["events"].append(" and ".join(names)+" stood down at the war council.")
+        line=" and ".join(names)+" stood down at the war council."
+        if w.get("seasonal_events"):
+            chronicle.scene(row,"peace",teams[0],line)
+        else:
+            row["events"].append(line)
         return
     battle["formations"] = formations
     power = []

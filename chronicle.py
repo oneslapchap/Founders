@@ -88,7 +88,7 @@ def projects(w,queue,row):
         elif job=="voyage":
             if c["explored"]:
                 c["colony"]=True
-                text=f"{name} founded a colony on {ISLES[k]}. Its first cargo arrives in two years."
+                text=f"{name} founded a colony on {ISLES[k]}. Its first cargo arrives in {'six months' if w.get('seasonal_events') else 'two years'}."
             else:
                 c["explored"]=True
                 text=f"Beyond the reef, {name} spotted land. The crew named it {ISLES[k]}."
@@ -101,7 +101,7 @@ def projects(w,queue,row):
             scene(row,job,k,f"{name} lit the first lantern in the temple of {c['faith']}.",a["id"])
         elif job=="festival":
             a["food"]-=1
-            c["festival"]=5*simtime.period(w)
+            c["festival"]=12 if w.get("seasonal_events") else 5*simtime.period(w)
             c["unrest"]=max(0,c["unrest"]-3)
             guests=[b for b,_ in queue if side(b)==k]
             min(guests,key=lambda b:b["food"])["food"]+=1
@@ -176,6 +176,9 @@ def siege(w,battle,power):
 
 def incidents(w,queue,row):
     day=w["day"]
+    seasonal=w.get("seasonal_events")
+    cargo_interval=6 if seasonal else 2*simtime.period(w)
+    disaster_interval=7 if seasonal else 17
     for a,d in queue:
         if d["action"]!="steal" or not d["outcome"].startswith("stole"):
             continue
@@ -201,18 +204,25 @@ def incidents(w,queue,row):
         people=[a for a,_ in queue if side(a)==k]
         if not people:
             continue
+        if seasonal:
+            c["festival"]=min(c["festival"],12)
         c["festival"]=max(0,c["festival"]-1)
-        if c["colony"] and (day-c["landfall"])%(2*simtime.period(w))==0 and day>c["landfall"]:
+        if c["colony"] and (day-c["landfall"])%cargo_interval==0 and day>c["landfall"]:
             c["wood"]+=2
             min(people,key=lambda a:a["food"])["food"]+=2
-            row["events"].append(f"{ISLES[k]} shipped two wood and two meals.")
+            line=f"{ISLES[k]} shipped two wood and two meals."
+            if seasonal:
+                scene(row,"cargo",k,line)
+            else:
+                row["events"].append(line)
         if c["occupation"]:
             if day>c["occupation"]["until"]:
                 c["occupation"]=None
             elif c["wood"] and day%simtime.period(w)==0:
                 c["wood"]-=1
                 w["camps"][c["occupation"]["owner"]]["wood"]+=1
-        if c["wolves"] and day%simtime.period(w)==0 and not (simtime.year(w)+k)%3:
+        raid=(day+2*k)%6==0 if seasonal else day%simtime.period(w)==0 and not (simtime.year(w)+k)%3
+        if c["wolves"] and raid:
             if c["herd"]:
                 c["herd"]-=1
                 scene(row,"wolves",k,f"Wolves took a cow from {COLORS[k]}. The herd is down to {c['herd']}.")
@@ -221,7 +231,9 @@ def incidents(w,queue,row):
                 if target["food"]>1:
                     target["food"]-=1
                     scene(row,"wolves",k,f"A wolf stole a meal from {target['name']}'s stores.",target["id"])
-        if day%simtime.period(w)==0 and (simtime.year(w)+k*5+w["seed"])%11==0 and c["wolves"]<3:
+        arrival=((day+11*k+w["seed"])%36==0 if seasonal else
+                 day%simtime.period(w)==0 and (simtime.year(w)+k*5+w["seed"])%11==0)
+        if arrival and c["wolves"]<3:
             c["wolves"]+=1
             scene(row,"pack",k,f"Tracks by the fence reveal a new wolf near {COLORS[k]}.")
         if c["era"]<(4 if "forecast" in w else 3) and c["knowledge"]>= (6,16,32,55)[c["era"]]:
@@ -230,12 +242,12 @@ def incidents(w,queue,row):
                 "Smiths can now build siege engines.","New ploughs yield an extra meal.","The mill now produces timber every year.","Engineers can now build airports.")[c["era"]-1])
         if c["era"]>=3 and day%simtime.period(w)==0:
             c["wood"]+=1
-    if day%(17*simtime.period(w))==0:
+    if day%(disaster_interval*simtime.period(w))==0:
         rng=random.Random(f"disaster:{w['seed']}:{day}")
         occupied=sorted({side(a) for a,_ in queue})
         k=rng.choice(occupied)
         c=w["camps"][k]
-        kind=("eruption","tsunami")[(simtime.year(w)//17+w["seed"])%2]
+        kind=("eruption","tsunami")[(simtime.year(w)//disaster_interval+w["seed"])%2]
         damage=1 if c["wall"] else 2
         lost=c["buildings"][-damage:]
         c["ruins"].extend(lost)
@@ -275,6 +287,10 @@ def history(dawn,w,row):
         if c["chief"] and c["chief"]!=old and prior in adults:
             ruler=w["agents"][c["chief"]-1]
             scene(row,"election",k,f"{ruler['name']} of House {ruler['house']} took office in {COLORS[k]}.",ruler["id"])
+        elif w.get("seasonal_events") and prior in adults and c["chief"]==old:
+            voters=sum("ballot" in d["request"] and d["request"]["team"]==k for d in row["decisions"])
+            if voters:
+                scene(row,"election",k,f"{COLORS[k]} re-elected {prior['name']} after {voters} villagers voted.",old)
         loss=k in battle.get("teams",[]) and battle.get("winner") not in (k,None)
         c["unrest"]=min(6,max(0,c["unrest"]+int(loss)+int(any(a["missed"] for a in members))-
                               int(day%(4*simtime.period(w))==0 and not loss)))

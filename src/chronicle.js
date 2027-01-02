@@ -112,7 +112,7 @@ window.createChronicle = ({routes,box,ball,rock,pole,pine,roof,flag,hut,tree,cam
     }
     for(const event of w.row?.scenes||[]){
       const k=event.team,[x,z]=camps[k],dir=k===1?-1:1;
-      if(event.kind==='voyage'){
+      if(event.kind==='voyage'||event.kind==='cargo'){
         if(!w.camps[k].explored&&p<=.72&&p>.32){
           const [u,v]=isles[k];
           pole(0x9bebdf,u,-.96,v,9.2,.39,7.3);
@@ -120,7 +120,7 @@ window.createChronicle = ({routes,box,ball,rock,pole,pine,roof,flag,hut,tree,cam
           pole(0xa6c954,u,-.24,v,7.1,.48,5.4);
           tree(u-1.8,v-.63,.84,3);tree(u+1.6,v-1,.69,4);
         }
-        const [u,v]=voyage(k,p);
+        const [u,v]=voyage(k,event.kind==='cargo'?1-p:p);
         const y=-.51+.12*sin(2*t);
         rock(wood,u,y,v,3.2,.95,1.46);pole(wood,u,y+1.55,v,.11,3.1);
         for(let i=0;i<8;i++)box(i%2?cream:teams[k],u-.76+i*.21,y+1.73,v+.23*sin(i*.43),.22,1.96,.07);
@@ -170,6 +170,7 @@ window.createChronicle = ({routes,box,ball,rock,pole,pine,roof,flag,hut,tree,cam
     switch(s.kind){
       case 'battle':return [0,3,w.battle.units.flat().length>20?1.9:2.55];
       case 'siege':return [x+dir*4.4,z+1,2.13];
+      case 'cargo':return [...voyage(s.team,1-p),2.52];
       case 'voyage':return [...voyage(s.team,p),2.52];
       case 'well':return [0,-1.7,3.3];
       case 'pack':case 'wolves':case 'hunt':return [x+dir,z+5.2,3.32];

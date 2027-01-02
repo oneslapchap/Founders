@@ -77,7 +77,8 @@ def harvest(w, a):
 
 
 def candidates(w,a):
-    if "camps" not in w or w["day"] % (TERM*simtime.period(w)) or a["age"] < w["adult_age"]:
+    election=w["day"]%24==6 if w.get("seasonal_events") else w["day"]%(TERM*simtime.period(w))==0
+    if "camps" not in w or not election or a["age"] < w["adult_age"]:
         return []
     eligible = [b for b in w["agents"] if b["alive"] and side(b)==side(a) and b["age"]>=w["adult_age"]]
     # Keep ballots small in large settlements. Always include a sitting chief.
@@ -141,9 +142,11 @@ def orders(w,a,moves,others,req):
             if offer:
                 status += f" {COLORS[offer['from']]} proposes {offer['kind']}."
             if not deal:
-                moves["truce"]=f"agree to 5 peaceful days with {COLORS[partner]}"
+                duration="one peaceful year" if w.get("seasonal_events") else "5 peaceful days"
+                moves["truce"]=f"agree to {duration} with {COLORS[partner]}"
             if not deal or deal["kind"]!="alliance":
-                moves["alliance"]=f"agree to 10 days of mutual defense with {COLORS[partner]}"
+                duration="two years" if w.get("seasonal_events") else "10 days"
+                moves["alliance"]=f"agree to {duration} of mutual defense with {COLORS[partner]}"
             elif wood>=2 and sorted([team,partner]) not in w["bridges"]:
                 moves["bridge"]=f"joint +1 food bridge with {COLORS[partner]}, 2 wood per side"
     if a["unhappy"]>0 or a["missed"] or a["food"]<=2:
@@ -220,7 +223,8 @@ def conduct(w,queue,events):
                     camps[peer]["wood"]-=2
                     w["bridges"].append(sorted([team,peer]))
                 else:
-                    w["treaties"][key]=dict(kind=verb,until=day+(5 if verb=="truce" else 10)*simtime.period(w))
+                    years=(1 if verb=="truce" else 2) if w.get("seasonal_events") else (5 if verb=="truce" else 10)
+                    w["treaties"][key]=dict(kind=verb,until=day+years*simtime.period(w))
                 del w["proposals"][key]
                 d["outcome"]=f"agreed to {verb} with {COLORS[peer]}"
             else:

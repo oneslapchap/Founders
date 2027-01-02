@@ -48,6 +48,15 @@ def assign(w,a,moves):
         options=[v for v in ("chop","build","hunt","give","befriend") if v in moves]
         if len(options)>1:
             return shortlist(moves,options,"Supply the builders. Aim for 6 timber before the next project.")
+    if w.get("seasonal_events") and slot==2:
+        # A separate organizer can run a celebration while construction continues.
+        options=[v for v in ("festival","revolt","befriend","forgive","give","guard") if v in moves]
+        if len(options)>1 and ("festival" in options or "revolt" in options):
+            return shortlist(moves,options,"Respond to local unrest or organize a festival for the community.")
+    if w.get("seasonal_events") and slot==3 and c["wood"]>=6 and "voyage" in moves:
+        options=[v for v in ("voyage","research","offer","trade","invent") if v in moves]
+        if len(options)>1:
+            return shortlist(moves,options,"Consider exploring overseas. A colony ships supplies twice a year.")
     if a["food"]>=36:
         options=[v for v in ("build","invent","hunt","befriend","forgive","give","claim",
                               "trade","truce","alliance","bridge","festival","guard","settle","migrate")

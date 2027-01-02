@@ -38,9 +38,15 @@ The mainland has five times its earlier area. Rivers channel travelers through s
 
 Each road costs two wood. Road crews connect the well, farms and forest in that order. Roads shorten the journey. A stable costs two wood and adds horses. Industrial settlements with stables can spend five wood on a garage for cars. Horses add one to connected farm and timber yields. Cars add two. A connected well gets one extra work on foot or horseback and two by car.
 
-Industrial towns can build a station and a track to the central junction for three wood each. At 55 knowledge the Aviation age unlocks airports for six wood each. Rail needs two populated towns with stations and tracks. Flights need two populated towns with airports. Each year a train delivers two timber and a plane delivers two meals to a hungry resident where those networks exist. Destinations rotate.
+Industrial towns can build a station and a track to the central junction for three wood each. At 55 knowledge the Aviation age unlocks airports for six wood each. Rail needs two populated towns with stations and tracks. Flights need two populated towns with airports. Every three months a train delivers two timber and a plane delivers two meals to a hungry resident where those networks exist. Destinations rotate.
 
 Befriending a neighbor or giving food creates a friendship. A friend with at least three meals can share one before dinner. Successful attacks, thefts and raids can break friendships and leave a grudge. Fighters prioritize eligible rivals they resent. A villager can forgive a neighbor. Open a villager card for names.
+
+## Event timing
+
+The current monthly rules start with the next full month of an existing village. A partially recorded month finishes with its original rules. Earlier history and existing treaty end dates are preserved. Annual recordings and the scripted showcase use the original schedule.
+
+Festivals have a 12-month cooldown. Large, well-supplied towns can assign an organizer and an explorer alongside the construction crew. Wolves can appear once every three years per settlement and raid twice a year if left unchecked. Elections appear in the newspaper even when voters keep the incumbent. War councils require eligible opponents and can end peacefully. The simulation never requires villagers to declare war.
 
 ## Settlement history
 
@@ -48,9 +54,9 @@ Befriending a neighbor or giving food creates a friendship. A friend with at lea
 | --- | --- |
 | Dynasties | Children inherit one parent's house. An eligible adult of the same house can inherit leadership when a chief dies or leaves. Elections can put a different house in power. |
 | Revolutions | Hunger, trials, defeat, occupation and disasters raise unrest. Adults can rally against a chief. At six unrest a challenger can install a council or restore a chiefdom, ending occupation. Councils prioritize agriculture. |
-| Exploration | Three wood launches a voyage. A second expedition establishes a colony on the discovered island. Every two years the colony sends two wood and two meals. |
+| Exploration | Three wood launches a voyage. A second expedition establishes a colony on the discovered island. Every six months the colony sends two wood and two meals. |
 | Ages | Invention, construction, research and logging build knowledge. At 6, 16 and 32 knowledge, settlements enter the Bronze, Iron and Industrial ages, unlocking siege engines, improved farming and timber production respectively. |
-| Disasters | Every 17 years a seeded eruption or tsunami damages an inhabited settlement. Walls limit destruction. Rebuilding a lost structure costs one wood. |
+| Disasters | Every seven years a seeded eruption or tsunami damages an inhabited settlement. Walls limit destruction. Rebuilding a lost structure costs one wood. |
 | Wildlife | Wolves raid livestock or steal stored food. Hunters can remove a wolf and bring home three meals. |
 | Justice | Witnesses or guards can bring a thief to trial. Conviction brings restitution when possible and a two-year sentence. Prisoners can serve time or attempt escape. |
 | Culture | Three wood funds a temple and establishes a local faith. Festivals redistribute food and lower unrest. |
@@ -58,7 +64,7 @@ Befriending a neighbor or giving food creates a friendship. A friend with at lea
 
 ## Armies and territory
 
-Every fifth year, a pair of settlements can convene war councils if each has at least two adults with positive health and two or more meals. Children stay home. Treaties block battles. Eligible pairs and the contested site rotate. Each eligible villager makes a separate formation vote alongside their regular job. The most votes decide the order. The first vote in villager ID order breaks ties.
+Each December, a pair of settlements can convene war councils if each has at least two adults with positive health and two or more meals. Children stay home. Treaties block battles. Eligible pairs and the contested site rotate. Each eligible villager makes a separate formation vote alongside their regular job. The most votes decide the order. The first vote in villager ID order breaks ties.
 
 | Order | Effect |
 | --- | --- |
@@ -103,10 +109,10 @@ Housing gives children priority. Build the first home to unlock services. Each s
 | Specialist jobs | Farm, chop, build the well or fight three times to gain one extra meal, wood, work or damage on future uses of that job. |
 | Barter | Set aside two wood for three years. Another settlement can buy it for two meals. Unsold wood returns to storage. |
 | Territory | The available flag rotates between fields, forest and ford. The side with the most claims takes it. Ties leave ownership unchanged. Each site adds one food, wood or well work respectively. |
-| Diplomacy | Chiefs can agree to five years of peace or ten years of mutual defense. Allied chiefs can each spend two wood on a permanent bridge that protects farming and adds one meal per harvest. |
+| Diplomacy | Chiefs can agree to one year of peace or two years of mutual defense. Allied chiefs can each spend two wood on a permanent bridge that protects farming and adds one meal per harvest. |
 | Seasons | Spring, summer, autumn and winter each take a quarter of every year. Years 4–9 of each ten-year well cycle bring summer drought or heat, autumn floods or winter frost. Ordinary crops need a well, irrigation or bridge during those years. Heat and frost reduce base yields without irrigation. Floods reduce timber by one. |
 | Granaries | Three wood builds a store for up to twelve meals. It collects personal surpluses above five meals and feeds hungry residents. Coordinated raids every tenth year take stored meals first. |
 | Cattle | Taming costs one wood and one meal. Each pair produces a meal of milk daily and an unpaired cow produces milk on odd years. Herds with a pair add one calf every fifth year up to six cattle. |
 | Research | Spend two wood per discovery. Axes improve timber yield, irrigation protects and improves harvests, and masonry reduces attack damage by one, down to a minimum of one. |
-| Elections | Every fifth year, settlements with multiple adults vote among up to four candidates. Ties favor the incumbent. Matching the chief's previous specialist job gives other residents a bonus. |
+| Elections | In June of odd-numbered years, settlements with multiple adults vote among up to four candidates. Ties favor the incumbent. Matching the chief's previous specialist job gives other residents a bonus. |
 | Migration | Adults with low food, missed meals or recent injuries can join another settlement. Those with a fellow resident can also found a third settlement, Gold. They keep personal food and skills. |
