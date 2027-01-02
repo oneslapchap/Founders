@@ -27,7 +27,9 @@ uv pip install vllm --torch-backend=auto
 
 ## Ubuntu launcher
 
-After setup, run `bash Start-Linux.sh --install` once in the Founders folder. Double-click **Founders GPU** in that same folder. If prompted, allow launching. Repeat the install command if you move the folder.
+After setup, double-click **Founders GPU** (`Founders GPU.desktop`) in the Founders folder. The shortcut ships with the repository. If prompted, allow launching. If executable permissions were lost, run `bash Start-Linux.sh --install` in that folder. You can also run `bash Start-Linux.sh` directly.
+
+Before replacing a checkout, back up `runs/`. Git excludes saves, the Python environment and the model cache. A fresh clone needs the setup steps above.
 
 Choose **1** and enter the number of years for a new Qwen3 8B simulation. The launcher reserves the first unused server seed starting at 42, skipping partial folders too. Choose **4** to select a saved GPU simulation, press **C**, then enter the total year to reach. Resuming keeps the saved seed and model. Both paths use concurrency 64, a 48-hour limit and archive-only saving. **M** opens the regular menu and **Q** exits. The USD 1.39 hourly rate is an example for estimates only. The launcher never stops the rented machine.
 

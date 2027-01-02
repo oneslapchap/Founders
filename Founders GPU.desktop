@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Founders GPU
+Comment=Start or monitor the Founders civilization simulation
+Icon=applications-games
+Exec=python3 -c "import os,sys,pathlib,urllib.parse; p=sys.argv[1] if len(sys.argv)>1 else 'Founders GPU.desktop'; f=urllib.parse.unquote(urllib.parse.urlsplit(p).path) if p.startswith('file:') else p; os.execl('/bin/bash','bash',str(pathlib.Path(f).with_name('Start-Linux.sh')))" %k
+Terminal=true
+Categories=Game;

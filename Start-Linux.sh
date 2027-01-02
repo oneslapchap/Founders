@@ -4,17 +4,6 @@ cd -- "$(dirname -- "$0")"
 
 if [[ ${1:-} == --install ]]; then
     shortcut="$PWD/Founders GPU.desktop"
-    cat > "$shortcut" <<ENTRY
-[Desktop Entry]
-Type=Application
-Name=Founders GPU
-Comment=Start or monitor the Founders civilization simulation
-Icon=applications-games
-Path=$PWD
-Exec=/bin/bash ./Start-Linux.sh
-Terminal=true
-Categories=Game;
-ENTRY
     chmod +x "$shortcut"
     if command -v gio >/dev/null; then
         gio set "$shortcut" metadata::trusted true 2>/dev/null || true
