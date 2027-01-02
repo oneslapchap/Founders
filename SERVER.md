@@ -76,7 +76,7 @@ Check for actual month progress before disconnecting. Use Ctrl+C to exit `tail`.
 - **Watch on a Mac** by copying `runs/42/server/watch/` with its index and all chapter files. Open `index.html` in a browser. For a single chapter, just take its `year-*.html` file. No model files or Python are needed for these HTML files.
 - **Rebuild or continue** by copying the whole `runs/42/server/` directory, including `world.json`, all numbered `.json.gz` files starting with `000000.json.gz`, and any pending decisions. Use this option for archive-only runs. Replace 42 with your seed.
 
-Each five-year chapter is offline HTML with its own ledger, memories and playback controls. A normal finish includes the final partial chapter. After a timeout, resume or rebuild the last partial chapter from the monthly archives without inference. Keep the **entire** server directory for recovery, including compressed monthly files and any pending decisions.
+A 1,000-year run produces 20 chapters. Each 50-year chapter is offline HTML with its own ledger, memories and playback controls. A normal finish includes the final partial chapter. After a timeout, resume or rebuild the last partial chapter from the monthly archives without inference. Keep the **entire** server directory for recovery, including compressed monthly files and any pending decisions.
 
 After a Pod stop, restart it to retrieve files, check the new SSH host and port, then run on the Mac from Founders. Restarting may incur compute charges. Use an empty destination to avoid mixing experiments.
 
