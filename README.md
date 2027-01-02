@@ -54,7 +54,7 @@ Other local experiments include `qwen` (Qwen3 0.6B), `qwen4`, `qwen8`, `qwen14` 
 
 ## Separate experiments
 
-- **1** runs SmolLM 135M locally. Each villager gets private weights. Budget about 92 MB of disk per villager, starting at 184 MB for the pair. Only one model is loaded at a time. See [SmolLM on Mac](MAC.md#smollm-135m-on-a-16-gb-m5).
+- **1** runs SmolLM 135M locally. Each villager gets private weights. Budget about 92 MB of disk per villager, starting at 184 MB for the pair. Up to four villagers run in parallel with two inference threads each. See [SmolLM on Mac](MAC.md#smollm-135m-on-a-16-gb-m5).
 - **2** uses GPT with the same observations and population limit as SmolLM. Compare the two with `python3 run.py compare --seed 42` once both have finished the same seed. Use the same duration for both runs. Scoring counts all completed months through the target or extinction.
 - **3** uses GPT with seven months of personal memory and a village census. The two founders can grow their village through births to a maximum of 500 including pending births. Saves are in `runs/<seed>/codex-large/`.
 

@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import tempfile
+from threading import Barrier
 from argparse import Namespace
 from pathlib import Path
 from unittest import TestCase
@@ -34,7 +35,7 @@ class LocalServers(TestCase):
             def close(self):
                 events.append(("close", self.agent))
 
-        options = Namespace(mode="smol", seed=42, until=2, threads=4)
+        options = Namespace(mode="smol", seed=42, until=2, threads=2)
         with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
                 patch.object(run, "Engine", Server), patch.object(run, "cloud") as paid, \
                 contextlib.redirect_stdout(io.StringIO()):
@@ -42,9 +43,57 @@ class LocalServers(TestCase):
             paid.assert_not_called()
             self.assertEqual([a["model"] for a in w["agents"]], [SMOL] * 3)
             sequence = [1,2]*12+[1,2,3]*12
-            self.assertEqual(events, [(event,i) for i in sequence for event in ("open","close")])
+            self.assertCountEqual(events, [(event,i) for i in sequence for event in ("open","close")])
             from report import render
             render(w, Path(tmp)/"runs"/"42"/"smol")
+
+    def test_smol_parallel_resume(self):
+        world = run.new_world(4, lineup="smol")
+        world["calendar"] = "month"
+        world["campaign"] = True
+        run.chronicle.begin(world)
+        run.travel.begin(world)
+        barrier = Barrier(4, timeout=5)
+        opened, closed = [], []
+
+        class Server:
+            def __init__(self, threads, agent, stores, model):
+                self.agent = agent
+                opened.append((agent, threads))
+
+            def ensure(self):
+                pass
+
+            def decide(self, req):
+                if len(opened) <= 4:
+                    barrier.wait()
+                    if self.agent == 1:
+                        raise RuntimeError("interrupted")
+                reply = {k:v.get("enum", ["Hello"])[0]
+                         for k,v in run.decision_schema(req)["properties"].items()}
+                return dict(agent=self.agent, model=SMOL, raw=json.dumps(reply))
+
+            def close(self):
+                closed.append(self.agent)
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(run, "Engine", Server):
+            folder = Path(tmp)
+            with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                run.parallel_turn(world, folder, 4, 4, 2)
+            self.assertCountEqual(closed, [1,2,3,4])
+            decisions = run.parallel_turn(world, folder, 0, 1, 3)
+            self.assertEqual([d["agent"] for d in decisions], [1,2,3,4])
+            self.assertCountEqual(opened, [(1,2),(2,2),(3,2),(4,2),(1,3)])
+            self.assertEqual(len(closed), 5)
+
+    def test_local_cli_defaults(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
+                patch("run.run") as simulate, patch("report.render"):
+            for args, expected in [(["smol"], (4,2)), (["smol","--workers","2","--threads","3"], (2,3))]:
+                with patch("sys.argv", ["run.py", *args]):
+                    run.main()
+                opts = simulate.call_args.args[0]
+                self.assertEqual((opts.workers, opts.threads), expected)
 
     def test_registry_paths(self):
         from engines import manifest_path

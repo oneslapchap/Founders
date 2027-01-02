@@ -1,10 +1,10 @@
 """Resumable, one decision per living villager. Python 3.9+, no pip dependencies."""
 import argparse, errno, getpass, json, os, random, time, urllib.request, urllib.error, sys, signal
 from pathlib import Path
-from contextlib import closing, ExitStack
+from contextlib import closing, ExitStack, nullcontext
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
-from threading import Event
-from engines import Engine
+from threading import Event, Lock
+from engines import Engine, manifest_path
 import storage
 import subscription
 import chronicle
@@ -56,6 +56,8 @@ def validate(req,d):
         raise ValueError("Invalid decision or stale checkpoint")
 
 CODEX_WORKERS = 12
+SMOL_WORKERS = 4
+SMOL_THREADS = 2
 
 
 def store_decision(req,ans,path):
@@ -65,7 +67,7 @@ def store_decision(req,ans,path):
     return d
 
 
-def codex_turn(w,folder,civic):
+def parallel_turn(w,folder,civic,workers,threads=None):
     """Collect independent decisions from the same world, then resolve in ID order."""
     living=[a for a in w["agents"] if a["alive"]]
     results={}
@@ -83,18 +85,29 @@ def codex_turn(w,folder,civic):
             pending.append((a,path))
 
     stop=Event()
+    bootstrap=Lock()
     def collect(a,path):
         req=request(w,a,civic=civic)
         print(simtime.date(w,w["day"])+f" | {w['lineup']} | {a['name']}",flush=True)
-        ans=subscription.recover(req,folder/"recovery.log",stop)
+        if w["lineup"]=="smol":
+            stores=folder/"models"
+            template=stores/"template"/manifest_path(req["model"])
+            with ExitStack() as stack:
+                # Only one server should download and publish the initial template.
+                with nullcontext() if template.is_file() else bootstrap:
+                    engine=stack.enter_context(closing(Engine(threads,a["id"],stores,req["model"])))
+                    engine.ensure()
+                ans=engine.decide(req)
+        else:
+            ans=subscription.recover(req,folder/"recovery.log",stop)
         return store_decision(req,ans,path)
 
     jobs=iter(pending)
     active=set()
-    with ThreadPoolExecutor(max_workers=CODEX_WORKERS) as pool:
+    with ThreadPoolExecutor(max_workers=workers) as pool:
         try:
             while True:
-                while len(active)<CODEX_WORKERS:
+                while len(active)<workers:
                     job=next(jobs,None)
                     if job is None:
                         break
@@ -144,6 +157,9 @@ def run(o):
     print(f"Seed {w['seed']} · {o.mode} · Target year {o.until}",flush=True)
     if o.mode in CODEX_MODES:
         print(f"Model {w['agents'][0]['model']} · Reasoning {subscription.effort_label(w)}",flush=True)
+    if o.mode=="smol":
+        workers=getattr(o,"workers",SMOL_WORKERS)
+        print(f"SmolLM · up to {workers} villagers in parallel · {o.threads} threads each",flush=True)
     print(f"Replay · {replay_path.as_uri()}",flush=True)
     if o.mode in CODEX_MODES or o.mode in LOCAL_MODELS:
         print("Open runs/latest.html after the first month. Refresh to see progress. Ctrl+C pauses.",flush=True)
@@ -166,7 +182,9 @@ def run(o):
         decisions=[]
         civic=4 if "forecast" in w and w.get("calendar")=="month" else 0
         if o.mode in CODEX_MODES:
-            decisions=codex_turn(w,folder,civic)
+            decisions=parallel_turn(w,folder,civic,CODEX_WORKERS)
+        elif o.mode=="smol":
+            decisions=parallel_turn(w,folder,civic,workers,o.threads)
         else:
             for a in w["agents"]:
                 if not a["alive"]: continue
@@ -183,7 +201,7 @@ def run(o):
                     req=request(w,a,civic=civic)
                     print(simtime.date(w,w["day"])+f" | {o.mode} | {a['name']}",flush=True)
                     if o.mode in LOCAL_MODELS:
-                        # Only one private model fits comfortably at a time.
+                        # Larger local models run sequentially.
                         with closing(Engine(o.threads, i, folder/"models", req["model"])) as engine:
                             engine.ensure()
                             ans=engine.decide(req)
@@ -242,10 +260,17 @@ def main():
     duration.add_argument("--years","--days", type=int, help="Start a fresh village for this many years, using the first unused seed")
     parser.add_argument("--resume", action="store_true", help="Require a saved experiment for this mode and seed")
     duration.add_argument("--replay-only", action="store_true", help="Rebuild the saved replay without model calls")
-    parser.add_argument("--threads",type=int,default=4)
+    parser.add_argument("--threads",type=int,help="Inference threads per local model (Smol 2, others 4)")
+    parser.add_argument("--workers",type=int,help="Concurrent Smol villagers (1–16, default 4)")
     parser.add_argument("--paid",action="store_true")
     parser.add_argument("--max-calls",type=int,default=10000)
     o=parser.parse_args()
+    if o.threads is None:
+        o.threads=SMOL_THREADS if o.mode=="smol" else 4
+    if o.workers is None:
+        o.workers=SMOL_WORKERS
+    elif o.mode!="smol" or not 1<=o.workers<=16:
+        parser.error("--workers is for smol only and must be 1–16")
     if o.until < 1 or (o.years is not None and o.years < 1):
         parser.error("Years must be positive.")
     if not (1<=o.threads<=16 and 0<=o.seed<2**31):

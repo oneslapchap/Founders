@@ -60,7 +60,7 @@ Choose **1**, then enter the total years. Try **2** first. The launcher opens th
 caffeinate -i python3 -B run.py smol --years 2
 ```
 
-SmolLM runs locally without an API key. Founders uses the installed `smollm:135m` model or downloads it on first use. Each villager gets separate files and a private Ollama process. Founders loads one copy at a time.
+SmolLM runs locally without an API key. Founders uses the installed `smollm:135m` model or downloads it on first use. Each villager gets separate files and a private Ollama process. Founders runs up to four villagers in parallel with two inference threads each. To reduce load, use `python3 -B run.py smol --years 2 --workers 2 --threads 2`. Set `--workers 1` for sequential decisions. You can change both settings when resuming.
 
 Allow **92 MB of additional disk space per villager** who takes a turn, starting at **184 MB per experiment** for Pip and Bea. During a run the copies live under `runs/<seed>/smol/models/`. Watch free disk space as the village grows. The standalone `runs/<seed>/smol/replay.html` works without those files.
 
