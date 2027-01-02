@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 
 from run import lock_run
@@ -47,6 +48,35 @@ def end_group(proc):
     proc.wait()
 
 
+def ready_model(model):
+    with LOCAL.open("http://127.0.0.1:8000/v1/models", timeout=3) as response:
+        if model not in [m["id"] for m in json.load(response)["data"]]:
+            raise RuntimeError("Different model on port 8000. Wait for it to unload or stop it first.")
+
+
+def keep_warm(llm):
+    """Only the original owner can shut down its server. Never unload mid-job."""
+    import fcntl
+    try:
+        while llm.poll() is None:
+            remaining = (ROOT/"runs/overnight.lock").stat().st_mtime + 600 - time.time()
+            if remaining > 0:
+                try:
+                    llm.wait(timeout=min(remaining,600))
+                    return
+                except subprocess.TimeoutExpired:
+                    continue
+            with (ROOT/"runs/overnight.lock").open("a+b") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                # A later simulation may have refreshed the idle timer while we waited.
+                if os.fstat(lock.fileno()).st_mtime + 600 <= time.time():
+                    end_group(llm)
+                    return
+    finally:
+        if llm.poll() is None:
+            end_group(llm)
+
+
 def supervise(o):
     deadline = time.monotonic()+3600*o.hours
     env = dict(os.environ)
@@ -60,9 +90,18 @@ def supervise(o):
         raise RuntimeError("Install vLLM first. See SERVER.md")
     command = [cli,"serve",o.model,"--host","127.0.0.1","--port","8000",
                "--max-model-len","8192","--max-num-seqs",str(o.concurrency)]
-    with (ROOT/"runs/vllm.log").open("a") as log:
-        llm = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, **settings)
+    llm = None
+    try:
         try:
+            ready_model(o.model)
+            print(f"Reusing {o.model} already loaded on the GPU.", flush=True)
+        except urllib.error.URLError as exc:
+            if not isinstance(exc.reason, ConnectionRefusedError):
+                raise RuntimeError("Cannot verify vLLM on port 8000. Check runs/vllm.log") from exc
+            print(f"Starting vLLM for {o.model}. Cached weights are reused when available.", flush=True)
+            with (ROOT/"runs/vllm.log").open("a") as log:
+                print(f"\nSeed {o.seed} · {o.model} · {time.ctime()}", file=log, flush=True)
+                llm = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, **settings)
             startup = min(deadline,time.monotonic()+1800)
             while True:
                 if llm.poll() is not None:
@@ -70,30 +109,34 @@ def supervise(o):
                 if time.monotonic() >= startup:
                     raise TimeoutError("GPU startup timed out")
                 try:
-                    with LOCAL.open("http://127.0.0.1:8000/v1/models", timeout=3) as response:
-                        if o.model not in [m["id"] for m in json.load(response)["data"]]:
-                            raise RuntimeError("Wrong model on port 8000")
-                        break
+                    ready_model(o.model)
+                    break
                 except OSError:
                     time.sleep(2)
-            args = [sys.executable,"-u","run.py","server","--model",o.model,
-                    "--until",str(o.until),"--hourly",str(o.hourly),
-                    "--concurrency",str(o.concurrency),"--seed",str(o.seed)]
-            if o.benchmark:
-                args.append("--benchmark")
-            if o.archive_only:
-                args.append("--archive-only")
-            job = subprocess.Popen(args,**settings)
-            try:
-                status = job.wait(timeout=max(0,deadline-time.monotonic()))
-                if status:
-                    raise RuntimeError(f"Founders exited with status {status}")
-            except subprocess.TimeoutExpired:
-                print("Time limit reached. Resume with the same seed.",flush=True)
-            finally:
-                if job.poll() is None:
-                    end_group(job)
+        args = [sys.executable,"-u","run.py","server","--model",o.model,
+                "--until",str(o.until),"--hourly",str(o.hourly),
+                "--concurrency",str(o.concurrency),"--seed",str(o.seed)]
+        if o.benchmark:
+            args.append("--benchmark")
+        if o.archive_only:
+            args.append("--archive-only")
+        job = subprocess.Popen(args,**settings)
+        try:
+            status = job.wait(timeout=max(0,deadline-time.monotonic()))
+            if status:
+                raise RuntimeError(f"Founders exited with status {status}")
+        except subprocess.TimeoutExpired:
+            print("Time limit reached. Resume with the same seed.",flush=True)
         finally:
+            if job.poll() is None:
+                end_group(job)
+        if o.keep_warm and not o.stop_pod and job.returncode == 0:
+            if llm is None:
+                print("Leaving the existing vLLM server running.", flush=True)
+            owner, llm = llm, None
+            return owner
+    finally:
+        if llm is not None:
             end_group(llm)
 
 
@@ -109,6 +152,7 @@ def main():
     parser.add_argument("--stop-pod",action="store_true",help="Stop this Runpod Pod on exit, including failure")
     parser.add_argument("--archive-only", action="store_true",
                         help="Keep server checkpoints and monthly archives, defer HTML export")
+    parser.add_argument("--keep-warm", action="store_true", help="Keep a new server loaded for 10 idle minutes")
     o = parser.parse_args()
     if o.archive_only and o.benchmark:
         parser.error("--archive-only requires a simulation")
@@ -123,16 +167,29 @@ def main():
     (ROOT/"runs").mkdir(exist_ok=True)
     with (ROOT/"runs/overnight.lock").open("a+b") as lock:
         lock_run(lock)
+        # Publish only after locking, so a competing launch cannot replace the live log.
+        name = os.environ.pop("FOUNDERS_JOB_LOG", "")
+        lock.truncate(0)
+        if re.fullmatch(r"overnight-[0-9]+-[a-zA-Z0-9]+", name):
+            lock.write(name.encode("ascii"))
+            lock.flush()
         print(f"Session limit {o.hours}h · estimated compute ${o.hours*o.hourly:.2f} · "
               f"stop Pod on exit {o.stop_pod}",flush=True)
         signal.signal(signal.SIGTERM,lambda *_:sys.exit(1))
         try:
-            supervise(o)
+            owner = supervise(o)
         finally:
+            lock.truncate(0)
+            os.utime(lock.fileno(), None)
             if o.stop_pod:
                 stop_pod(pod,key)
             else:
                 print("GPU rental remains active. Stop it in the console.",flush=True)
+
+    if owner is not None:
+        print("Run finished. Close this window and reopen to start another run. "
+              "Qwen will unload after 10 idle minutes.", flush=True)
+        keep_warm(owner)
 
 
 if __name__=="__main__":
