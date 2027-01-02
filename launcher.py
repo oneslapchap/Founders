@@ -13,7 +13,7 @@ import webbrowser
 
 from engines import executable
 from run import RUN_BUSY, lock_run, reserve_seed
-from island import CODEX_MODES, LOCAL_MODELS
+from island import CODEX_MODES, LOCAL_MODELS, MODELS
 
 ROOT = Path(__file__).resolve().parent
 RUNS = (ROOT / "runs").resolve()
@@ -49,7 +49,7 @@ def show(path):
         webbrowser.open(path.as_uri())
 
 
-def play(mode):
+def play(mode, *, gpu=False):
     while True:
         value = input("How many years? (Enter to go back) ").strip()
         if not value:
@@ -60,6 +60,8 @@ def play(mode):
         print("Enter a positive whole number.")
 
     seed = reserve_seed(RUNS, mode)
+    if gpu:
+        return seed, years, MODELS[mode]
     launch(mode,seed,years)
 
 
@@ -111,10 +113,11 @@ def replay_path(folder):
     return folder/("watch/index.html" if folder.name=="server" else "replay.html")
 
 
-def saved_experiments():
+def saved_experiments(*, gpu=False):
     # Keep only a small summary in memory as each checkpoint can contain many years.
     entries=[]
-    for path in RUNS.glob("*/*/world.json"):
+    pattern = "*/server/world.json" if gpu else "*/*/world.json"
+    for path in RUNS.glob(pattern):
         mode=path.parent.name
         if mode!="server" and mode not in CODEX_MODES and mode not in LOCAL_MODELS:
             continue
@@ -128,6 +131,8 @@ def saved_experiments():
             effort=" · Reasoning "+subscription.effort_label(world) if mode in CODEX_MODES else ""
             saved={key:world[key] for key in ("seed","lineup","done","day")}
             saved["calendar"]=world.get("calendar","day")
+            if gpu:
+                saved["model"] = model
             del world
             date=simtime.date(saved,saved["done"]) if saved["done"] else "No completed turns"
             label=f"Seed {seed} · {mode} · {model}{effort} · {date} · {alive} alive"
@@ -175,15 +180,49 @@ def saved_experiments():
                 if not value:
                     break
                 if value.isdecimal() and int(value)>=minimum:
+                    if gpu:
+                        return seed, int(value), saved["model"]
                     launch(mode,seed,int(value),saved)
                     return
                 print(f"Enter a whole target year of at least {minimum}.")
 
 
+def gpu_menu():
+    while True:
+        print("""
+  1   New GPU simulation · first unused seed
+  4   Saved GPU simulations · watch or resume
+  M   Regular Founders menu
+  Q   Quit
+
+  64 concurrent decisions · 48 hour limit · archive only
+  Cost estimates assume USD 1.39/hour. Stop the rental separately.
+""")
+        choice = input("Choose [1/4/M/Q] ").strip().lower()
+        if choice in ("", "q"):
+            return
+        if choice == "m":
+            os.execl(sys.executable, sys.executable, "-B", "launcher.py")
+        if choice == "1":
+            job = play("server", gpu=True)
+        elif choice == "4":
+            job = saved_experiments(gpu=True)
+        else:
+            continue
+        if job:
+            seed, years, model = job
+            os.execl("/bin/bash", "bash", str(ROOT/"Start-Linux.sh"),
+                     "--job", str(seed), str(years), model)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Run offline checks and exit")
-    if parser.parse_args().check:
+    parser.add_argument("--gpu", action="store_true", help="Linux supervised GPU menu")
+    args = parser.parse_args()
+    if args.gpu:
+        return gpu_menu()
+    if args.check:
         return check()
     while True:
         print(MENU)

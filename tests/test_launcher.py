@@ -50,6 +50,27 @@ class Launcher(TestCase):
         self.assertEqual(proc.call_count,2)
         show.assert_called_once_with(self.root/"49"/"codex-large"/"replay.html")
 
+    def test_gpu_new_skips_reserved_seeds_and_cancel_does_not_reserve(self):
+        (self.root/"42"/"server").mkdir(parents=True)
+        with patch("builtins.input", side_effect=["1", "", "1", "1000"]), \
+                patch("launcher.os.execl", side_effect=SystemExit) as start, \
+                self.assertRaises(SystemExit):
+            launcher.gpu_menu()
+        self.assertEqual(start.call_args.args[-4:], ("--job","43","1000","Qwen/Qwen3-8B"))
+        self.assertTrue((self.root/"43"/"server").is_dir())
+
+    def test_gpu_resume_uses_selected_seed_model_and_absolute_target(self):
+        folder = self.root/"59"/"server"
+        folder.mkdir(parents=True)
+        run.save(folder/"world.json", dict(seed=59, lineup="server", calendar="month",
+                 done=12, day=13, agents=[dict(alive=True,model="Qwen/Qwen3-4B")]))
+        with patch("builtins.input", side_effect=["4", "1", "c", "1", "8"]), \
+                patch("launcher.os.execl", side_effect=SystemExit) as start, \
+                self.assertRaises(SystemExit):
+            launcher.gpu_menu()
+        self.assertEqual(start.call_args.args[-4:], ("--job","59","8","Qwen/Qwen3-4B"))
+        self.assertFalse((self.root/"42").exists())
+
     def test_modes(self):
         self.assertEqual(launcher.MODES, {"1": "smol", "2": "codex", "3": "codex-large"})
         for mode in launcher.MODES.values():

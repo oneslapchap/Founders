@@ -29,9 +29,9 @@ uv pip install vllm --torch-backend=auto
 
 After setup, run `bash Start-Linux.sh --install` once in the Founders folder. Double-click **Founders GPU** in that same folder. If prompted, allow launching. Repeat the install command if you move the folder.
 
-Press **Enter** to start or resume seed 42 through year 1000 with Qwen3 8B, concurrency 64, a 48-hour limit and archive-only saving. **M** opens the regular menu and **Q** exits. The USD 1.39 hourly rate is an example for estimates only. The launcher never stops the rented machine.
+Choose **1** and enter the number of years for a new Qwen3 8B simulation. The launcher reserves the first unused server seed starting at 42, skipping partial folders too. Choose **4** to select a saved GPU simulation, press **C**, then enter the total year to reach. Resuming keeps the saved seed and model. Both paths use concurrency 64, a 48-hour limit and archive-only saving. **M** opens the regular menu and **Q** exits. The USD 1.39 hourly rate is an example for estimates only. The launcher never stops the rented machine.
 
-You can close the terminal after startup. Double-click again during the run to follow `overnight.log`. Startup details go to `runs/vllm.log`. Copy `runs/42/server/` to your Mac and rebuild the replay as described below.
+You can close the terminal after startup. Double-click again during the run to follow `overnight.log`. Startup details go to `runs/vllm.log`. Copy `runs/<seed>/server/` to your Mac and rebuild the replay as described below.
 
 ## Benchmark first
 

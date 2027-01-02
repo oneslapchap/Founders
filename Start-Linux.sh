@@ -42,26 +42,20 @@ if [[ ! -x .venv/bin/python || ! -x .venv/bin/vllm ]]; then
     exit 1
 fi
 
-echo "  Enter   Start or resume seed 42 through year 1000"
-echo "  M       Open the regular Founders menu"
-echo "  Q       Quit"
-echo
-echo "  Qwen3 8B · 64 concurrent decisions · 48 hour limit · archive only"
-echo "  Cost estimates assume USD 1.39/hour. Stop the rental separately."
-echo "  Copy runs/42/server/ to your Mac to build the replay."
-echo
-read -rp "Choose [Enter/M/Q] " choice
-case "$choice" in
-    m|M) exec python3 -B launcher.py ;;
-    "") ;;
-    *) exit 0 ;;
-esac
+if [[ ${1:-} != --job ]]; then
+    exec python3 -B launcher.py --gpu
+fi
 
+seed=$2
+years=$3
+model=$4
+echo "Seed $seed · $model · through year $years"
+echo "Copy runs/$seed/server/ to your Mac to build the replay."
 echo "Starting vLLM. The first startup can take several minutes."
 echo "Close this window to leave the simulation running. Reopen to view progress."
 echo "Startup details are in runs/vllm.log."
-touch "$log"
-nohup setsid .venv/bin/python -u overnight.py --seed 42 --until 1000 \
+echo "Seed $seed · $model · through year $years" >> "$log"
+nohup setsid .venv/bin/python -u overnight.py --seed "$seed" --until "$years" --model "$model" \
     --hours 48 --hourly 1.39 --concurrency 64 --archive-only \
     </dev/null >>"$log" 2>&1 &
 job=$!
