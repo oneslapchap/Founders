@@ -19,10 +19,10 @@ ROOT = Path(__file__).resolve().parent
 RUNS = (ROOT / "runs").resolve()
 MODES = {"1": "smol", "2": "codex", "3": "codex-large"}
 MENU = """
-Founders · Pip and Bea start every village
+Founders · Red, Blue and Gold start with two villagers each
  1  Local SmolLM 135M
  2  GPT via ChatGPT sign-in (Codex)
- 3  GPT with longer memory (Codex, up to 500 villagers)
+ 3  GPT with longer memory (Codex, up to 340 villagers)
  4  Saved experiments · watch or continue
  5  Storage · inspect and remove private model copies
 """

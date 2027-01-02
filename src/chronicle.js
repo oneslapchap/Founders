@@ -1,10 +1,10 @@
 /* Vignettes share the island's instanced geometry and deterministic playhead. */
 window.createChronicle = ({routes,box,ball,rock,pole,pine,roof,flag,hut,tree,camps,teams,ramp,lerp,lot})=>{
   const {sin,cos,PI}=Math,wood=0x9d5732,cream=0xffefcd,gold=0xffc23a,grey=0x586579;
-  const isles=[[-48,34],[48,34],[0,45]];
+  const isles=[[-106,76],[106,76],[0,100]];
   function voyage(k,p){
     const sail=ramp(p,.18,.72);
-    return lerp([1,35.4],isles[k].map((n,i)=>i?n-1.6:n*.86),sail);
+    return lerp([1,73.4],isles[k].map((n,i)=>i?n-1.6:n*.86),sail);
   }
   function district(c,k){
     const [x,z]=camps[k],dir=k===1?-1:1;
@@ -127,10 +127,23 @@ window.createChronicle = ({routes,box,ball,rock,pole,pine,roof,flag,hut,tree,cam
         box(teams[k],u+.33,y+3,v,.65,.31,.06);
         for(let j=0;j<7;j++)ball(0xd8fff4,u+cos(j+t)*1.44,-.7,v+.62*sin(j),.44,.07,.29);
       }
+      if(event.kind==='atomic'){
+        const f=ramp(p,.16,.85),size=sin(PI*f);
+        if(p<.16)ball(grey,x,1+12*(1-ramp(p,0,.16)),z,.45,.9,.45);
+        if(size>0){
+          ball(0xffcd61,x,1,z,10*size,6*size,10*size);
+          for(let j=0;j<32;j++){
+            const a=j*PI/16,r=12*f;
+            ball(cream,x+cos(a)*r,.3,z+sin(a)*r,2*size,.52*size,2*size);
+            const h=12*f*(j+1)/32,spread=j<24?1:4;
+            rock(j<12?0xff833d:grey,x+cos(j*4)*spread*size,h,z+sin(j*4)*spread*size,5*size);
+          }
+        }
+      }
       if(event.kind==='tsunami'){
         const f=ramp(p,.17,.84);
         for(let i=0;i<26;i++){
-          const h=(2.6+.41*sin(t+i))*sin(PI*f),v=31-34*f+.56*sin(i*.64);
+          const h=(2.6+.41*sin(t+i))*sin(PI*f),v=68+(z-71)*f+.56*sin(i*.64);
           ball(0x51cfe0,x-6+i*.46,h*.36-.28,v,1.63,h*1.35+.3,2.98);
           ball(0xe6ffff,x-6+i*.46,h-.21,v-.62,.92,.75,1.16);
         }
@@ -140,7 +153,7 @@ window.createChronicle = ({routes,box,ball,rock,pole,pine,roof,flag,hut,tree,cam
         for(let i=0;i<58;i++){
           const f=(t*.54+i*.129)%1;
           const h=sin(PI*f)*5+3*(1-f);
-          rock(i%4===0?0x604949:i%2?0xff6532:0xffc851,u+cos(i*13)*f*6,h,-9+f*(7+sin(i)*5),.18+.28*(i%3));
+          rock(i%4===0?0x604949:i%2?0xff6532:0xffc851,u+cos(i*13)*f*6,h,z-10+f*(7+sin(i)*5),.18+.28*(i%3));
         }
       }
       if(event.kind==='festival'||event.kind==='revolution'){
@@ -174,13 +187,14 @@ window.createChronicle = ({routes,box,ball,rock,pole,pine,roof,flag,hut,tree,cam
       case 'voyage':return [...voyage(s.team,p),2.52];
       case 'well':return [0,-1.7,3.3];
       case 'pack':case 'wolves':case 'hunt':return [x+dir,z+5.2,3.32];
-      case 'eruption':return [x,-5,1.7];
-      case 'tsunami':return [x,5,1.56];
+      case 'eruption':return [x,z-5,1.7];
+      case 'tsunami':return [x,z+5,1.56];
       case 'era':return [x+dir*2,z-1,2.7];
       case 'temple':case 'festival':return [x-dir*1.5,z+1,2.91];
       case 'revolution':case 'escape':case 'trial':return [x,z+1,3.2];
       case 'arrival':case 'games':case 'birth':return [x,z+1,3.02];
-      case 'founders':return [0,1,.95];
+      case 'founders':return [0,-14,.45];
+      case 'atomic':return [x,z-5,1.65];
       default:return [...pt,s.kind==='close'?2.05:3.26];
     }
   }

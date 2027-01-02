@@ -13,7 +13,7 @@ import travel
 import frontier
 import society
 
-FOUNDERS = 2
+FOUNDERS = 6
 BIRTH_YEARS = 1
 ADULT_AGE = 18
 SMOL = "smollm:135m"
@@ -41,7 +41,11 @@ def lifespan(seed, agent_id):
     return round(random.Random(f"age:{seed}:{agent_id}").triangular(72,88,80))
 
 
-def new_world(count=FOUNDERS, seed=42, lineup="smol", *, fast_growth=True, annual=True):
+def new_world(count=None, seed=42, lineup="smol", *, fast_growth=True, annual=True):
+    # Explicit counts also reconstruct older experiments with two founding towns.
+    three_factions = count is None and fast_growth and annual
+    if count is None:
+        count = FOUNDERS if three_factions else 2
     if not 2 <= count <= LIMIT or lineup not in MODELS:
         raise ValueError("Choose 2 to 100 agents and a supported lineup.")
     people = [dict(id=i + 1, name=NAMES[i], model=MODELS[lineup], food=9, missed=0,
@@ -57,6 +61,9 @@ def new_world(count=FOUNDERS, seed=42, lineup="smol", *, fast_growth=True, annua
             world.update(birth_days=2, adult_age=6)
         world.update(camps=[society.settlement(1), society.settlement(2)],
                      land=dict.fromkeys(society.SITES), treaties={}, proposals={}, bridges=[])
+        if three_factions:
+            world["three_factions"] = True
+            world["camps"].append(society.settlement(3))
         if annual:
             for camp in world["camps"]:
                 camp["buildings"]=[]
@@ -64,13 +71,21 @@ def new_world(count=FOUNDERS, seed=42, lineup="smol", *, fast_growth=True, annua
             if annual:
                 a.update(age=20,lifespan=lifespan(seed,a["id"]))
             a["hp"] = frontier.HEALTH
-            society.citizen(a,society.side(a))
+            society.citizen(a,(a["id"]-1) % len(world["camps"]))
     return world
+
+
+def capacity(w):
+    if w.get("three_factions"):
+        # Open one more place each year. Expected children reserve places too.
+        return min(340, 9 + simtime.year(w))
+    return population_limit(w["lineup"])
 
 
 def initial_world(w):
     # Older recordings used three days to birth and ten to adulthood.
-    state = new_world(w["initial"], w["seed"], w["lineup"], fast_growth="camps" in w, annual="calendar" in w)
+    count = None if w.get("three_factions") else w["initial"]
+    state = new_world(count, w["seed"], w["lineup"], fast_growth="camps" in w, annual="calendar" in w)
     if w.get("calendar")=="month":
         state["calendar"]="month"
     if w.get("campaign"):
@@ -107,7 +122,7 @@ def partner(w,a):
                     dependents[parent] = dependents.get(parent, 0) + 1
         busy.update(i for i, count in dependents.items() if count >= 3)
     pool=[b for b in w["agents"] if b["alive"] and b["age"]>=w.get("adult_age",10) and b.get("hp",1) and b["food"]>=minimum and not b.get("jail") and b["id"] not in busy]
-    if ("calendar" not in w and DAYS-w.get("birth_days",3) < day <= DAYS) or a not in pool or sum(b["alive"] for b in w["agents"])+len(w["pending"])>=population_limit(w["lineup"]):
+    if ("calendar" not in w and DAYS-w.get("birth_days",3) < day <= DAYS) or a not in pool or sum(b["alive"] for b in w["agents"])+len(w["pending"])>=capacity(w):
         return None
     random.Random(w["seed"]+day).shuffle(pool)
     j=pool.index(a)^1
@@ -302,6 +317,8 @@ def request(w, a, *, civic=False, recall=None):
                       f"{timing} Take one action and eat one meal per turn. Two misses kill. "
                       f"Bad weather on {interval}s 4-9 of each 10-{interval} cycle. Build the well before {interval} 4. "
                       "The well resets every cycle. Jobs improve after three uses. Return JSON fields: "+", ".join(fields)+".")
+    if w.get("three_factions"):
+        prompt=prompt.replace("Births are the only way to grow. ", "")
     if brief:
         system=system.replace("Maximize long-term population.", "Build a thriving and varied civilization.")
         prompt=prompt.replace("Consider food through the next drought, how many adults can build the well and how to keep children fed.", "")
@@ -360,7 +377,7 @@ def resolve(w, decisions):
     events = row["events"]
     private = {a["id"]: [] for a in people}
     votes={d["request"]["agent"]:json.loads(d["raw"]).get("family") for d in decisions}
-    slots=population_limit(w["lineup"])-len(people)-len(out["pending"])
+    slots=capacity(w)-len(people)-len(out["pending"])
     for a,d in zip(people,decisions):
         i,j=a["id"],d["request"]["partner"]
         if j and i<j and votes[i]==votes[j]=="yes" and slots:
@@ -496,6 +513,8 @@ def resolve(w, decisions):
         summary = [d["outcome"]] + private[a["id"]] + ["ate" if fed else "went hungry"]
         a["memory"].append((simtime.date(w,day)+" " if period==12 else label+"%d " % day) + ", ".join(summary))
         d.update(name=a["name"], ate=fed, remaining=a["food"], alive=a["alive"])
+    if w.get("three_factions"):
+        chronicle.casualties(out,row)
     for d in row["decisions"]:
         d["remaining"]=agents[d["request"]["agent"]-1]["food"]
     row["finished"]=out["complete_day"]==day
@@ -533,7 +552,7 @@ def resolve(w, decisions):
         events.append(f"{baby['name']} born for {birthday}.")
     if "camps" in w:
         society.sunset(out,queue,events)
-        if civic>=4 and day<=300*period:
+        if (civic>=4 or w.get("three_factions")) and day<=300*period:
             welcome_settlers(out,row)
         if w.get("chronicle"):
             chronicle.history(w,out,row)
@@ -555,19 +574,29 @@ def resolve(w, decisions):
 
 
 def welcome_settlers(w,row):
-    """Keep both founding towns staffed during the first 300 years."""
+    """Keep founding towns staffed during the first 300 years."""
     agents=w["agents"]
     living=[a for a in agents if a["alive"]]
-    room=population_limit(w["lineup"])-len(living)-len(w["pending"])
-    if w["day"]<60 and sum(a["age"]>=w["adult_age"] for a in living)>=2:
-        return
-    for team in (0,1):
-        adults=sum(society.side(a)==team and a["age"]>=w["adult_age"] for a in living)
-        # Give the founders five years alone. Replace a missing adult immediately.
+    room=capacity(w)-len(living)-len(w["pending"])
+    if w.get("three_factions"):
+        teams=range(3)
+        sizes=[sum(society.side(a)==k for a in living) for k in teams]
+        needed=[max(0,2-sum(society.side(a)==k and a["age"]>=w["adult_age"] for a in living)) for k in teams]
+        # Invite migrants to smaller towns if births lag well behind capacity.
+        if w["day"] % simtime.period(w)==0:
+            vacancies=room-capacity(w)//5-sum(needed)
+            for _ in range(min(6,vacancies)):
+                team=min(teams,key=lambda k:sizes[k]+needed[k])
+                needed[team]+=1
+    else:
+        if w["day"]<60 and sum(a["age"]>=w["adult_age"] for a in living)>=2:
+            return
         minimum=1 if w["day"]<60 else 2
-        for _ in range(min(room,minimum-adults)):
+        needed=[minimum-sum(society.side(a)==k and a["age"]>=w["adult_age"] for a in living) for k in (0,1)]
+    for team,count in enumerate(needed):
+        for _ in range(min(room,count)):
             i=len(agents)+1
-            a=new_world(lineup=w["lineup"],seed=w["seed"])["agents"][0]
+            a=new_world(2,lineup=w["lineup"],seed=w["seed"])["agents"][0]
             name=NAMES[i-1] if i<=len(NAMES) else f"V{i}"
             a.update(id=i,name=name,house=name,settler=True,born=w["day"]+1,
                      model=agents[0]["model"],lifespan=lifespan(w["seed"],i),

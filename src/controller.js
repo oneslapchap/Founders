@@ -113,12 +113,16 @@
     $('mode').classList.toggle('replay',!!replay);
     $('restart').querySelector('span').textContent=replay?'Restart':'New run';
     $('alive').textContent=alive+' alive · Gen '+Math.max(...w.agents.map(a=>a.generation));
-    const pops=[2,...w.log.map(d=>d.population)], high=Math.max(4,...pops);
+    const pops=[w.initial,...w.log.map(d=>d.population)], high=Math.max(4,...pops);
     $('trend').innerHTML='<polyline stroke="#247b65" stroke-width="2" fill="none" points="'+pops.map((n,i)=>(i*300/Math.max(1,replay.length-1))+','+(28-26*n/high)).join(' ')+'"/>';
     $('trend').setAttribute('aria-label','Population '+alive+' peak '+Math.max(...pops));
     $('camps').hidden=!w.camps;
     if(w.camps){
-      $('camps').innerHTML=w.camps.map((camp,i)=>'<button data-camp="'+i+'" title="'+colors[i]+' settlement · wood and stored meals">'+I('flag',paint[i])+colors[i]+I('wood')+camp.wood+I('crate')+camp.grain+'</button>').join('');
+      $('camps').innerHTML=w.camps.map((camp,i)=>{
+        const residents=w.agents.filter(a=>a.alive&&team(a)===i).length;
+        const title=colors[i]+' · '+residents+' residents · '+camp.wood+' wood · '+camp.grain+' stored meals';
+        return '<button data-camp="'+i+'" title="'+title+'">'+I('flag',paint[i])+colors[i]+' '+residents+'</button>';
+      }).join('');
       for(const button of $('camps').children)button.onclick=()=>settlement(+button.dataset.camp);
     }
     const cast=w.agents.filter(a=>a.alive||w.done-a.died<=3).sort((a,b)=>b.alive-a.alive);
@@ -137,7 +141,7 @@
     }
     const row=w.log[w.log.length-1];
 
-    $('latest').textContent=w.over?(alive?'Playback end · '+alive+' survived':'Village extinct · '+date(w.done)):w.done?date(w.done)+' · After dinner':'Two founders · '+date(1);
+    $('latest').textContent=w.over?(alive?'Playback end · '+alive+' survived':'Village extinct · '+date(w.done)):w.done?date(w.done)+' · After dinner':w.initial+' founders · '+date(1);
     if(row){
       const recap=row.decisions.map(d=>d.name+' '+d.outcome+'.');
       const counts=Object.keys(move).filter(k=>row.decisions.some(d=>d.action===k)).map(k=>move[k]+' '+row.decisions.filter(d=>d.action===k).length).join(' · ');
@@ -249,9 +253,10 @@
       '<p><strong>Give</strong> or <strong>Steal</strong> transfers one existing meal to or from the displayed neighbor. Dinner costs one meal. Two consecutive misses are fatal.</p>'+
       (w.camps?'<p>Tap the settlement flags to inspect wood, grain, livestock, research and treaties. Chop trees for 2 wood. Trees grow back in four turns. A 4-wood cabin feeds a hungry child. A granary or guard post costs 3. Cattle produce milk and pairs breed every five turns.</p>'+
       '<p>Practice a job three times to specialize. Adults elect chiefs every five turns. Matching the chief’s last job gives a bonus. Claim fields for food, forests for wood or the ford for faster construction. Research axes, irrigation and masonry for 2 wood each.</p>'+
-      '<p>Trade 2 wood for 2 meals. Chiefs can negotiate truces or alliances and build a joint bridge. Guards protect allies. At zero health, adults rest for a turn. Hungry or injured adults can migrate or found Gold settlement.</p>':'')+
+      '<p>Trade 2 wood for 2 meals. Chiefs can negotiate truces or alliances and build a joint bridge. Guards protect allies. At zero health, adults rest for a turn. Hungry or injured adults can migrate to another settlement.</p>':'')+
       (annual?'<p>Houses and townhouses provide beds and emergency meals. A bakery feeds a hungry resident, a school speeds up training, a workshop increases wood production and a clinic improves recovery. Five buildings form a town. Twelve buildings including three different services form a city.</p>':'')+
-      '<p>War councils meet '+(monthly?'each December under the current rules':'every five years')+' when both sides have at least two fit, supplied adults and no treaty. Line beats wedge, wedge beats flank, flank beats line. Winning attackers take territory. Peace votes can keep armies home.</p><p>Use B to jump to the next battle. Tap a villager to follow up close. Rotate with Q or E. H toggles dialogue and labels. Pinch, scroll vertically, or use + and − to adjust zoom. Drag to pan, tap the minimap to jump or press Home to recenter. Select a sidebar card to inspect the recorded decisions. Each '+unit+' lasts 12 seconds at 1x. Routes illustrate recorded actions. Cards and the log show the last completed '+unit+'. Drag the timeline to pause anywhere. Space or A plays and pauses. Use [ and ] for speed, arrows to jump '+unit+'s, C to cycle cameras, H to toggle labels, and F for clean 16:9 film mode. Press F or Escape to exit.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');
+      (w.three_factions?'<p>New settlements share ten places in year one. One more opens each year, up to 340 including expected births. Eruptions, tsunamis and wars can cost lives in towns with at least twelve adults. An attacking Aviation Age army with an airport can use an atomic bomb against a force of at least 24. Strikes are at least 40 years apart.</p>':'')+
+      '<p>War councils meet '+(monthly?'in June and December under the current rules':'every five years')+' when both sides have at least two fit, supplied adults and no treaty. Line beats wedge, wedge beats flank, flank beats line. Winning attackers take territory. Peace votes can keep armies home.</p><p>Use B to jump to the next battle. Tap a villager to follow up close. Rotate with Q or E. H toggles dialogue and labels. Pinch, scroll vertically, or use + and − to adjust zoom. Drag to pan, tap the minimap to jump or press Home to recenter. Select a sidebar card to inspect the recorded decisions. Each '+unit+' lasts 12 seconds at 1x. Routes illustrate recorded actions. Cards and the log show the last completed '+unit+'. Drag the timeline to pause anywhere. Space or A plays and pauses. Use [ and ] for speed, arrows to jump '+unit+'s, C to cycle cameras, H to toggle labels, and F for clean 16:9 film mode. Press F or Escape to exit.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');
   }
   const battles=replay?.[replay.length-1]?.log.filter(r=>r.battle).map(r=>r.day-1)||[];
   function nextBattle(){

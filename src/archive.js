@@ -3,7 +3,7 @@ window.createArchive=({$,open,replay,story,escape,team,paint,colors,year})=>{
   const last=replay.length-1;
   function atlas(w){
     const g=$('chart').getContext('2d');
-    g.setTransform(9,0,0,9,450,304);
+    g.setTransform(4,0,0,4,450,304);
     function line(points,color,width,fill=false){
       g.beginPath();
       points.forEach(([x,z],i)=>i?g.lineTo(x,z):g.moveTo(x,z));
@@ -12,16 +12,16 @@ window.createArchive=({$,open,replay,story,escape,team,paint,colors,year})=>{
     }
     function mark([x,z],label,color){
       g.fillStyle=color;g.fillRect(x-1,z-1,2,2);
-      g.fillStyle='#243744';g.font='bold 2px sans-serif';g.textAlign='center';
-      g.fillText(label,x,z-1.6);
+      g.fillStyle='#243744';g.font='bold 3.6px sans-serif';g.textAlign='center';
+      g.fillText(label,x,z-2.5);
     }
-    g.fillStyle='#79c6d6';g.fillRect(-50,-34,100,69);
+    g.fillStyle='#79c6d6';g.fillRect(-113,-76,226,155);
     line(Array.from({length:129},(_,i)=>{
       const t=i*Math.PI/64,r=coast(t)*scale;
       return [20*r*Math.cos(t),14*r*Math.sin(t)];
     }),'#f6d795',2,'#b8d678');
     for(let k=0;k<3;k++){
-      const n=k===2?10:29;
+      const n=k===2?22:65;
       line(Array.from({length:2*n+1},(_,j)=>river(k,j-n)),'#53afc9',1.8);
     }
     (w.camps||[]).forEach((c,k)=>{
@@ -38,7 +38,7 @@ window.createArchive=({$,open,replay,story,escape,team,paint,colors,year})=>{
       if(c.airport)mark(airport(k),'Airport',tint);
       mark([x,z+2],colors[k]+' · '+pop,tint);
     });
-    for(const [name,point] of Object.entries({fields:[0,19],forest:[-31,-7],ford:[10,6]}))
+    for(const [name,point] of Object.entries({fields:[0,19],forest:[-51,-7],ford:river(1,6)}))
       mark(point,name,paint[w.land?.[name]]||'#fff3cb');
   }
   function browse(map){

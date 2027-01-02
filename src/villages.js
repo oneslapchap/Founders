@@ -1,4 +1,4 @@
-// Painted into the scenery cache. All units are whole pixels in the 1536 × 900 world.
+// Painted into the scenery cache. Buildings keep their native pixel size.
 (() => {
   'use strict';
   // Ink, shade, midtone, lit face, trim, glint for the glazed roof tiles.

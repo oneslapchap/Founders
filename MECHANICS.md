@@ -1,6 +1,6 @@
 # Crumb Island settlements
 
-On Mac, open **Start.command**, select SmolLM or a GPT experiment, then enter the total years. Each new experiment begins with Pip and Bea. Playback ends at the requested year or extinction. The models choose actions each morning. You control the replay camera.
+On Mac, open **Start.command**, select SmolLM or a GPT experiment, then enter the total years. Each new experiment begins with two villagers each in Red, Blue and Gold. Playback ends at the requested year or extinction. The models choose actions each morning. You control the replay camera.
 
 Tap a villager or their name on the map for a **5× follow camera**. Use **C** or the camera menu to switch villagers. Scroll vertically, pinch, or use **+** and **−** to zoom up to **10×** while following. Drag the map or click the minimap to return to free movement. **Home** recenters the island and **Shift + arrows** pans. Open a sidebar card for the villager’s decisions or a flag for stock, leadership, buildings and agreements.
 
@@ -8,7 +8,7 @@ New experiments run 12 turns per year. **Next month** advances one turn. Annual 
 
 ## Watching the island
 
-Double-click **Watch-3D.command** on Mac or run `python3 showcase.py` for a scripted 80-year demonstration. On Windows use `py -3 showcase.py`. The demo keeps its original annual timeline for quick viewing. It starts with Pip and Bea, uses no model calls and writes to `runs/showcase/`. The 3D view uses WebGL 2 with an orthographic camera. Browsers without WebGL 2 fall back to the original flat view.
+Double-click **Watch-3D.command** on Mac or run `python3 showcase.py` for a scripted 125-year demonstration. On Windows use `py -3 showcase.py`. The demo keeps its original annual timeline for quick viewing. It starts with two villagers each in Red, Blue and Gold, uses no model calls and writes to `runs/showcase/`. The 3D view uses WebGL 2 with an orthographic camera. Browsers without WebGL 2 fall back to the original flat view.
 
 Use **Q / E** to orbit, **B** to play the next battle, **Space** to play or pause and **F** to enter film mode. In the default camera the view moves closer as armies assemble. Manual navigation takes priority. **Home** restores the automatic camera.
 
@@ -48,7 +48,7 @@ Befriending a neighbor or giving food creates a friendship. A friend with at lea
 
 The current monthly rules start with the next full month of an existing village. A partially recorded month finishes with its original rules. Earlier history and existing treaty end dates are preserved. Annual recordings and the scripted showcase use the original schedule.
 
-For new monthly turns through year 300, settlers arrive if fewer than two adults remain on the island. From the end of year five they fill any vacancies up to two adults in each founding town, subject to the population cap including pending births. Each arrives at age 20 with nine meals. Both parents must still vote yes for a birth. Children of parents from different towns favor the smaller town when it has fewer than six residents. Adults able to farm reserve their turn for food at two meals or less.
+New islands have five times the previous land area. The six founders share ten population slots in year one. One slot opens each year, reaching 309 in year 300 and stopping at 340. Expected births reserve slots. Through year 300, settlers fill vacancies up to two adults per faction when space permits. At year end up to six additional settlers join the smallest towns if the island is below roughly 80% of capacity. Each arrives at age 20 with nine meals. Both parents must still vote yes for a birth. Children of parents from different towns favor the smaller town when it has fewer than six residents. Adults able to farm reserve their turn for food at two meals or less.
 
 Each August, eligible adults from at least two towns compete in a harvest fair, builders’ contest, timber race or archery tournament. Skill, current work and a seeded draw decide the winner. The winning town gets a cup and two timber.
 
@@ -79,7 +79,11 @@ Each June and December, a pair of settlements can convene war councils if each h
 | Flank | Counters a shield line |
 | Peace | Stands down if both sides agree. Otherwise defends with a two-point bonus for a guard post |
 
-Each soldier still standing after personal combat contributes two strength. A trained fighter or a veteran of three battles adds one. A formation counter adds three to the army. The stronger attacking army takes the fields, forest or ford. A defensive victory preserves ownership. The losing side takes two damage per soldier. In a draw both sides take one. Battles add to personal memories and settlement records. Select a settlement flag to see its last deployment and victories.
+Each soldier still standing after personal combat contributes two strength. A trained fighter or a veteran of three battles adds one. A formation counter adds three to the army. The stronger attacking army takes the fields, forest or ford. A defensive victory preserves ownership. The losing side takes two damage per soldier. In a draw both sides take one. Battles add to personal memories and settlement records.
+
+In new games, eruptions and tsunamis can kill about one adult per 40 in the affected town. Defeats can cost the losing army a similar number of soldiers at most once every five years across the island. Towns with fewer than twelve adults are protected from these losses.
+
+From year 40, an attacking army that wins in the Aviation Age with an airport automatically drops an atomic bomb if the defeated force has at least 24 soldiers. The strike replaces conventional battle losses and kills about a tenth of the defending town’s adults. The island then goes 40 years without another strike. Select a settlement flag to see its last deployment and victories.
 
 ## Growth, building and combat
 

@@ -1,5 +1,5 @@
 FOUNDERS | WINDOWS QUICK START
-Intel Mac mini running Windows | Two founders per experiment
+Intel Mac mini running Windows | Six founders per experiment
 
 1. Extract the entire Founders-Windows.zip using Extract All in File Explorer.
    Use a new writable local folder, for example C:\Games\Founders-Windows.
@@ -16,16 +16,16 @@ Intel Mac mini running Windows | Two founders per experiment
    https://git-scm.com/download/win
    Python runs the program. Ollama is only needed for local AI. Git is optional.
    No pip packages, Visual Studio, WSL, Bash or PowerShell policy changes needed.
-   Allow 92 MB for the base model plus 92 MB per SmolLM villager, starting at 184 MB for two.
+   Allow 92 MB for the base model plus 92 MB per SmolLM villager, starting at 552 MB for six.
    Open Ollama once after installation. Close and reopen the launcher after installs.
 
 3. Double-click Start-Windows.cmd and choose an experiment.
    1  Local SmolLM 135M, eight parallel decisions by default, configurable up to 16
    2  GPT via Codex
-   3  GPT via Codex with longer memory and room to grow to 500 villagers
+   3  GPT via Codex with longer memory and room to grow to 340 villagers
    4  Saved experiments (watch or continue)
    5  Storage (inspect and clear idle private model copies)
-   Options 1-3 start with two villagers, Pip and Bea.
+   Options 1-3 start with two villagers each in Red, Blue and Gold.
    Enter the total number of years. There are 12 monthly turns per year. Each run starts a fresh village in year 1
    using the first unused seed for that experiment. Extinction ends the run.
    Earlier saves and replays remain available in their own folders.

@@ -204,10 +204,11 @@ def simulate(o,cache):
     if state.exists():
         w=json.loads(state.read_text(encoding="utf-8"))
     else:
-        w=new_world(FOUNDERS,o.seed,o.mode)
-        if not (folder/"d001-a01.json").exists():
+        legacy=(folder/"d001-a01.json").exists()
+        w=new_world(2 if legacy else None,o.seed,o.mode)
+        if not legacy:
             w["calendar"]="month"
-        if o.mode not in CLOUD_MODES and w["calendar"]=="month":
+        if w["calendar"]=="month":
             w["campaign"]=True
             chronicle.begin(w)
             travel.begin(w)
@@ -219,7 +220,7 @@ def simulate(o,cache):
         # Persist the rules and model before any first-year decisions.
         if o.mode not in CLOUD_MODES:
             save(state,w)
-    if w["initial"] != FOUNDERS:
+    if w["initial"] != (FOUNDERS if w.get("three_factions") else 2):
         raise ValueError("This older save uses a different starting population. Use --years for a fresh village.")
     if w["lineup"]!=o.mode or w["seed"]!=o.seed:
         raise ValueError("Checkpoint mismatch")

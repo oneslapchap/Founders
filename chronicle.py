@@ -262,6 +262,52 @@ def incidents(w,queue,row):
         scene(row,kind,k,text+damage_text)
 
 
+def casualties(w,row):
+    """Resolve deaths after dinner, before births, elections and resettlement."""
+    def lose(team, cause, eligible=None):
+        adults=[a for a in w["agents"] if a["alive"] and side(a)==team and a["age"]>=w["adult_age"]]
+        pool=[a for a in adults if eligible is None or a["id"] in eligible]
+        if len(adults)<12 or not pool:
+            return []
+        rng=random.Random(f"{cause}:{w['seed']}:{w['day']}:{team}")
+        count=min(len(pool), max(1,len(adults)//(10 if cause=="atomic" else 40)))
+        victims=rng.sample(pool,count)
+        for a in victims:
+            a.update(alive=False,died=w["day"],cause=cause)
+            a["memory"][-1]+=", died in "+("an atomic strike" if cause=="atomic" else "the "+cause)
+        return [a["id"] for a in victims]
+
+    for event in row.get("scenes",[]):
+        if event["kind"] in ("eruption","tsunami"):
+            lost=lose(event["team"],event["kind"])
+            if lost:
+                event["lost"]=lost
+                event["line"]+=f" Death toll of {len(lost)}."
+                row["events"].append(f"{len(lost)} died in the {event['kind']}.")
+    battle=row.get("battle")
+    if battle and battle["winner"] is not None:
+        winner=battle["winner"]
+        win=battle["teams"].index(winner)
+        target=battle["teams"][1-win]
+        camp=w["camps"][winner]
+        year=simtime.year(w)
+        # A rare escalation of an offensive victory, never a defensive launch.
+        if (battle["formations"][win]!="peace" and camp.get("era")==4 and camp.get("airport")
+                and year>=w.get("next_atomic",40)
+                and len(battle["units"][1-win])>=24):
+            lost=lose(target,"atomic")
+            if lost:
+                w["next_atomic"]=year+40
+                scene(row,"atomic",target,f"{COLORS[winner]} dropped an atomic bomb on {COLORS[target]}. {len(lost)} died.",lost=lost)
+        elif year>=w.get("next_war_loss",5):
+            lost=lose(target,"battle",set(battle["units"][1-win]))
+            if lost:
+                w["next_war_loss"]=year+5
+                scene(row,"casualties",target,f"{COLORS[target]} lost {len(lost)} soldiers at the {battle['site']}.",lost=lost)
+    for d in row["decisions"]:
+        d["alive"]=w["agents"][d["agent"]-1]["alive"]
+
+
 def history(dawn,w,row):
     day=w["day"]
     battle=row.get("battle",{})

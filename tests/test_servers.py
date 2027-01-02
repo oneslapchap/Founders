@@ -33,7 +33,13 @@ class LocalServers(TestCase):
 
             def decide(self, req):
                 reply = {"action": "ask" if "ask" in req["choices"] else "farm"}
+                if reply["action"] not in req["choices"]:
+                    reply["action"]=req["choices"][0]
                 reply["say"]=req["speech"][0]
+                if "front" in req:
+                    reply["formation"]="peace"
+                if "ballot" in req:
+                    reply["chief"]=req["ballot"][0]
                 if req["partner"]:
                     reply["family"] = "yes" if req["messages"][1]["content"].startswith("Year 1 · Jan.") else "no"
                 return dict(agent=self.agent, model=self.model, raw=json.dumps(reply), ms=1,
@@ -42,14 +48,14 @@ class LocalServers(TestCase):
             def close(self):
                 events.append(("close", self.agent))
 
-        options = Namespace(mode="smol", seed=42, until=2, threads=2)
+        options = Namespace(mode="smol", seed=42, until=2, threads=2, workers=12)
         with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
                 patch.object(run, "Engine", Server), patch.object(run, "cloud") as paid, \
                 contextlib.redirect_stdout(io.StringIO()):
             w = run.run(options)
             paid.assert_not_called()
-            self.assertEqual([a["model"] for a in w["agents"]], [SMOL] * 3)
-            sequence = [1,2,3]
+            self.assertEqual([a["model"] for a in w["agents"]], [SMOL] * 9)
+            sequence = range(1,10)
             self.assertCountEqual(events, [(event,i) for i in sequence for event in ("open","close")])
             from report import render
             render(w, Path(tmp)/"runs"/"42"/"smol")

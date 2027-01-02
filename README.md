@@ -6,7 +6,7 @@
 
 Use the normal launcher for new AI experiments. Existing HTML recordings are standalone snapshots. To rebuild an old replay with the new viewer, target an already completed year, for example `python3 run.py smol --seed 42 --until 1` for an existing SmolLM seed 42 with at least one completed year. This preserves the recorded rules and choices.
 
-This is a new edition of Twin Islands for macOS and Windows. Use the Founders folder on its own. Leave earlier projects and their runs untouched. The initial pair is Pip and Bea on both islands. Red and blue are factions within each island. Local experiments use SmolLM 135M. GPT experiments use Codex with ChatGPT sign-in.
+This is a new edition of Twin Islands for macOS and Windows. Use the Founders folder on its own. Leave earlier projects and their runs untouched. The island has five times its previous area. Red, Blue and Gold each start with two villagers. Local experiments use SmolLM 135M. GPT experiments use Codex with ChatGPT sign-in.
 
 ## Parallel Codex decisions
 
@@ -30,13 +30,13 @@ On an M5, run `bash Start.command` in the project folder or double-click **Start
 
 ## Choose a village, then enter years
 
-Enter **1** for local SmolLM 135M, **2** for GPT via Codex or **3** for GPT via Codex with longer memory. Every village starts with Pip and Bea. Enter the **total number of years**. Each of options 1–3 starts a fresh village in year 1. Entering 10 twice produces two separate ten-year experiments. Extinction ends a run immediately. Press Enter without a number to go back.
+Enter **1** for local SmolLM 135M, **2** for GPT via Codex or **3** for GPT via Codex with longer memory. Every village starts with two villagers each in Red, Blue and Gold. Enter the **total number of years**. Each of options 1–3 starts a fresh village in year 1. Entering 10 twice produces two separate ten-year experiments. Extinction ends a run immediately. Press Enter without a number to go back.
 
 The launcher reserves the first unused seed for that mode starting at 42. Earlier villages, including interrupted runs, stay in their own folders. Replays are in `runs/<seed>/<mode>/replay.html`. For a fresh local experiment from Terminal use `python3 -B run.py smol --years 10`. The manual `--until` commands below target a specific seed and can resume its saved progress.
 
 ## Local model
 
-Option **1** uses `smollm:135m`. The base download and two independent founder copies need about 276 MB of disk space in total.
+Option **1** uses `smollm:135m`. The base download and six independent founder copies need about 644 MB of disk space in total.
 
 ## Storage
 
@@ -46,7 +46,7 @@ Choose **5 · Storage** to see how much space each experiment uses for private m
 
 ## Long experiments
 
-Keep entering the duration in years. Each year runs from January through December, with one decision per villager each month. The replay shows both the year and month. Older annual saves keep their original clock. Pip and Bea start at 20. A child arrives one year after two yes votes, begins working at 18 and usually lives to about 80. Each turn still has one action and dinner, with 12 seconds of animation at normal speed. The [settlement guide](MECHANICS.md) explains how houses, workshops and other buildings grow into cities.
+Keep entering the duration in years. Each year runs from January through December, with one decision per villager each month. The replay shows both the year and month. Older annual saves keep their original clock. All six founders start at 20. A child arrives one year after two yes votes, begins working at 18 and usually lives to about 80. Each turn still has one action and dinner, with 12 seconds of animation at normal speed. The [settlement guide](MECHANICS.md) explains how houses, workshops and other buildings grow into cities.
 
 For a fresh 1,000-year experiment, choose **1** and type **1000**, or use `python3 -B run.py smol --years 1000`. Extinction stops the run. Every local villager who acts gets a separate 92 MB weight copy. Copies are removed when villagers die, so 100 living villagers need roughly 9.2 GB. Start with a short test and monitor free disk space.
 
@@ -54,9 +54,9 @@ Other local experiments include `qwen` (Qwen3 0.6B), `qwen4`, `qwen8`, `qwen14` 
 
 ## Separate experiments
 
-- **1** runs SmolLM 135M locally. Each villager gets private weights. Budget about 92 MB of disk per villager, starting at 184 MB for the pair. The default is eight parallel decisions with one inference thread each. Set a limit of 1 to 16 in `runs/smol-workers.txt` or override it with `--workers`. See [Windows storage and parallel settings](WINDOWS.txt) or [SmolLM on Mac](MAC.md#smollm-135m-on-a-16-gb-m5).
+- **1** runs SmolLM 135M locally. Each villager gets private weights. Budget about 92 MB of disk per villager, starting at 552 MB for the six founders. The default is eight parallel decisions with one inference thread each. Set a limit of 1 to 16 in `runs/smol-workers.txt` or override it with `--workers`. See [Windows storage and parallel settings](WINDOWS.txt) or [SmolLM on Mac](MAC.md#smollm-135m-on-a-16-gb-m5).
 - **2** uses GPT with the same observations and population limit as SmolLM. Compare the two with `python3 run.py compare --seed 42` once both have finished the same seed. Use the same duration for both runs. Scoring counts all completed months through the target or extinction.
-- **3** uses GPT with seven months of personal memory and a village census. The two founders can grow their village through births to a maximum of 500 including pending births. Saves are in `runs/<seed>/codex-large/`.
+- **3** uses GPT with seven months of personal memory and a village census. The population limit grows by one each year from 10 to 340, including pending births. Saves are in `runs/<seed>/codex-large/`.
 
 ## ChatGPT sign-in
 
@@ -100,7 +100,7 @@ Open `runs/42/comparison.html`. Increase both targets to continue.
 
 ## Compare and record
 
-This requires both real runs to finish or go extinct. The population chart starts with two founders per island. The winner has the most living villagers at the end. Ties use total villager-months alive at dawn. Otherwise a tie stands. The table shows births, peak population, generations, food, theft, deaths, raids and inequality. Gini is calculated among living villagers, with zero meaning equality. No remaining food gives N/A.
+This requires both real runs to finish or go extinct. The population chart starts with six founders per island. The winner has the most living villagers at the end. Ties use total villager-months alive at dawn. Otherwise a tie stands. The table shows births, peak population, generations, food, theft, deaths, raids and inequality. Gini is calculated among living villagers, with zero meaning equality. No remaining food gives N/A.
 
 Open both linked replays in separate tabs. Use the timeline to align the cuts. In OBS set the output to 1920 × 1080 at 30 fps, capture the browser window, make a short test and check for cropping. Record the opening, the first two family votes, drought, first birth or refusal, first death and last year. Use the Family button for parentage. Check for dropped frames before recording everything. Show the comparison last. Label the footage as replays of model decisions. See VIDEO.md for the script.
 
@@ -114,7 +114,7 @@ Back up the entire runs/42 folder to keep report links working. Each replay.html
 - Farms normally yield two meals. Bad weather in years 4–9 of each ten-year well cycle stops ordinary crops unless a well, irrigation or a bridge protects the crop. Parents with two or fewer meals and adults who missed dinner prioritize farming and foraging when able. See [food rules](MECHANICS.md). The shared well needs 1.5 times the cycle's initial population in work, rounded up. It takes effect the next turn and resets each cycle.
 - Eligible adults have at least four meals each, fewer than three dependent children and no pending child. They are paired by a seeded shuffle. Each can vote yes or no separately from the work decision. Two yes votes cost one meal each. One year later a child joins with those two meals if either parent survives. There is no immigration. This is an abstract population game with no ancestry exclusions.
 - The birth appears in the preceding evening recap. The first child can act in year two. Children can wait or ask for help. When out of food, either choice draws a spare meal from a surviving parent after the parent's dinner if available. Children become adults at 18. They inherit one trait with a 20% chance of mutation. Traits influence the prompt only.
-- Everyone eats one meal each turn. Two consecutive missed meals cause death. Natural lifespans range from 72 to 88 years and average about 80. The limit including reserved births is 100 for SmolLM and standard GPT or 500 for large GPT. Growth depends on choices. No child is guaranteed.
+- Everyone eats one meal each turn. Two consecutive missed meals cause death. Natural lifespans range from 72 to 88 years and average about 80. The island has room for 309 residents including pending births in year 300, with a final limit of 340. Growth depends on choices. No child is guaranteed.
 
 ## Optional Git upload
 

@@ -36,8 +36,50 @@ def play(w,orders=None,civic=0):
 
 
 class History(unittest.TestCase):
-    def test_population_support_respects_no_votes_and_expires(self):
+    def test_three_factions_and_capacity(self):
         w=island.new_world()
+        self.assertEqual([a["team"] for a in w["agents"]], [0,1,2,0,1,2])
+        self.assertEqual([c["chief"] for c in w["camps"]], [1,2,3])
+        self.assertEqual(island.initial_world(w),w)
+        w.update(calendar="month",day=3600)
+        self.assertEqual(island.capacity(w),309)
+        w["day"]=12000
+        self.assertEqual(island.capacity(w),340)
+        w["day"]=12
+        w["pending"]=[dict(parents=[1,4],due=13)]
+        island.welcome_settlers(w,dict(events=[]))
+        self.assertEqual(len(w["agents"]),7)
+        self.assertTrue(w["agents"][-1]["settler"])
+
+    def test_casualties_and_atomic_cooldown(self):
+        w=island.new_world(60)
+        w["day"]=60
+        for a in w["agents"]:
+            a["memory"]=["ate"]
+        def battle():
+            row=dict(events=[],decisions=[dict(agent=a["id"]) for a in w["agents"]],
+                     battle=dict(teams=[0,1],formations=["line","wedge"],winner=0,
+                                 site="ford",units=[[],list(range(2,61,2))]))
+            chronicle.casualties(w,row)
+            return row
+        w["camps"][0].update(era=3,airport=True)
+        self.assertEqual(battle()["scenes"][0]["kind"],"casualties")
+        self.assertNotIn("scenes",battle())
+        w["camps"][0].update(era=4,airport=False)
+        self.assertNotIn("scenes",battle())
+        w["camps"][0]["airport"]=True
+        row=battle()
+        strike=row["scenes"][0]
+        self.assertEqual(strike["kind"],"atomic")
+        self.assertEqual(len(strike["lost"]),2)
+        for i in strike["lost"]:
+            self.assertFalse(row["decisions"][i-1]["alive"])
+            self.assertEqual(w["agents"][i-1]["cause"],"atomic")
+        self.assertEqual(w["next_atomic"],100)
+        self.assertNotIn("scenes",battle())
+
+    def test_population_support_respects_no_votes_and_expires(self):
+        w=island.new_world(2)
         w.update(calendar="month",campaign=True)
         chronicle.begin(w)
         travel.begin(w)
@@ -88,7 +130,7 @@ class History(unittest.TestCase):
         scenes=[
             s for r in w["log"] for s in r.get("scenes",[])]
         kinds={s["kind"] for s in scenes}
-        self.assertFalse({"revolution","dynasty","temple","festival","era","eruption","tsunami",
+        self.assertFalse({"atomic","casualties","revolution","dynasty","temple","festival","era","eruption","tsunami",
                           "hunt","trial","escape","siege","rebuild","birth"}-kinds)
         self.assertEqual({s["colony"] for s in scenes if s["kind"]=="voyage"},{True,False})
         self.assertTrue(any(r.get("battle",{}).get("siege",{}).get("captured") for r in w["log"]))
@@ -127,7 +169,7 @@ class History(unittest.TestCase):
         self.assertEqual(travel.bonus(w["camps"][0],"farm"),1)
 
     def test_betrayal_and_forgiveness(self):
-        w=island.new_world()
+        w=island.new_world(2)
         chronicle.begin(w)
         travel.begin(w)
         w=play(w,{1:"befriend"})
@@ -179,7 +221,7 @@ class History(unittest.TestCase):
         self.assertEqual(play(w)["camps"][0]["wood"],21)
 
     def test_old_campaign_still_renders_without_new_orders(self):
-        w=island.new_world()
+        w=island.new_world(2)
         w["campaign"]=True
         w=play(w)
         self.assertNotIn("chronicle",w)

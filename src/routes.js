@@ -1,13 +1,13 @@
 /* Shared coordinates for the atlas, travellers and 3D infrastructure. */
 window.islandLayout=(()=>{
-  const scale=Math.sqrt(5), camps=[[-18,1],[18,1],[0,-16]];
+  const scale=5, camps=[[-40,1],[40,1],[0,-36]];
   const coast=t=>1+.045*Math.sin(t*7)+.035*Math.cos(t*11)+.018*Math.sin(t*19);
-  const river=(k,z)=>k===2?[z,-9+Math.sin(z*.6)*.6]:[(k?1:-1)*(10+Math.sin(z*.42)*1.1),z];
-  const station=k=>[camps[k][0],k===2?-12:9], airport=k=>[camps[k][0],k===2?-23:-13];
+  const river=(k,z)=>k===2?[z,-20+Math.sin(z*.6)*.6]:[(k?1:-1)*(22+Math.sin(z*.42)*1.1),z];
+  const station=k=>[camps[k][0],k===2?-32:9], airport=k=>[camps[k][0],k===2?-44:-13];
   function path(k,c,i){
     const [x,z]=camps[k],d=k?1:-1;
-    if(i===1)return [[x,z],k===2?[6,-15]:[21*d,13]];
-    if(i===2)return [[x,z],k===2?[-6,-16]:[28*d,1]];
+    if(i===1)return [[x,z],k===2?[6,z+1]:[x+3*d,13]];
+    if(i===2)return [[x,z],k===2?[-6,z]:[x+10*d,1]];
     const [u,v]=river(k,c.crossing?(k===2?0:1):6);
     return [[x,z],...[1,-1].map(s=>k===2?[u,v-s*1.6]:[u+d*s*1.6,v]),[0,-1]];
   }
@@ -33,7 +33,7 @@ window.createRoutes=({box,ball,pole,rock,roof,teams,lerp,ramp,mist,glint})=>{
     }
   }
   for(let k=0;k<3;k++){
-    const len=k===2?10:29;
+    const len=k===2?22:65;
     for(let j=-len;j<len;j++){
       const a=river(k,j),b=river(k,j+1);
       strip(a,b,2.25,.014,.025,0xe3c77a);
@@ -75,8 +75,8 @@ window.createRoutes=({box,ball,pole,rock,roof,teams,lerp,ramp,mist,glint})=>{
       if(c.rail){
         const a=[u,v],b=[0,9];
         strip(a,b,1.48,.11,.14,0x847b71);
-        for(let i=0;i<36;i++){
-          const [rx,rz]=lerp(a,b,i/36);
+        for(let i=0;i<80;i++){
+          const [rx,rz]=lerp(a,b,i/80);
           box(wood,rx,.2,rz,.21,.07,1.2,k===2?PI/2:0);
         }
         for(const d of [-.38,.38]){

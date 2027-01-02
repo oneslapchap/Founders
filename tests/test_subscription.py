@@ -69,10 +69,10 @@ class Subscription(TestCase):
                     run.run(opts)
                 with patch.dict(os.environ, FOUNDERS_MODEL="changed"):
                     world=run.run(opts)
-            self.assertEqual(len(prompts),25)
-            self.assertEqual(prompts[1],prompts[2])
-            self.assertIn("You are Pip",prompts[0])
-            self.assertIn("You are Bea",prompts[1])
+            self.assertEqual(len(prompts),1+sum(len(r["decisions"]) for r in world["log"]))
+            self.assertIn(prompts[1],prompts[2:])
+            for name in island.NAMES[:6]:
+                self.assertTrue(any("You are "+name in prompt for prompt in prompts))
             self.assertEqual("Village census" in prompts[0], mode=="codex-large")
             self.assertEqual(world["done"],12)
             report.render(world,self.root/"runs"/"42"/mode)
@@ -82,14 +82,19 @@ class Subscription(TestCase):
             opts=SimpleNamespace(seed=seed,mode="codex-large",until=1000)
             folder=self.root/"runs"/str(seed)/opts.mode
             def decide(req):
-                if decide.calls==3 and opts.until==1000:
+                if decide.calls==7 and opts.until==1000:
                     raise error
                 decide.calls+=1
                 reply={k:v.get("enum",["A fine day."])[0] for k,v in island.schema(req)["properties"].items()}
-                reply.update(action="farm",family="no")
+                if "farm" in req["choices"]:
+                    reply["action"]="farm"
+                if "family" in reply:
+                    reply["family"]="no"
+                if "formation" in reply:
+                    reply["formation"]="peace"
                 return dict(raw=json.dumps(reply),agent=req["agent"],model=req["model"],ms=1,in_tokens=None,out_tokens=None)
             decide.calls=0
-            with patch("subscription.decide",side_effect=decide),self.assertRaises(type(error)):
+            with patch("run.CODEX_WORKERS",1),patch("subscription.decide",side_effect=decide),self.assertRaises(type(error)):
                 run.run(opts)
             self.assertEqual(json.loads((folder/"world.json").read_text())["done"],1)
             self.assertTrue((folder/"d002-a01.json").exists())
@@ -103,11 +108,11 @@ class Subscription(TestCase):
                 with redirect_stdout(io.StringIO()) as output:
                     world=run.run(opts)
             ticks=[line for line in output.getvalue().splitlines() if " | codex-large | " in line]
-            self.assertEqual(len(ticks),21)
+            self.assertEqual(len(ticks),65)
             for tick in ticks:
-                self.assertRegex(tick,r"^Year 1 · [A-Za-z]{3} \| codex-large \| (Pip|Bea)$")
+                self.assertRegex(tick,r"^Year 1 · [A-Za-z]{3} \| codex-large \| (Pip|Bea|Theo|Rose|Milo|Juno)$")
             self.assertEqual(json.loads(world["log"][-1]["decisions"][0]["raw"])["say"],"A fine day.")
-            self.assertEqual(decide.calls,21)
+            self.assertEqual(decide.calls,65)
             live=(folder/"replay.html").read_bytes()
             self.assertIn(b'"done":12',live)
             report.render(world,folder)

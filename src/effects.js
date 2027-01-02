@@ -15,7 +15,7 @@ window.createEffects=({box,mist,ring,glint,camps})=>{
   }
   function landscape(w,p,t,season,sky){
     for(let k=0;k<3;k++){
-      const len=k===2?10:28;
+      const len=k===2?22:64;
       for(let i=0;i<len;i++){
         const f=(t*.42+i*.73)%1;
         const [x,z]=islandLayout.river(k,2*i-len+f*2);
@@ -27,7 +27,7 @@ window.createEffects=({box,mist,ring,glint,camps})=>{
     if(['Rain','Showers','Flood'].includes(sky)){
       for(let i=0;i<38;i++){
         const f=(t*1.6+i*.77)%1;
-        const [x,z]=islandLayout.river(i%2,26*sin(i*7));
+        const [x,z]=islandLayout.river(i%2,62*sin(i*7));
         ring(0xc8faff,x+.36*sin(i),.08,z,f*.8,1,f*.8);
       }
     }else if(season===0||season===2){

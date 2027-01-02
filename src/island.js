@@ -2,11 +2,12 @@
  * Island painter. Keep buildings at native pixel scale as the valley widens.
  * Separate, fixed scenery seed so drawing never consumes the agents' RNG.
  */
+const mapScale=Math.sqrt(5);
 window.islandMap = {
   // Logical waypoints are shared with the actor paths and the coastal props.
-  width:1536, height:900,
-  x:u=>Math.round(768+(u-320)*2.12), y:v=>Math.round(v*2.25),
-  original:px=>320+(px-768)/2.12, originalY:y=>y/2.25
+  width:Math.round(1536*mapScale), height:Math.round(900*mapScale), scale:mapScale,
+  x:u=>Math.round((768+(u-320)*2.12)*mapScale), y:v=>Math.round(v*2.25*mapScale),
+  original:px=>320+(px/mapScale-768)/2.12, originalY:y=>y/mapScale/2.25
 };
 window.paintIsland = function paintIsland(ctx, dry = false) {
   const {width:W,height:H,x:X,y:Y,original,originalY} = window.islandMap, length = W * H;
@@ -236,7 +237,7 @@ window.paintIsland = function paintIsland(ctx, dry = false) {
                             '3c4855 555366 716575 8b7b79 a38c7d bea181 d5b98d f3dca7');
   const snow = colours('6286a0 82aac5 9cc5d9 bce4ed e6faf3 fffdf3 fffef9');
   function mountain(cx,top,h,w,hill=false) {
-    cx=X(cx);top=Y(top);h=Y(h);w=round(w*2.12);
+    cx=X(cx);top=Y(top);h=Y(h);w=round(w*2.12*mapScale);
     for(let b=0;b<h+10;b++){
       for(let a=-w-10;a<=w+10;a++){
         const x=cx+a, y=top+b, t=b/h;

@@ -10,8 +10,8 @@ from island import new_world, request, resolve, schema
 from report import render
 
 
-def showcase(years=80):
-    world = new_world(lineup="demo")
+def showcase(years=125):
+    world = new_world(seed=44,lineup="demo")
     world["campaign"] = True
     chronicle.begin(world)
     travel.begin(world)

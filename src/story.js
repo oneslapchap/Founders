@@ -9,12 +9,12 @@
     hunt:'The hunt',wolves:'A wolf raid',pack:'Tracks in the grass',trial:'The verdict',
     escape:'Prison break',theft:'A stolen meal',festival:'Festival night',temple:'A new faith',
     wall:'Defenses',fortify:'Preparing for war',rebuild:'Starting over',siege:'Under siege',
-    eruption:'Volcanic eruption',tsunami:'The sea rises',battle:'To arms',founders:'Landfall',
+    atomic:'Atomic bomb',casualties:'Battle losses',eruption:'Volcanic eruption',tsunami:'The sea rises',battle:'To arms',founders:'Landfall',
     landmark:'A town takes shape',well:'Water at last',alliance:'A pact',attack:'A clash',
     betrayal:'Betrayal',close:'Life on the island',hunger:'Empty cupboards',discovery:'New knowledge'
   };
-  const priority=['revolution','eruption','tsunami','siege','flight','train','airport','rail','station','crossing','road','stable','garage','grudge','peace','dynasty','escape','trial','voyage','cargo','festival',
-    'battle','arrival','games','raid','temple','era','betrayal','death','alliance','rebuild','hunt','wolves','birth','founders',
+  const priority=['atomic','revolution','eruption','tsunami','siege','flight','train','airport','rail','station','crossing','road','stable','garage','grudge','peace','dynasty','escape','trial','voyage','cargo','festival',
+    'battle','casualties','arrival','games','raid','temple','era','betrayal','death','alliance','rebuild','hunt','wolves','birth','founders',
     'election','fortify','discovery','theft','well','landmark','pack','attack','hunger','trade','lesson','friends','rescue','close'];
   const side=a=>a.team??(a.id-1)%2;
   const colors=['Red','Blue','Gold'];
@@ -26,12 +26,12 @@
     const b=row.battle;
     if(b)add('battle',b.teams.map((k,i)=>colors[k]+' sends '+b.units[i].length+
       ' in '+(b.formations[i]==='peace'?'home defense':b.formations[i]+' formation')).join('. ')+'.');
-    if(row.day===1&&before.calendar)add('founders','Pip and Bea have nine meals each. In three years the first drought will reach the island.',before.agents[0]);
+    if(row.day===1&&before.calendar)add('founders',before.three_factions?'Six founders settle the island. Red, Blue and Gold each start with two villagers and eighteen meals.':'Pip and Bea have nine meals each. In three years the first drought will reach the island.',before.agents[0]);
     if(row.finished)add('well','The last stone is in place. The well can irrigate the fields from next turn.',before.agents.find(a=>a.alive));
     for(const d of row.decisions){
       const a=before.agents[d.agent-1],next=after.agents[d.agent-1];
       if(!a||!next)continue;
-      if(!next.alive)add('death',a.name+(next.missed>=2?' missed a second meal and died of hunger.':' died at age '+next.age+'.')+' Their family reached generation '+a.generation+'.',a);
+      if(!next.alive)add('death',a.name+(next.cause==='atomic'?' died in an atomic strike.':next.cause?' died in the '+next.cause+'.':next.missed>=2?' missed a second meal and died of hunger.':' died at age '+next.age+'.')+' Their family reached generation '+a.generation+'.',a);
       if(d.action==='trade'&&d.outcome.startsWith('bought'))add('trade',a.name+' '+d.outcome+' for two meals.',a);
       if(d.action==='raid'&&d.loot)add('raid',a.name+' '+d.outcome+'.',a);
       if(d.action==='attack'){

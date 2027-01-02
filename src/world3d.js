@@ -12,7 +12,7 @@
     canvas.before(surface);
     surface.className='terrain';
     const hud=canvas.getContext('2d'), mini=document.getElementById('overview').getContext('2d');
-    const scene=new T.Scene(), camera=new T.OrthographicCamera(-24,24,15,-15,.1,180);
+    const scene=new T.Scene(), camera=new T.OrthographicCamera(-24,24,15,-15,.1,410);
     const sin=Math.sin,cos=Math.cos,pi=Math.PI, clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x));
     const teams=[0xeb503d,0x307adb,0xf5b62a], ink=0x332332, cream=0xffefcd, wood=0x9c5635;
     const css=c=>'#'+c.toString(16).padStart(6,'0');
@@ -24,9 +24,9 @@
     scene.background=new T.Color(0x41bacc);
     scene.add(new T.HemisphereLight(0xfff8ef,0xffddb5,1.67));
     const sun=new T.DirectionalLight(0xfff0cc,2.1);
-    sun.position.set(-44,72,32);scene.add(sun);
+    sun.position.set(-100,164,73);scene.add(sun);
     sun.castShadow=true;
-    Object.assign(sun.shadow.camera,{left:-55,right:55,bottom:-54,top:54,near:1,far:180});
+    Object.assign(sun.shadow.camera,{left:-120,right:120,bottom:-120,top:120,near:1,far:400});
     sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.023;sun.shadow.bias=-.0002;
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
     // Geometry is shared by scenery, buildings, tools and articulated characters.
@@ -105,20 +105,21 @@
       for(const h of [.19,.47])box(0xe4ae68,x+n/2,h,z,n+.1,.12,.1);
     }
     // Raised headlands and forests leave a meadow free for the two armies.
-    for(let i=0;i<390;i++){
-      const a=i*2.4,r=.7+random()*.17,x=20*S*cos(a)*r,z=14*S*sin(a)*r;
-      if(Math.abs(x)<8&&z>0||Math.abs(x)<6&&z<0)continue;
-      if(Math.abs(x)<25&&z<0||Math.abs(x)<13||Math.abs(z)<4)continue;
+    for(let i=0;i<1150;i++){
+      const a=i*2.4,r=.54+random()*.33,x=20*S*cos(a)*r,z=14*S*sin(a)*r;
+      if(Math.abs(Math.abs(x)-22)<3||Math.abs(x)<15)continue;
+      if(Math.abs(x)<55&&Math.abs(z)<19)continue;
       if(i%3===0)rock(0x81958d,x,.2,z,1+random(),.9+random(),1.3);
       else if(i%3===1)tree(x,z,.58+random()*.8,i);
     }
-    for(const [x,z,s] of [[-27,-12,5],[-25,-15,7],[25,-15,6],[27,-12,5],[-16,18,4],[17,18,5],[-7,-23,4],[7,-23,5]]){
+    for(const [u,v,s] of [[-27,-12,5],[-25,-15,7],[25,-15,6],[27,-12,5],[-16,18,4],[17,18,5],[-7,-23,4],[7,-23,5]]){
+      const x=u*2.2,z=v*2.2;
       pine(0x79968c,x,s*.42,z,s*1.17,s);
       pine(0xfff9df,x,s*.79,z,s*.36,s*.31);
     }
-    for(let j=0;j<1680;j++){
-      const x=76*random()-38,z=50*random()-25;
-      if((x/38)**2+(z/25)**2>1||Math.abs(z-1)<1.1)continue;
+    for(let j=0;j<4800;j++){
+      const x=170*random()-85,z=110*random()-55;
+      if((x/85)**2+(z/55)**2>1||Math.abs(z-1)<1.1)continue;
       const s=.07+random()*.1;
       if(j%6===0){
         for(let i=0;i<3;i++)ball([cream,0xffb825,0xff8094][j%7%3],x+i*.16,.16,z+sin(i*6)*.5,s,.14);
@@ -127,7 +128,7 @@
     }
     for(const dir of [-1,1]){
       for(let i=0;i<4;i++){
-        const x=dir*(19+i);
+        const x=dir*(41+i);
         box(0xb8753b,x,.07,13,.86,.12,3);
         for(let j=0;j<7;j++){
           const z=11.8+j*.39;
@@ -135,19 +136,19 @@
           for(let k=-1;k<=1;k++)pine(0xffc530,x+.18*k,.35,z,.16,.51);
         }
       }
-      rail(dir*20.5-2,14.8,4);
-      for(let i=0;i<6;i++)rail(dir*28-3+i,-2.55,1);
+      rail(dir*42.5-2,14.8,4);
+      for(let i=0;i<6;i++)rail(dir*50-3+i,-2.55,1);
     }
     // Timber jetty and moorings.
-    for(let i=0;i<18;i++)box(i%2?0xbe7444:0xd08b4f,1,-.03-i*.022,28+i*.42,2,.14,.38);
-    for(let j=0;j<5;j++)for(const d of [-1,1])pole(wood,1+d,-.35,28+j*1.75,.2,1.2);
+    for(let i=0;i<18;i++)box(i%2?0xbe7444:0xd08b4f,1,-.03-i*.022,66+i*.42,2,.14,.38);
+    for(let j=0;j<5;j++)for(const d of [-1,1])pole(wood,1+d,-.35,66+j*1.75,.2,1.2);
     for(let i=0;i<260;i++){
       const a=random()*pi*2,r=1.03+random()*.95;
       box(i%3?0x82e0df:0xc2f8e9,r*S*20*cos(a),-.77,r*S*14*sin(a),.28+random()*.9,.02,.055);
     }
     for(let i=0;i<18;i++){
       const t=2*pi*i/18;
-      rock(0x69848e,49*cos(t),-.88,36*sin(t),1+random(),.9+random()*1.7,1.45);
+      rock(0x69848e,110*cos(t),-.88,80*sin(t),1+random(),.9+random()*1.7,1.45);
     }
     function flag(x,z,k,t){
       pole(wood,x,1.62,z,.12,3.24);ball(0xffdf73,x,3.3,z,.25);
@@ -270,13 +271,13 @@
       if(focus)for(let j=0;j<20;j++)part(box,0xfff8b1,.77*sin(j*pi/10),.07,.77*cos(j*pi/10),.17,.045,.086);
     }
     const home=a=>{
-      const [x,z]=camps[side(a)],n=Math.floor((a.id-1)/2),r=Math.min(4.5,.95*Math.sqrt(n));
-      return [x+(side(a)===1?-1:1)*1.5+sin(n*2.4)*r,z+Math.max(-1.5,cos(n*2.4)*r)];
+      const [x,z]=camps[side(a)],n=a.id-1,r=.9+7*Math.sqrt((n*.618034)%1);
+      return [x+(side(a)===1?-1:1)*1.5+sin(n*1.94)*r,z+2+cos(n*1.94)*r*.64];
     };
     function destination(a,w){
       const k=side(a),[x,z]=camps[k],dir=k===1?-1:1;
       switch(a.action){
-        case 'voyage':return [1,31];
+        case 'voyage':return [1,69];
         case 'rail':case 'station':return station(k);
         case 'airport':return airport(k);
         case 'crossing':return routes.path(k,{crossing:true},0)[1];
@@ -288,7 +289,7 @@
         case 'temple':case 'festival':return [x-dir*1.5,z+2];
         case 'invent':return [x+dir*2.6,z-.53];
         case 'chop':{const [u,v]=grove(k,a.tree??0);return [u+dir*.87,v+.5];}
-        case 'farm':return [k===2?6:x-dir*(1+a.id%4),k===2?-15:11.7+a.id%5*.53];
+        case 'farm':return [k===2?6:x-dir*(1+a.id%4),k===2?z+1:11.7+a.id%5*.53];
         case 'build':return [-dir*1.35,-1];
         case 'migrate':case 'settle':return camps[a.nextTeam]||home(a);
         case 'befriend':case 'forgive':case 'attack':case 'raid':case 'steal':case 'give':case 'trade':case 'ask':
@@ -389,8 +390,8 @@
     }
     function shift(dx,dy){
       dx*=48/640;dy*=48/640/.62;
-      tx=clamp(tx+dx*cos(angle)+dy*sin(angle),-56,56);
-      tz=clamp(tz+dy*cos(angle)-dx*sin(angle),-36,50);
+      tx=clamp(tx+dx*cos(angle)+dy*sin(angle),-125,125);
+      tz=clamp(tz+dy*cos(angle)-dx*sin(angle),-80,110);
     }
     const thought=document.getElementById('thought');
     let lastBubble='',expires=0;
@@ -442,7 +443,7 @@
       const lens=zoom+cinematic*((shot?.[2]||1)-zoom);
       const az=angle+cinematic*(.22*sin(w.day*1.7)+.22*(p-.5)-.24*!!w.battle);
       const cx=tx+cinematic*((shot?.[0]??tx)-tx),cz=tz+cinematic*((shot?.[1]??tz)-tz);
-      camera.position.set(cx+sin(az)*48,38-8*cinematic,cz+cos(az)*48);
+      camera.position.set(cx+sin(az)*144,114-24*cinematic,cz+cos(az)*144);
       camera.lookAt(cx,focus>=0?1:cinematic*.91,cz);
       render.viewX=cx;render.viewZ=cz;
       camera.zoom=lens;camera.updateProjectionMatrix();camera.updateMatrixWorld();
@@ -450,7 +451,7 @@
       if(indicator.textContent!==magnification)indicator.textContent=magnification;
       (w.camps||[]).forEach((_,i)=>flag(camps[i][0]-1,camps[i][1]-.65,i,t));
       for(let j=0;j<3;j++){
-        const x=-7+j*7+sin(t*.32+j),z=34.9+cos(t*.42+j),y=-.51+.085*sin(t*1.6+j);
+        const x=-7+j*7+sin(t*.32+j),z=72.9+cos(t*.42+j),y=-.51+.085*sin(t*1.6+j);
         rock(wood,x,y,z,2.4,.74,1.12);pole(wood,x,y+1,z,.1,2);
         box(cream,x+.43,y+1.23,z,.78,1.12,.06,0,.12);box(teams[j],x+.43,y+1.25,z,.8,.23,.09,0,.12);
       }
@@ -503,8 +504,11 @@
       for(const {a,u,v,s} of hits.sort((a,b)=>(b.a.id===follow)-(a.a.id===follow))){
         if(!labels||(follow&&follow!==a.id&&zoom>3)||(active.length>24&&zoom<2&&a.id!==follow&&!w.battle?.units.some(g=>g.includes(a.id))))continue;
         if(actionCam>.1&&a.id!==follow)continue;
-        const y=v-16*s*lens-9, r=hud.measureText(a.name).width/2+6;
-        if(occupied.some(([x1,y1,r1])=>Math.abs(u-x1)<r+r1+2&&Math.abs(y-y1)<19))continue;
+        const r=hud.measureText(a.name).width/2+6;
+        const overlaps=y=>occupied.some(([x1,y1,r1])=>Math.abs(u-x1)<r+r1+2&&Math.abs(y-y1)<19);
+        let y=v-16*s*lens-9;
+        if(active.length<=6&&overlaps(y))y=v+12;
+        if(overlaps(y))continue;
         occupied.push([u,y,r]);
         hud.fillStyle='#19283bea';hud.beginPath();hud.roundRect(u-r,y-7,r*2,15,6);hud.fill();
         hud.fillStyle='#fff9ea';hud.fillText(a.name,u,y+4);
@@ -526,7 +530,7 @@
     render.zoom=(f,x=320,y=200)=>{
       if(auto){zoom=camera.zoom;tx=render.viewX??tx;tz=render.viewZ??tz;}
       auto=false;
-      const next=clamp(zoom*f,.32,10);
+      const next=clamp(zoom*f,.14,10);
       shift((x-320)*(1/zoom-1/next),(y-200)*(1/zoom-1/next));zoom=next;
     };
     render.center=()=>{auto=true;tx=tz=0;angle=.32;zoom=1/S;};

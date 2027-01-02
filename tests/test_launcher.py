@@ -54,7 +54,7 @@ class Launcher(TestCase):
         self.assertEqual(launcher.MODES, {"1": "smol", "2": "codex", "3": "codex-large"})
         for mode in launcher.MODES.values():
             w = run.new_world(lineup=mode)
-            self.assertEqual([a["name"] for a in w["agents"]], ["Pip", "Bea"])
+            self.assertEqual([a["name"] for a in w["agents"]], ["Pip", "Bea", "Theo", "Rose", "Milo", "Juno"])
 
     def test_subscription_only_asks_years(self):
         for mode in ("codex", "codex-large"):

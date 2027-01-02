@@ -530,10 +530,10 @@
     const c=canvas.getContext('2d'), r=rect(c), worlds=[], terrain=[];
     const sprites=new Map();
     const mini=document.getElementById('overview').getContext('2d');
-    const chart=surface(W/4,H/4), map=chart.getContext('2d');
+    const chart=surface(384,225), map=chart.getContext('2d');
     let chartKey=-1;
     let hits=[];
-    const startZoom=.66,minZoom=640/W,maxZoom=9;
+    const startZoom=.66/window.islandMap.scale,minZoom=640/W,maxZoom=9;
     const indicator=document.getElementById('magnification');
     let shownZoom;
     const limit=z=>clamp(z,minZoom,maxZoom);
@@ -564,7 +564,11 @@
         terrain[+dry]=surface();
         window.paintIsland(terrain[+dry].getContext('2d'),dry);
       }
-      if(!worlds[key]) worlds[key]=scenery(terrain[+dry],barren,camps);
+      if(!worlds[key]){
+        // Retain only the current composite at the larger terrain resolution.
+        worlds.length=0;
+        worlds[key]=scenery(terrain[+dry],barren,camps);
+      }
       c.save();c.imageSmoothingEnabled=false;
       const visible=agents.filter(a=>a.alive||!state.calendar||state.done-a.died<=3||a.id===selectedID);
       const small=visible.filter(a=>a.alive).length<=6;
@@ -673,16 +677,17 @@
       c.restore();
       if(chartKey!==key){
         map.imageSmoothingQuality='high';
-        map.drawImage(worlds[key],0,0,W/4,H/4);
+        map.drawImage(worlds[key],0,0,384,225);
         chartKey=key;
       }
       mini.drawImage(chart,0,0);
-      mini.fillStyle='#06173066';mini.fillRect(0,0,W/4,H/4);
-      const box=[left/4,Math.max(0,top/4),160/zoom,Math.min(H/4,100/zoom)];
+      mini.fillStyle='#06173066';mini.fillRect(0,0,384,225);
+      const sx=384/W,sy=225/H;
+      const box=[left*sx,Math.max(0,top*sy),640*sx/zoom,Math.min(225,400*sy/zoom)];
       mini.drawImage(chart,...box,...box);
       mini.strokeStyle=ivory;mini.lineWidth=3;mini.strokeRect(...box);
       for(const q of positions)if(q.a.alive){
-        mini.fillStyle=teams[teamOf(q.a)][2];mini.fillRect(q.x/4-3,q.y/4-3,6,6);
+        mini.fillStyle=teams[teamOf(q.a)][2];mini.fillRect(q.x*sx-3,q.y*sy-3,6,6);
       }
     }
     draw.closeUp=()=>{view.zoom=5;};
