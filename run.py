@@ -4,7 +4,7 @@ from pathlib import Path
 from contextlib import closing, ExitStack, nullcontext
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from threading import Event, Lock
-from engines import Engine, manifest_path
+from engines import Engine, manifest_path, installed_models
 import storage
 import subscription
 import chronicle
@@ -56,8 +56,8 @@ def validate(req,d):
         raise ValueError("Invalid decision or stale checkpoint")
 
 CODEX_WORKERS = 12
-SMOL_WORKERS = 4
-SMOL_THREADS = 2
+SMOL_WORKERS = 8
+SMOL_THREADS = 1
 
 
 def store_decision(req,ans,path):
@@ -67,7 +67,7 @@ def store_decision(req,ans,path):
     return d
 
 
-def parallel_turn(w,folder,civic,workers,threads=None):
+def parallel_turn(w,folder,civic,workers,threads=None,cache=None):
     """Collect independent decisions from the same world, then resolve in ID order."""
     living=[a for a in w["agents"] if a["alive"]]
     results={}
@@ -84,6 +84,12 @@ def parallel_turn(w,folder,civic,workers,threads=None):
         else:
             pending.append((a,path))
 
+    # Use warm servers first. Keep only the final batch so a new server
+    # always has a free slot, even when the village outgrows the pool.
+    retain=set()
+    if cache is not None:
+        pending.sort(key=lambda job: job[0]["id"] not in cache)
+        retain={a["id"] for a,_ in pending[-workers:]}
     stop=Event()
     bootstrap=Lock()
     def collect(a,path):
@@ -91,13 +97,24 @@ def parallel_turn(w,folder,civic,workers,threads=None):
         print(simtime.date(w,w["day"])+f" | {w['lineup']} | {a['name']}",flush=True)
         if w["lineup"]=="smol":
             stores=folder/"models"
-            template=stores/"template"/manifest_path(req["model"])
+            agent=a["id"]
             with ExitStack() as stack:
-                # Only one server should download and publish the initial template.
-                with nullcontext() if template.is_file() else bootstrap:
-                    engine=stack.enter_context(closing(Engine(threads,a["id"],stores,req["model"])))
-                    engine.ensure()
+                engine=cache.pop(agent,None) if cache is not None else None
+                if engine is None:
+                    manifest=manifest_path(req["model"])
+                    ready=any((root/manifest).is_file() for root in (stores/"template",installed_models()))
+                    # Serialize first-time download only.
+                    with nullcontext() if ready else bootstrap:
+                        engine=Engine(threads,agent,stores,req["model"])
+                        stack.callback(engine.close)
+                        engine.ensure()
+                else:
+                    stack.callback(engine.close)
+                engine.keep_alive="5m" if agent in retain else 0
                 ans=engine.decide(req)
+                if agent in retain:
+                    cache[agent]=engine
+                    stack.pop_all()
         else:
             ans=subscription.recover(req,folder/"recovery.log",stop)
         return store_decision(req,ans,path)
@@ -125,7 +142,21 @@ def parallel_turn(w,folder,civic,workers,threads=None):
     return [results[a["id"]] for a in living]
 
 
+def close_servers(cache,agents):
+    with ExitStack() as stack:
+        for agent in agents:
+            stack.callback(cache.pop(agent).close)
+
+
 def run(o):
+    cache={}
+    try:
+        return simulate(o,cache)
+    finally:
+        close_servers(cache,list(cache))
+
+
+def simulate(o,cache):
     folder=ROOT/"runs"/str(o.seed)/o.mode
     folder.mkdir(parents=True,exist_ok=True)
     state=folder/"world.json"
@@ -184,7 +215,7 @@ def run(o):
         if o.mode in CODEX_MODES:
             decisions=parallel_turn(w,folder,civic,CODEX_WORKERS)
         elif o.mode=="smol":
-            decisions=parallel_turn(w,folder,civic,workers,o.threads)
+            decisions=parallel_turn(w,folder,civic,workers,o.threads,cache)
         else:
             for a in w["agents"]:
                 if not a["alive"]: continue
@@ -232,6 +263,7 @@ def run(o):
         if o.mode in LOCAL_MODELS:
             retired={f"agent-{a['id']:02d}" for a in w["agents"] if a["died"]==w["done"]}
             if retired:
+                close_servers(cache,[i for i in cache if f"agent-{i:02d}" in retired])
                 storage.cleanup(folder,retired)
         if live:
             live.publish(w)
@@ -260,8 +292,8 @@ def main():
     duration.add_argument("--years","--days", type=int, help="Start a fresh village for this many years, using the first unused seed")
     parser.add_argument("--resume", action="store_true", help="Require a saved experiment for this mode and seed")
     duration.add_argument("--replay-only", action="store_true", help="Rebuild the saved replay without model calls")
-    parser.add_argument("--threads",type=int,help="Inference threads per local model (Smol 2, others 4)")
-    parser.add_argument("--workers",type=int,help="Concurrent Smol villagers (1–16, default 4)")
+    parser.add_argument("--threads",type=int,help="Inference threads per local model (Smol 1, others 4)")
+    parser.add_argument("--workers",type=int,help="Concurrent Smol villagers (1–16, default 8)")
     parser.add_argument("--paid",action="store_true")
     parser.add_argument("--max-calls",type=int,default=10000)
     o=parser.parse_args()

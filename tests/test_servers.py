@@ -42,10 +42,45 @@ class LocalServers(TestCase):
             w = run.run(options)
             paid.assert_not_called()
             self.assertEqual([a["model"] for a in w["agents"]], [SMOL] * 3)
-            sequence = [1,2]*12+[1,2,3]*12
+            sequence = [1,2,3]
             self.assertCountEqual(events, [(event,i) for i in sequence for event in ("open","close")])
             from report import render
             render(w, Path(tmp)/"runs"/"42"/"smol")
+
+    def test_warm_servers_stay_private_and_bounded(self):
+        world = run.new_world(5, lineup="smol")
+        active, cache, starts = set(), {}, []
+        test = self
+
+        class Server:
+            def __init__(self, threads, agent, stores, model):
+                self.agent = agent
+                starts.append(agent)
+                active.add(agent)
+                test.assertLessEqual(len(active), 2)
+
+            def ensure(self):
+                pass
+
+            def decide(self, req):
+                test.assertEqual(req["agent"], self.agent)
+                reply = {k:v.get("enum", ["Hello"])[0]
+                         for k,v in run.decision_schema(req)["properties"].items()}
+                return dict(agent=self.agent, model=SMOL, raw=json.dumps(reply))
+
+            def close(self):
+                active.remove(self.agent)
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(run, "Engine", Server):
+            for day in (1,2,3):
+                world["day"] = day
+                turns = run.parallel_turn(world, Path(tmp), 0, 2, 1, cache)
+                self.assertEqual([d["agent"] for d in turns], [1,2,3,4,5])
+                self.assertEqual(active, set(cache))
+                self.assertEqual(len(cache), 2)
+            self.assertEqual(len(starts), 5 + 3 + 3)
+            run.close_servers(cache, list(cache))
+            self.assertFalse(active)
 
     def test_smol_parallel_resume(self):
         world = run.new_world(4, lineup="smol")
@@ -89,7 +124,7 @@ class LocalServers(TestCase):
     def test_local_cli_defaults(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
                 patch("run.run") as simulate, patch("report.render"):
-            for args, expected in [(["smol"], (4,2)), (["smol","--workers","2","--threads","3"], (2,3))]:
+            for args, expected in [(["smol"], (8,1)), (["smol","--workers","2","--threads","3"], (2,3))]:
                 with patch("sys.argv", ["run.py", *args]):
                     run.main()
                 opts = simulate.call_args.args[0]

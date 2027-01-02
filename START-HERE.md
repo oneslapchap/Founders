@@ -22,7 +22,7 @@ Intel Mac mini running Windows | Two founders per experiment
    Open Ollama once after installation. Close and reopen the launcher after installs.
 
 3. Double-click Start-Windows.cmd and choose an experiment.
-   1  Local SmolLM 135M, up to four private models in parallel
+   1  Local SmolLM 135M, up to eight private models in parallel
    2  GPT via Codex
    3  GPT via Codex with longer memory and room to grow to 500 villagers
    4  Saved experiments (watch or continue)

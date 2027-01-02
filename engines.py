@@ -110,6 +110,10 @@ def recover_metadata(store, model):
     return restored
 
 
+def installed_models():
+    return Path(os.getenv("OLLAMA_MODELS") or Path.home() / ".ollama/models")
+
+
 class Engine:
     def __init__(self, threads, agent, stores, model=SMOL):
         self.model = model
@@ -117,7 +121,7 @@ class Engine:
         self.store = stores / ("agent-%02d" % agent)
         self.template = stores / "template"
         if not (self.store / self.manifest).exists():
-            installed = Path(os.getenv("OLLAMA_MODELS") or Path.home() / ".ollama/models")
+            installed = installed_models()
             for source in (self.template, installed):
                 if (source / self.manifest).is_file():
                     copy_weights(source, self.store, model)
@@ -125,6 +129,7 @@ class Engine:
             self.store.mkdir(parents=True, exist_ok=True)
         self.agent = agent
 
+        self.keep_alive = 0
         self.calls = 0
         self.threads = threads
         self.port = local_port()
@@ -185,7 +190,7 @@ class Engine:
             raise ValueError("Wrong agent or model.")
         schema = decision_schema(request)
         body = {"model": request["model"], "messages": request["messages"], "stream": False,
-                "format": schema, "keep_alive": 0, "think": False,
+                "format": schema, "keep_alive": self.keep_alive, "think": False,
                 "options": {"seed": request["seed"], "num_predict": 160 if "speech" in request else 80, "num_ctx": 2048,
                             "temperature": .82, "num_thread": self.threads}}
         started = time.monotonic()
