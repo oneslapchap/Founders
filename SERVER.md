@@ -31,9 +31,9 @@ After setup, double-click **Founders GPU** (`Founders GPU.desktop`) in the Found
 
 Before replacing a checkout, back up `runs/`. Git excludes saves, the Python environment and the model cache. A fresh clone needs the setup steps above.
 
-Choose **1** and enter the number of years for a new Qwen3 8B simulation. The launcher reserves the first unused server seed starting at 42, skipping partial folders too. Choose **4** to select a saved GPU simulation, press **C**, then enter the total year to reach. Resuming keeps the saved seed and model. Both paths use concurrency 64, a 48-hour limit and archive-only saving. **M** opens the regular menu and **Q** exits. The USD 1.39 hourly rate is an example for estimates only. The launcher never stops the rented machine.
+Choose **1** and enter the number of years for a new Qwen3 8B simulation. The launcher reserves the first unused server seed starting at 42, skipping partial folders too. Choose **4** to select a saved GPU simulation, press **C**, then enter the total year to reach. Resuming keeps the saved seed and model. Both paths allow up to 256 simultaneous decisions, with a 48-hour limit and archive-only saving. Each living villager makes one decision per month. If throughput drops or GPU memory runs low, try `FOUNDERS_CONCURRENCY=128 bash Start-Linux.sh` from the project directory. Allow the previous launcher’s vLLM server to unload after 10 idle minutes before comparing limits. A reused server keeps its original scheduling settings. **M** opens the regular menu and **Q** exits. The USD 1.39 hourly rate is an example for estimates only. The launcher never stops the rented machine.
 
-You can close the terminal after startup. Double-click again during the run to follow `overnight.log`. Startup details go to `runs/vllm.log`. Copy `runs/<seed>/server/` to your Mac and rebuild the replay as described below.
+You can close the terminal after startup. Double-click again during the run to follow the current log under `runs/overnight-<seed>-*`. Startup details go to `runs/vllm.log`. Copy `runs/<seed>/server/` to your Mac and rebuild the replay as described below.
 
 ## Benchmark first
 
