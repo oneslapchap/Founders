@@ -24,6 +24,12 @@
 
 The launcher shows the next turn and minimum target year. Extinction ends generation permanently. Older annual saves continue with one turn per year. Legacy day recordings are available for viewing from the launcher.
 
+## Parallel Codex decisions
+
+Options 2 and 3 start up to 12 separate Codex calls immediately, including when you resume. Each villager gets their own prompt and memory from the same start of the month. Replies can arrive in any order. Founders saves each valid reply immediately and resolves the turn in the original villager order once everyone has answered.
+
+Parallel calls can use your allowance faster. Each villager still needs one decision per month. If you press **Control+C**, allow active calls to finish or time out before reopening the village. Resuming skips every saved reply, even if an earlier villager hasn't answered yet.
+
 ## If Codex stops responding
 
 Founders retries a timeout, temporary CLI error or invalid reply after 5, 15, 45, 120 and 300 seconds. Only the outstanding villager is retried. A failed request may still consume usage. Press **Control+C** to stop waiting. Confirmed usage limits, sign-in failures and unsupported settings pause the run for manual recovery.

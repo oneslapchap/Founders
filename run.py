@@ -2,6 +2,8 @@
 import argparse, getpass, json, os, random, time, urllib.request, urllib.error, sys, signal
 from pathlib import Path
 from contextlib import closing
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from threading import Event
 from engines import Engine
 import subscription
 import chronicle
@@ -52,6 +54,68 @@ def validate(req,d):
         not valid_reply(req,parsed) or parsed["action"]!=d["action"] or d["action"] not in req["choices"]):
         raise ValueError("Invalid decision or stale checkpoint")
 
+CODEX_WORKERS = 12
+
+
+def store_decision(a,req,ans,path):
+    d=dict(request=req,action=json.loads(ans["raw"])["action"],**ans)
+    validate(req,d)
+    save(path,d)
+    reply=json.loads(d["raw"])
+    if "say" in reply:
+        line="".join(ch if ch.isprintable() else " " for ch in reply["say"])
+        vote=" · War vote "+reply["formation"] if "formation" in reply else ""
+        print(f'  {a["name"]} · {d["action"]}{vote} · "{line}"',flush=True)
+    return d
+
+
+def codex_turn(w,folder,civic):
+    """Collect independent decisions from the same world, then resolve in ID order."""
+    living=[a for a in w["agents"] if a["alive"]]
+    results={}
+    pending=[]
+    for a in living:
+        path=folder/("d%03d-a%02d.json"%(w["day"],a["id"]))
+        if path.exists():
+            d=json.loads(path.read_text(encoding="utf-8"))
+            # A later villager may have finished first during an interrupted turn.
+            if not results:
+                civic=d["request"].get("civic",0)
+            validate(request(w,a,civic=civic),d)
+            results[a["id"]]=d
+        else:
+            pending.append((a,path))
+
+    stop=Event()
+    def collect(a,path):
+        req=request(w,a,civic=civic)
+        print(simtime.date(w,w["day"])+f" | {w['lineup']} | {a['name']}",flush=True)
+        ans=subscription.recover(req,folder/"recovery.log",stop)
+        return store_decision(a,req,ans,path)
+
+    jobs=iter(pending)
+    active=set()
+    with ThreadPoolExecutor(max_workers=CODEX_WORKERS) as pool:
+        try:
+            while True:
+                while len(active)<CODEX_WORKERS:
+                    job=next(jobs,None)
+                    if job is None:
+                        break
+                    active.add(pool.submit(collect,*job))
+                if not active:
+                    break
+                finished,active=wait(active,timeout=0.5,return_when=FIRST_COMPLETED)
+                for future in finished:
+                    decision=future.result()
+                    results[decision["agent"]]=decision
+        finally:
+            stop.set()
+            for future in active:
+                future.cancel()
+    return [results[a["id"]] for a in living]
+
+
 def run(o):
     folder=ROOT/"runs"/str(o.seed)/o.mode
     folder.mkdir(parents=True,exist_ok=True)
@@ -80,7 +144,7 @@ def run(o):
         raise ValueError("Checkpoint mismatch")
     if o.mode in CODEX_MODES:
         print("ChatGPT via Codex · Model", w["agents"][0]["model"],
-              "· Reasoning", subscription.effort_label(w), flush=True)
+              "· Reasoning", subscription.effort_label(w), f"· Up to {CODEX_WORKERS} concurrent calls", flush=True)
     target = o.until * simtime.period(w)
     from report import LiveReplay
     live=LiveReplay(w,folder) if o.mode in CODEX_MODES or o.mode in LOCAL_MODELS else None
@@ -100,54 +164,48 @@ def run(o):
         start=time.monotonic()
         decisions=[]
         civic=2 if "forecast" in w and w.get("calendar")=="month" else 0
-        for a in w["agents"]:
-            if not a["alive"]: continue
-            i=a["id"]
-            path=folder/("d%03d-a%02d.json"%(w["day"],i))
-            if path.exists():
-                d=json.loads(path.read_text(encoding="utf-8"))
-                # Finish a partial month using the rules its first villager saw.
-                if not decisions:
-                    civic=d["request"].get("civic",0)
-                req=request(w,a,civic=civic)
-                validate(req,d)
-            else:
-                req=request(w,a,civic=civic)
-                print(simtime.date(w,w["day"])+f" | {o.mode} | {a['name']}",flush=True)
-                if o.mode in LOCAL_MODELS:
-                    # Only one private model fits comfortably at a time.
-                    with closing(Engine(o.threads, i, folder/"models", req["model"])) as engine:
-                        engine.ensure()
-                        ans=engine.decide(req)
-                elif o.mode in CODEX_MODES:
-                    ans=subscription.recover(req,folder/"recovery.log")
-                elif o.mode in CLOUD_MODES:
-                    if attempts>=o.max_calls: raise ValueError("Cloud request cap reached. Check usage before increasing.")
-                    attempts+=1
-                    save(meter,attempts)
-                    t=time.monotonic()
-                    ans=cloud(req,key)
-                    ans["ms"]=round(1000*(time.monotonic()-t))
+        if o.mode in CODEX_MODES:
+            decisions=codex_turn(w,folder,civic)
+        else:
+            for a in w["agents"]:
+                if not a["alive"]: continue
+                i=a["id"]
+                path=folder/("d%03d-a%02d.json"%(w["day"],i))
+                if path.exists():
+                    d=json.loads(path.read_text(encoding="utf-8"))
+                    # Finish a partial month using the rules its first villager saw.
+                    if not decisions:
+                        civic=d["request"].get("civic",0)
+                    req=request(w,a,civic=civic)
+                    validate(req,d)
                 else:
-                    verb=random.Random(req["seed"]).choice(req["choices"])
-                    reply=dict(action=verb)
-                    if req["partner"]: reply["family"]=random.Random(req["seed"]+1).choice(["yes","no"])
-                    if req.get("ballot"): reply["chief"]=random.Random(req["seed"]+2).choice(req["ballot"])
-                    if "speech" in req:
-                        reply["say"]=random.Random(req["seed"]+3).choice(req["speech"])
-                    if "front" in req:
-                        reply["formation"]=random.Random(req["seed"]+4).choice(["line","wedge","flank","peace"])
-                    ans=dict(raw=json.dumps(reply),agent=i,model="fixture",call=i,
-                             version="DEMO",pid=None,ms=0,in_tokens=0,out_tokens=0)
-                d=dict(request=req,action=json.loads(ans["raw"])["action"],**ans)
-                validate(req,d)
-                save(path,d)
-                reply=json.loads(d["raw"])
-                if "say" in reply:
-                    line="".join(ch if ch.isprintable() else " " for ch in reply["say"])
-                    vote=" · War vote "+reply["formation"] if "formation" in reply else ""
-                    print(f'  {a["name"]} · {d["action"]}{vote} · "{line}"',flush=True)
-            decisions.append(d)
+                    req=request(w,a,civic=civic)
+                    print(simtime.date(w,w["day"])+f" | {o.mode} | {a['name']}",flush=True)
+                    if o.mode in LOCAL_MODELS:
+                        # Only one private model fits comfortably at a time.
+                        with closing(Engine(o.threads, i, folder/"models", req["model"])) as engine:
+                            engine.ensure()
+                            ans=engine.decide(req)
+                    elif o.mode in CLOUD_MODES:
+                        if attempts>=o.max_calls: raise ValueError("Cloud request cap reached. Check usage before increasing.")
+                        attempts+=1
+                        save(meter,attempts)
+                        t=time.monotonic()
+                        ans=cloud(req,key)
+                        ans["ms"]=round(1000*(time.monotonic()-t))
+                    else:
+                        verb=random.Random(req["seed"]).choice(req["choices"])
+                        reply=dict(action=verb)
+                        if req["partner"]: reply["family"]=random.Random(req["seed"]+1).choice(["yes","no"])
+                        if req.get("ballot"): reply["chief"]=random.Random(req["seed"]+2).choice(req["ballot"])
+                        if "speech" in req:
+                            reply["say"]=random.Random(req["seed"]+3).choice(req["speech"])
+                        if "front" in req:
+                            reply["formation"]=random.Random(req["seed"]+4).choice(["line","wedge","flank","peace"])
+                        ans=dict(raw=json.dumps(reply),agent=i,model="fixture",call=i,
+                                 version="DEMO",pid=None,ms=0,in_tokens=0,out_tokens=0)
+                    d=store_decision(a,req,ans,path)
+                decisions.append(d)
         w=resolve(w,decisions)
         save(state,w)
         if live:

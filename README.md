@@ -8,6 +8,12 @@ Use the normal launcher for new AI experiments. Existing HTML recordings are sta
 
 This is a new edition of Twin Islands for macOS and Windows. Use the Founders folder on its own. Leave earlier projects and their runs untouched. The initial pair is Pip and Bea on both islands. Red and blue are factions within each island. Local experiments use SmolLM 135M. GPT experiments use Codex with ChatGPT sign-in.
 
+## Parallel Codex decisions
+
+Options 2 and 3 start up to 12 separate Codex calls immediately, including when you resume. Each villager gets their own prompt and memory from the same start of the month. Replies can arrive in any order. Founders saves each valid reply immediately and resolves the turn in the original villager order once everyone has answered.
+
+Parallel calls can use your allowance faster. Each villager still needs one decision per month. If you press **Control+C**, allow active calls to finish or time out before reopening the village. Resuming skips every saved reply, even if an earlier villager hasn't answered yet.
+
 ## Overnight play and recovery
 
 For a fresh long-memory experiment, select **3** and enter **1000**. Check the model name printed at launch. Each living villager uses one Codex decision per month. A 1,000-year run has up to 12,000 turns. A thousand years is the target, and usage limits or extinction can end the run sooner.

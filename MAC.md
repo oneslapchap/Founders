@@ -6,6 +6,12 @@
 
 Use the normal launcher for new AI experiments. Existing HTML recordings are standalone snapshots. To rebuild an old replay with the new viewer, target an already completed year, for example `python3 run.py smol --seed 42 --until 1` for an existing SmolLM seed 42 with at least one completed year. This preserves the recorded rules and choices.
 
+## Parallel Codex decisions
+
+Options 2 and 3 start up to 12 separate Codex calls immediately, including when you resume. Each villager gets their own prompt and memory from the same start of the month. Replies can arrive in any order. Founders saves each valid reply immediately and resolves the turn in the original villager order once everyone has answered.
+
+Parallel calls can use your allowance faster. Each villager still needs one decision per month. If you press **Control+C**, allow active calls to finish or time out before reopening the village. Resuming skips every saved reply, even if an earlier villager hasn't answered yet.
+
 ## Overnight play and recovery
 
 For a fresh long-memory experiment, select **3** and enter **1000**. Check the model name printed at launch. Each living villager uses one Codex decision per month. A 1,000-year run has up to 12,000 turns. A thousand years is the target, and usage limits or extinction can end the run sooner.

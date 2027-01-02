@@ -29,7 +29,7 @@ def failure(result):
     raise TemporaryFailure("Codex decision failed · "+reason)
 
 
-def recover(req, log_path):
+def recover(req, log_path, stop):
     delays=(5,15,45,120,300)
     def record(message):
         line=f"{time.strftime('%Y-%m-%d %H:%M:%S')} · villager {req['agent']} · request {req['seed']} · {message}"
@@ -41,6 +41,8 @@ def recover(req, log_path):
 
     for attempt in range(len(delays)+1):
         try:
+            if stop.is_set():
+                raise RuntimeError("Turn paused")
             answer=decide(req)
             try:
                 reply=json.loads(answer["raw"])
@@ -57,7 +59,8 @@ def recover(req, log_path):
                 raise RuntimeError(f"{error}. Paused after {attempt+1} attempts.") from error
             delay=delays[attempt]
             print(f"{error} · retry {attempt+1}/{len(delays)} in {delay}s · Ctrl+C to pause",flush=True)
-            time.sleep(delay)
+            if stop.wait(delay):
+                raise RuntimeError("Turn paused") from error
         except RuntimeError as error:
             record(f"Paused · {error}")
             raise

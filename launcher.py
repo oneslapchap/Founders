@@ -11,7 +11,7 @@ import sys
 import webbrowser
 
 from engines import executable
-from run import reserve_seed
+from run import CODEX_WORKERS, reserve_seed
 from island import CODEX_MODES, FOUNDERS, LOCAL_MODELS
 
 ROOT = Path(__file__).resolve().parent
@@ -78,6 +78,8 @@ def launch(mode,seed,years,saved=None):
     print("Replay URL after the first turn ·", (folder / "replay.html").resolve().as_uri(), flush=True)
     python = "py -3" if os.name == "nt" else "python3"
     print(f"Stop with Ctrl+C. To resume, run {python} run.py {mode} --resume --seed {seed} --until {years}", flush=True)
+    if mode in CODEX_MODES:
+        print(f"Up to {CODEX_WORKERS} independent Codex calls at once. Each reply saves immediately.",flush=True)
     if sys.platform == "darwin":
         cmd = ["caffeinate", "-i", *cmd]
     if os.name == "nt":
