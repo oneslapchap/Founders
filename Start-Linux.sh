@@ -37,7 +37,7 @@ if [[ ! -x .venv/bin/python || ! -x .venv/bin/vllm ]]; then
     exit 1
 fi
 
-export FOUNDERS_CONCURRENCY=${FOUNDERS_CONCURRENCY:-256}
+export FOUNDERS_CONCURRENCY=${FOUNDERS_CONCURRENCY:-64}
 if [[ ! $FOUNDERS_CONCURRENCY =~ ^[1-9][0-9]{0,2}$ ]] || (( FOUNDERS_CONCURRENCY > 256 )); then
     echo "Set FOUNDERS_CONCURRENCY to an integer from 1 to 256."
     exit 1
