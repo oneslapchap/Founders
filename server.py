@@ -111,11 +111,26 @@ def publish(folder, done, rebuild=False):
     dest = folder/"watch"
     dest.mkdir(exist_ok=True)
     links = []
+    calendar = {"calendar":"month"}
     for start in range(0, done, CHAPTER):
         end = min(start+CHAPTER, done)
+        # A live export can capture world.json after the archive file list.
+        # Each chapter starts with a full frame. Never splice across a gap.
+        missing = next((tick for tick in range(start,end+1)
+                        if not (folder/f"{tick:06}.json.gz").is_file()), None)
+        warning = ""
+        if missing is not None:
+            warning = (f"Missing {missing:06}.json.gz. Restore the missing monthly files "
+                       "from the original server and press R to rebuild.")
+            if missing <= start+1:
+                print(warning, flush=True)
+                links.append(f"<li>Year {start//12+1} chapter unavailable. {warning}</li>")
+                continue
+            end = missing-1
+            print(f"Partial chapter through {simtime.date(calendar,end)}. {warning}",flush=True)
         page = dest/f"year-{start//12+1:04}-{end:06}.html"
         links.append(f'<li><a href="{page.name}">Year {start//12+1} through '
-                     f'{simtime.date({"calendar":"month"},end)}</a></li>')
+                     f'{simtime.date(calendar,end)}</a> {warning}</li>')
         if page.exists() and not rebuild:
             continue
         before, between, after = report.replay_template()

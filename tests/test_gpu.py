@@ -89,6 +89,31 @@ class ServerTests(TestCase):
         server.publish(self.root,12,True)
         self.assertTrue((self.root/"watch/index.html").exists())
 
+    def test_incomplete_download_preserves_checkpoint_and_recovers(self):
+        self.o.archive_only = True
+        index = self.root/"watch/index.html"
+        with patch.object(server.Inference,"decide",side_effect=fake) as decide, \
+                patch.object(server,"CHAPTER",6), redirect_stdout(io.StringIO()):
+            server.simulate(self.o,self.root)
+            checkpoint = (self.root/"world.json").read_bytes()
+            self.o.replay_only = True
+            decide.reset_mock()
+            missing = self.root/"000010.json.gz"
+            saved = missing.read_bytes()
+            missing.unlink()
+            server.simulate(self.o,self.root)
+            partial = "year-0001-000009.html"
+            self.assertTrue((index.parent/partial).is_file())
+            self.assertIn(partial,index.read_text())
+            self.assertIn(missing.name,index.read_text())
+            self.assertFalse(list(index.parent.glob("*.tmp")))
+            missing.write_bytes(saved)
+            server.simulate(self.o,self.root)
+            self.assertNotIn(missing.name,index.read_text())
+            self.assertIn("000012.html",index.read_text())
+            self.assertEqual(checkpoint,(self.root/"world.json").read_bytes())
+            decide.assert_not_called()
+
     def test_benchmark_isolated(self):
         with patch.object(server.Inference,"decide",side_effect=fake), redirect_stdout(io.StringIO()):
             server.benchmark(self.o,self.root)
@@ -125,6 +150,7 @@ class ServerTests(TestCase):
         from unittest.mock import Mock, call
         o = self.o
         o.hours, o.benchmark, o.model = 16, False, server.DEFAULT
+        o.keep_warm = o.stop_pod = False
         o.archive_only = True
         llm, job = Mock(), Mock()
         llm.poll.return_value = job.poll.return_value = None
@@ -133,7 +159,8 @@ class ServerTests(TestCase):
         models = io.BytesIO(json.dumps({"data":[{"id":o.model}]}).encode())
         with patch.object(overnight,"ROOT",self.root), patch.object(overnight,"end_group") as end, \
                 patch.object(overnight.shutil,"which",return_value="vllm"), \
-                patch.object(overnight.LOCAL,"open",return_value=models), \
+                patch.object(overnight.LOCAL,"open",side_effect=[
+                    overnight.urllib.error.URLError(ConnectionRefusedError()), models]), \
                 patch.dict(overnight.os.environ,RUNPOD_API_KEY="test"), \
                 patch.object(overnight.subprocess,"Popen",side_effect=[llm,job]) as spawn, \
                 redirect_stdout(io.StringIO()):
