@@ -1,4 +1,4 @@
-"""Public dialogue and five-year military councils for new annual villages."""
+"""Public dialogue and military councils."""
 from collections import Counter
 import json
 import random
@@ -12,6 +12,8 @@ COUNTER = {"line":"wedge", "wedge":"flank", "flank":"line"}
 
 def muster(w):
     interval=12 if w.get("seasonal_events") else 5*simtime.period(w)
+    if w.get("survival_rules"):
+        interval=6
     if w["day"] % interval:
         return None
     troops = []
@@ -74,6 +76,13 @@ def briefing(w,a,req,free_text):
         req["messages"][1]["content"] += (f" War council against {name} for the {req['front']}. "
             "Vote separately in formation. Peace stays home unless attacked. Line beats wedge, "
             "wedge beats flank, flank beats line. The losers take 2 damage.")
+        if w.get("survival_rules"):
+            owner=w["land"][req["front"]]
+            holder="unclaimed" if owner is None else "held by "+society.COLORS[owner]
+            prize={"fields":"harvest","forest":"timber","ford":"well construction"}[req["front"]]
+            forces=dict(zip(council["teams"],map(len,council["units"])))
+            req["messages"][1]["content"]+=(f" This site is {holder}. Control improves {prize}."
+                f" We can field {forces[society.side(a)]} against {forces[enemy]}.")
         lines.insert(0,f"If we march against {name}, I want everyone to come back alive.")
     # Vary the shortlist deterministically so small models see fresh dialogue.
     random.Random(req["seed"]+9).shuffle(lines)

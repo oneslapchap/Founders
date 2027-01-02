@@ -177,6 +177,8 @@ def siege(w,battle,power):
 def incidents(w,queue,row):
     day=w["day"]
     seasonal=w.get("seasonal_events")
+    if w.get("survival_rules") and day%12==8:
+        games(w,queue,row)
     cargo_interval=6 if seasonal else 2*simtime.period(w)
     disaster_interval=7 if seasonal else 17
     for a,d in queue:
@@ -264,6 +266,8 @@ def history(dawn,w,row):
     day=w["day"]
     battle=row.get("battle",{})
     for a in w["agents"][len(dawn["agents"]):]:
+        if a.get("settler"):
+            continue
         parent=w["agents"][a["parents"][a["id"]%2]-1]
         a["house"]=parent["house"]
         scene(row,"birth",side(a),f"{a['name']} was born into House {a['house']}, generation {a['generation']}.",parent["id"],baby=a["id"])
@@ -303,3 +307,27 @@ def history(dawn,w,row):
         if c["regime"]=="Council" and c["chief"]:
             c["priority"]="farm"
         c["dynasty"]=w["agents"][c["chief"]-1]["house"] if c["chief"] else None
+
+def games(w,queue,row):
+    """Annual contests reward different trades even in peacetime."""
+    year=simtime.year(w)
+    contests=("farm","harvest fair"),("build","builders’ contest"),("chop","timber race"),("attack","archery tournament")
+    job,event=contests[(year-1)%len(contests)]
+    rng=random.Random(f"games:{w['seed']}:{year}")
+    teams={}
+    for a,_ in queue:
+        if a["age"]>=w["adult_age"] and a["hp"] and not a.get("jail"):
+            teams.setdefault(side(a),[]).append(a)
+    if len(teams)<2:
+        return
+    finalists=[rng.choice(group) for group in teams.values()]
+    def score(a):
+        return min(3,a["skills"].get(job,0))+int(a["action"]==job)+rng.random()*5
+    finalists.sort(key=score,reverse=True)
+    winner,runner=finalists[:2]
+    k=side(winner)
+    camp=w["camps"][k]
+    camp["wood"]+=2
+    camp["cups"]=camp.get("cups",0)+1
+    line=f"{winner['name']} beat {runner['name']} at the {event}. {COLORS[k]} won two timber and cup number {camp['cups']}."
+    scene(row,"games",k,line,winner["id"],partner=runner["id"])

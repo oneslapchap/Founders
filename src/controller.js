@@ -173,7 +173,7 @@
   }
   $('family').onclick=()=>{
     if(!w)return;
-    const lineage=w.agents.map(a=>'<p><b>G'+a.generation+' · '+a.name+'</b> · '+a.trait+' · '+(a.alive?'age '+a.age:'died '+date(a.died,true))+'<br>'+(a.parents.length?a.parents.map(id=>w.agents[id-1].name).join(' + ')+' → '+a.name+' ('+date(a.born,true)+')':'Founder')+'</p>');
+    const lineage=w.agents.map(a=>'<p><b>G'+a.generation+' · '+a.name+'</b> · '+a.trait+' · '+(a.alive?'age '+a.age:'died '+date(a.died,true))+'<br>'+(a.parents.length?a.parents.map(id=>w.agents[id-1].name).join(' + ')+' → '+a.name+' ('+date(a.born,true)+')':a.settler?'Settler · '+date(a.born,true):'Founder')+'</p>');
     open('Family tree', '<p>'+w.pending.map(p=>p.parents.map(i=>w.agents[i-1].name).join(' + ')+' · due '+date(p.due,true)).join('<br>')+'</p>'+lineage.join(''));
   };
   function history(){
@@ -214,7 +214,7 @@
             outcome:d.outcome,built:d.built,loot:d.loot,lot:d.lot,tree:d.tree,damage:d.damage,site:d.request.site,
             nextTeam:team(next.agents[a.id-1]),nextHp:next.agents[a.id-1].hp,harvest:d.harvest??row.yield});
         }
-        trip={...w,forecast:row.forecast,agents,row,newborns:next.agents.slice(w.agents.length),battle:row.battle,dry:row.dry,nextCamps:next.camps,nextLand:next.land,nextBridges:next.bridges,
+        trip={...w,forecast:row.forecast,agents,row,arrivals:next.agents.slice(w.agents.length).filter(a=>a.settler),newborns:next.agents.slice(w.agents.length).filter(a=>!a.settler),battle:row.battle,dry:row.dry,nextCamps:next.camps,nextLand:next.land,nextBridges:next.bridges,
           builders:row.finished?w.needed-w.work:Math.max(0,next.work-w.work)};
         climate();
         setStatus(story.enabled?'':date(row.day)+' · '+(row.battle?'War council · '+row.battle.site:row.decisions.length<=4?
@@ -244,7 +244,7 @@
     else if(replay.length>1)play(replay.length-1);
   }
   function info(){
-    open('Survival rules','<p>'+(replay?'Playback shows saved decisions. DEMO uses simulated choices without AI. '+(monthly?'Each year has 12 monthly turns. The well resets every ten years. Two allies can raid together in June or December under the latest rules.':'Every ten turns the well resets. Turn ten allows a raid if two allies join.')+' Two eligible adults must both vote yes. Each contributes one meal. Birth takes '+(annual?'one year':(w.birth_days||3)+' days')+'. Children can ask for food or wait. Adulthood begins at age '+(w.adult_age||10)+' and '+(annual?'natural lifespans range from 72 to 88 years, usually around 80':'life ends at 60')+'.':'Local villagers each have a private model. It sees its own last two memories and one neighbor’s food and hunger. All actions resolve together after the final response.')+'</p>'+
+    open('Survival rules','<p>'+(replay?'Playback shows saved decisions. DEMO uses simulated choices without AI. '+(monthly?'Each year has 12 monthly turns. The well resets every ten years. Two allies can raid together in June or December. Under the latest rules, settlers can reinforce the founding towns through year 300.':'Every ten turns the well resets. Turn ten allows a raid if two allies join.')+' Two eligible adults must both vote yes. Each contributes one meal. Birth takes '+(annual?'one year':(w.birth_days||3)+' days')+'. Children can ask for food or wait. Adulthood begins at age '+(w.adult_age||10)+' and '+(annual?'natural lifespans range from 72 to 88 years, usually around 80':'life ends at 60')+'.':'Local villagers each have a private model. It sees its own last two memories and one neighbor’s food and hunger. All actions resolve together after the final response.')+'</p>'+
       '<p><strong>Farm</strong> normally grows two meals. '+(monthly?'Years':'Turns')+' 4–9 bring bad weather. Unprotected farms produce nothing. <strong>Build</strong> adds at least one unit of work to the shared well. Irrigation starts the next turn.</p>'+
       '<p><strong>Give</strong> or <strong>Steal</strong> transfers one existing meal to or from the displayed neighbor. Dinner costs one meal. Two consecutive misses are fatal.</p>'+
       (w.camps?'<p>Tap the settlement flags to inspect wood, grain, livestock, research and treaties. Chop trees for 2 wood. Trees grow back in four turns. A 4-wood cabin feeds a hungry child. A granary or guard post costs 3. Cattle produce milk and pairs breed every five turns.</p>'+

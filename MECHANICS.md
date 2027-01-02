@@ -48,6 +48,10 @@ Befriending a neighbor or giving food creates a friendship. A friend with at lea
 
 The current monthly rules start with the next full month of an existing village. A partially recorded month finishes with its original rules. Earlier history and existing treaty end dates are preserved. Annual recordings and the scripted showcase use the original schedule.
 
+For new monthly turns through year 300, settlers arrive if fewer than two adults remain on the island. From the end of year five they fill any vacancies up to two adults in each founding town, subject to the population cap including pending births. Each arrives at age 20 with nine meals. Both parents must still vote yes for a birth. Children of parents from different towns favor the smaller town when it has fewer than six residents. Adults able to farm reserve their turn for food at two meals or less.
+
+Each August, eligible adults from at least two towns compete in a harvest fair, builders’ contest, timber race or archery tournament. Skill, current work and a seeded draw decide the winner. The winning town gets a cup and two timber.
+
 Festivals have a 12-month cooldown. Large, well-supplied towns can assign an organizer and an explorer alongside the construction crew. Wolves can appear once every three years per settlement and raid twice a year if left unchecked. Elections appear in the newspaper even when voters keep the incumbent. War councils require eligible opponents and can end peacefully. The simulation never requires villagers to declare war.
 
 ## Settlement history
@@ -57,7 +61,7 @@ Festivals have a 12-month cooldown. Large, well-supplied towns can assign an org
 | Dynasties | Children inherit one parent's house. An eligible adult of the same house can inherit leadership when a chief dies or leaves. Elections can put a different house in power. |
 | Revolutions | Hunger, trials, defeat, occupation and disasters raise unrest. Adults can rally against a chief. At six unrest a challenger can install a council or restore a chiefdom, ending occupation. Councils prioritize agriculture. |
 | Exploration | Three wood launches a voyage. A second expedition establishes a colony on the discovered island. Every six months the colony sends two wood and two meals. |
-| Ages | A rotating council slot encourages invention or research each month when available. Invention adds four knowledge, research adds two, and construction or logging adds one. At 6, 16 and 32 knowledge, settlements enter the Bronze, Iron and Industrial ages, unlocking siege engines, improved farming and timber production respectively. |
+| Ages | Rotating council slots encourage invention, research, festivals and temples when available. Invention adds four knowledge, research adds two, and construction or logging adds one. Bronze, Iron, Industrial and Aviation unlock at 6, 16, 32 and 55 knowledge. |
 | Disasters | Every seven years a seeded eruption or tsunami damages an inhabited settlement. Walls limit destruction. Rebuilding a lost structure costs one wood. |
 | Wildlife | Wolves raid livestock or steal stored food. Hunters can remove a wolf and bring home three meals. |
 | Justice | Witnesses or guards can bring a thief to trial. Conviction brings restitution when possible and a two-year sentence. Prisoners can serve time or attempt escape. |
@@ -66,7 +70,7 @@ Festivals have a 12-month cooldown. Large, well-supplied towns can assign an org
 
 ## Armies and territory
 
-Each December, a pair of settlements can convene war councils if each has at least two adults with positive health and two or more meals. Children stay home. Treaties block battles. Eligible pairs and the contested site rotate. Each eligible villager makes a separate formation vote alongside their regular job. The most votes decide the order. The first vote in villager ID order breaks ties.
+Each June and December, a pair of settlements can convene war councils if each has at least two adults with positive health and two or more meals. Children stay home. Treaties block battles. Eligible pairs and the contested site rotate. Each eligible villager makes a separate formation vote alongside their regular job. The most votes decide the order. The first vote in villager ID order breaks ties.
 
 | Order | Effect |
 | --- | --- |

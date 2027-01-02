@@ -3,7 +3,7 @@
   const titles={
     station:'A railway station',rail:'Track to the junction',airport:'An airport opens',train:'Timber by rail',flight:'An air delivery',
     road:'A new road',stable:'Horses on the road',garage:'The motor age',crossing:'A river bridge',
-    lesson:'An apprentice learns',trade:'At the market',raid:'A coordinated raid',friends:'New friends',grudge:'A grudge begins',rescue:'A shared dinner',peace:'Making peace',cargo:'Colony supplies',
+    arrival:'New settlers',games:'Island games',lesson:'An apprentice learns',trade:'At the market',raid:'A coordinated raid',friends:'New friends',grudge:'A grudge begins',rescue:'A shared dinner',peace:'Making peace',cargo:'Colony supplies',
     birth:'A new generation',death:'A farewell',era:'A new age',voyage:'Beyond the reef',
     revolution:'A government falls',dynasty:'Succession',election:'Changing hands',
     hunt:'The hunt',wolves:'A wolf raid',pack:'Tracks in the grass',trial:'The verdict',
@@ -14,7 +14,7 @@
     betrayal:'Betrayal',close:'Life on the island',hunger:'Empty cupboards',discovery:'New knowledge'
   };
   const priority=['revolution','eruption','tsunami','siege','flight','train','airport','rail','station','crossing','road','stable','garage','grudge','peace','dynasty','escape','trial','voyage','cargo','festival',
-    'battle','raid','temple','era','betrayal','death','alliance','rebuild','hunt','wolves','birth','founders',
+    'battle','arrival','games','raid','temple','era','betrayal','death','alliance','rebuild','hunt','wolves','birth','founders',
     'election','fortify','discovery','theft','well','landmark','pack','attack','hunger','trade','lesson','friends','rescue','close'];
   const side=a=>a.team??(a.id-1)%2;
   const colors=['Red','Blue','Gold'];
@@ -46,6 +46,7 @@
       if(next.alive&&!d.ate)add('hunger',a.name+' went hungry. One more missed meal could be fatal.',a);
     }
     if(!cuts.some(c=>c.kind==='birth'))for(const baby of after.agents.slice(before.agents.length)){
+      if(baby.settler)continue;
       const parent=before.agents[baby.parents[0]-1];
       add('birth',baby.name+' joined the village. There are now '+row.population+' residents.',parent);
     }

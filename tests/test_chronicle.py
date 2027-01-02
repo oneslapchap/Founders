@@ -36,6 +36,36 @@ def play(w,orders=None,civic=0):
 
 
 class History(unittest.TestCase):
+    def test_population_support_respects_no_votes_and_expires(self):
+        w=island.new_world()
+        w.update(calendar="month",campaign=True)
+        chronicle.begin(w)
+        travel.begin(w)
+        w["day"]=60
+        w=play(w,civic=4)
+        self.assertEqual(w["pending"],[])
+        self.assertEqual([a["age"] for a in w["agents"] if a.get("settler")],[20,20])
+        self.assertEqual(report.stats(w)["Births"],0)
+        self.assertTrue(all(len(a["memory"])==a["calls"] for a in w["agents"]))
+        w["day"]=3601
+        for a in w["agents"]:
+            a["age"]=a["lifespan"]
+        self.assertTrue(play(w,civic=4)["over"])
+
+    def test_contests_and_councils_use_recorded_rules(self):
+        w=village()
+        w["calendar"]="month"
+        travel.begin(w)
+        w["day"]=6
+        self.assertNotIn("front",island.request(w,w["agents"][0],civic=3))
+        self.assertIn("front",island.request(w,w["agents"][0],civic=4))
+        w["day"]=8
+        result=play(w,civic=4)
+        contest,=[s for s in result["log"][-1]["scenes"] if s["kind"]=="games"]
+        self.assertNotEqual(contest["actor"],contest["partner"])
+        self.assertEqual(result["camps"][contest["team"]]["cups"],1)
+        self.assertFalse(any(c.get("cups") for c in play(w,civic=3)["camps"]))
+
     def test_monthly_social_rules(self):
         w=village()
         w["calendar"]="month"

@@ -179,7 +179,7 @@ window.createChronicle = ({routes,box,ball,rock,pole,pine,roof,flag,hut,tree,cam
       case 'era':return [x+dir*2,z-1,2.7];
       case 'temple':case 'festival':return [x-dir*1.5,z+1,2.91];
       case 'revolution':case 'escape':case 'trial':return [x,z+1,3.2];
-      case 'birth':return [x,z+1,3.02];
+      case 'arrival':case 'games':case 'birth':return [x,z+1,3.02];
       case 'founders':return [0,1,.95];
       default:return [...pt,s.kind==='close'?2.05:3.26];
     }

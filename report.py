@@ -13,7 +13,7 @@ def stats(w):
     n=len(alive)
     g=sum(abs(x-y) for x in alive for y in alive)/(2*n*sum(alive)) if sum(alive) else None
     unit = w.get("calendar","day")
-    return {"Survivors":n,"Net population":n-w["initial"],"Highest generation":max(a["generation"] for a in people),"Peak population":max([w["initial"]]+[d["population"] for d in days]),"Births":len(people)-w["initial"],
+    return {"Survivors":n,"Net population":n-w["initial"],"Highest generation":max(a["generation"] for a in people),"Peak population":max([w["initial"]]+[d["population"] for d in days]),"Births":sum(bool(a["parents"]) for a in people),"Settlers":sum(bool(a.get("settler")) for a in people),
             "Deaths":len(people)-n,f"Villager-{unit}s alive at dawn":len(ds),
             "Meals farmed":sum(d.get("harvest",r["yield"]) for r in days for d in r["decisions"] if d["action"]=="farm"),
             "Food remaining":sum(alive),"Meals given":sum(a["donated"] for a in people),

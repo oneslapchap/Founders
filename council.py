@@ -65,6 +65,9 @@ def assign(w,a,moves):
             if len(options)>1:
                 return shortlist(moves,options,"Decide whether to raid together, defend home or approach peacefully.")
     if w.get("seasonal_events") and slot==2:
+        if w.get("survival_rules") and "temple" in moves and w["day"]%3==1:
+            options=[v for v in ("temple","befriend","give") if v in moves]
+            return shortlist(moves,options,"Consider founding a temple to host annual festivals.")
         # A separate organizer can run a celebration while construction continues.
         options=[v for v in ("festival","revolt","befriend","forgive","give","guard") if v in moves]
         if len(options)>1 and ("festival" in options or "revolt" in options):

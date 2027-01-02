@@ -138,10 +138,15 @@ def run(o):
         raise ValueError("This older save uses a different starting population. Use --years for a fresh village.")
     if w["lineup"]!=o.mode or w["seed"]!=o.seed:
         raise ValueError("Checkpoint mismatch")
-    target = o.until * simtime.period(w)
-    replay_path=(folder/"replay.html").resolve()
-    print(f"Replay: {replay_path.as_uri()} · open runs/latest.html in your browser",flush=True)
     period=simtime.period(w)
+    target = o.until * period
+    replay_path=(folder/"replay.html").resolve()
+    print(f"Seed {w['seed']} · {o.mode} · Target year {o.until}",flush=True)
+    if o.mode in CODEX_MODES:
+        print(f"Model {w['agents'][0]['model']} · Reasoning {subscription.effort_label(w)}",flush=True)
+    print(f"Replay · {replay_path.as_uri()}",flush=True)
+    if o.mode in CODEX_MODES or o.mode in LOCAL_MODELS:
+        print("Open runs/latest.html after the first month. Refresh to see progress. Ctrl+C pauses.",flush=True)
     print(f"Population · Year {max(1,simtime.year(w,w['done']))}: {sum(a['alive'] for a in w['agents'])}",flush=True)
     from report import LiveReplay
     live=LiveReplay(w,folder) if o.mode in CODEX_MODES or o.mode in LOCAL_MODELS else None
@@ -159,7 +164,7 @@ def run(o):
     attempts=json.loads(meter.read_text(encoding="utf-8")) if meter.exists() else 0
     while not w["over"] and w["done"]<target:
         decisions=[]
-        civic=3 if "forecast" in w and w.get("calendar")=="month" else 0
+        civic=4 if "forecast" in w and w.get("calendar")=="month" else 0
         if o.mode in CODEX_MODES:
             decisions=codex_turn(w,folder,civic)
         else:
@@ -204,7 +209,7 @@ def run(o):
                 decisions.append(d)
         w=resolve(w,decisions)
         save(state,w)
-        if w["done"] % period == 0:
+        if w["done"] % period == 0 or w["over"]:
             print(f"Population · Year {max(1,simtime.year(w,w['done']))}: {sum(a['alive'] for a in w['agents'])}",flush=True)
         if o.mode in LOCAL_MODELS:
             retired={f"agent-{a['id']:02d}" for a in w["agents"] if a["died"]==w["done"]}

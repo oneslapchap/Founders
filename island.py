@@ -136,12 +136,12 @@ def valid_reply(req, decoded):
 def request(w, a, *, civic=False):
     """No other villager's hidden messages, random state or pending move enters this prompt."""
     if civic>=2:
-        w=dict(w,seasonal_events=True,social_events=civic==3)
+        w=dict(w,seasonal_events=True,social_events=civic>=3,survival_rules=civic>=4)
     day = w["day"]
     others = [b for b in w["agents"] if b["alive"] and b["id"] != a["id"]]
     other = others[(day - 1) % len(others)] if others else None
     raid_month = day % (10*simtime.period(w)) == 0
-    if civic==3:
+    if civic>=3:
         other = bonds.neighbor(w,a,others)
         raid_month = day%6==0 and other and other["age"]>=w["adult_age"]
     target = other["id"] if other else None
@@ -182,7 +182,7 @@ def request(w, a, *, civic=False):
     if w.get("family_food") and "farm" in moves:
         children = sum(a["id"] in b["parents"] and b["age"] < adult_age for b in others)
         status += f" You support {children} children. Keep food in reserve."
-        if a["food"] <= 2 and (children or a["missed"]):
+        if a["food"] <= 2 and (children or a["missed"] or civic>=4):
             moves = {"farm": f"emergency harvest and forage for {society.harvest(w,a)} meals"}
             status += " Food shortage. This turn is reserved for food."
     brief=""
@@ -241,6 +241,8 @@ def request(w, a, *, civic=False):
                    f"The child can work at age {adult_age}. Births are the only way to grow. "
                    "Prefer yes when both have enough food. You can still build or farm "
                    + ("this turn." if annual else "today."))
+        if civic>=4 and len(others)<6:
+            prompt+=" The village needs a new generation. Consider starting a family while both households can provide."
     elif mate:
         prompt+=" Also output family yes or no. If both you and %s say yes, each pays 1 meal today and a child arrives in 3 days. Help feed children until age 10." % mate["name"]
     if "camps" in w:
@@ -287,10 +289,10 @@ def resolve(w, decisions):
         raise ValueError("A model response is missing.")
     # The first saved decision fixes the rules for this whole turn, including replays.
     civic=decisions[0]["request"].get("civic",0)
-    if civic not in (0,1,2,3):
+    if civic not in (0,1,2,3,4):
         raise ValueError("Unknown work rules")
     if civic>=2:
-        w=dict(w,seasonal_events=True,social_events=civic==3)
+        w=dict(w,seasonal_events=True,social_events=civic>=3,survival_rules=civic>=4)
     for a, d in zip(living, decisions):
         if d["request"] != request(w, a, civic=civic) or d["action"] not in d["request"]["choices"]:
             raise ValueError("Invalid choice or stale turn.")
@@ -410,7 +412,7 @@ def resolve(w, decisions):
         society.distribute(out,queue,events)
         if "forecast" in w:
             bonds.resolve(out,queue,row,private)
-            if civic==3 and day%2==0:
+            if civic>=3 and day%2==0:
                 bonds.lesson(out,queue,row,private)
     if out["work"] == w["needed"] and not w["complete_day"]:
         out["complete_day"] = day
@@ -469,7 +471,15 @@ def resolve(w, decisions):
         if annual:
             baby["lifespan"]=lifespan(w["seed"],baby["id"])
         if "camps" in w:
-            society.citizen(baby,society.side(pair[(baby["id"]-1)%2]))
+            team=society.side(pair[(baby["id"]-1)%2])
+            if civic>=4 and society.side(pair[0])!=society.side(pair[1]):
+                counts={society.side(b):0 for b in pair}
+                for resident in agents:
+                    if resident["alive"] and society.side(resident) in counts:
+                        counts[society.side(resident)]+=1
+                if min(counts.values())<6 and counts[team]>min(counts.values()):
+                    team=min(counts,key=counts.get)
+            society.citizen(baby,team)
         else:
             for field in ("hp","team","skills","unhappy"):
                 baby.pop(field,None)
@@ -478,6 +488,8 @@ def resolve(w, decisions):
         events.append(f"{baby['name']} born for {birthday}.")
     if "camps" in w:
         society.sunset(out,queue,events)
+        if civic>=4 and day<=300*period:
+            welcome_settlers(out,row)
         if w.get("chronicle"):
             chronicle.history(w,out,row)
     row["population"]=sum(a["alive"] for a in agents)
@@ -493,5 +505,29 @@ def resolve(w, decisions):
     out["dry"] = 4 <= simtime.year(out) % 10 <= 9
     out.pop("seasonal_events",None)
     out.pop("social_events",None)
+    out.pop("survival_rules",None)
     return out
 
+
+def welcome_settlers(w,row):
+    """Keep both founding towns staffed during the first 300 years."""
+    agents=w["agents"]
+    living=[a for a in agents if a["alive"]]
+    room=population_limit(w["lineup"])-len(living)-len(w["pending"])
+    if w["day"]<60 and sum(a["age"]>=w["adult_age"] for a in living)>=2:
+        return
+    for team in (0,1):
+        adults=sum(society.side(a)==team and a["age"]>=w["adult_age"] for a in living)
+        # Give the founders five years alone. Replace a missing adult immediately.
+        minimum=1 if w["day"]<60 else 2
+        for _ in range(min(room,minimum-adults)):
+            i=len(agents)+1
+            a=new_world(lineup=w["lineup"],seed=w["seed"])["agents"][0]
+            name=NAMES[i-1] if i<=len(NAMES) else f"V{i}"
+            a.update(id=i,name=name,house=name,settler=True,born=w["day"]+1,
+                     model=agents[0]["model"],lifespan=lifespan(w["seed"],i),
+                     trait=random.Random(f"settler:{w['seed']}:{i}").choice(["bold","generous","patient","helpful"]))
+            society.citizen(a,team)
+            agents.append(a)
+            room-=1
+            chronicle.scene(row,"arrival",team,f"{name} sailed in with nine meals and settled in {society.COLORS[team]}.",i)

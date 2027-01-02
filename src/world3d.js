@@ -361,6 +361,18 @@
         const safe=[start[0]*.45+camps[side(a)][0]*.55,start[1]-.58];
         pt=lerp(pt,safe,ramp(p,.38,.55)-ramp(p,.83,1));
       }
+      if(w.shot?.kind==='games'&&[w.shot.actor,w.shot.partner].includes(a.id)){
+        const [x,z]=camps[w.shot.team],winner=a.id===w.shot.actor;
+        pt=lerp(pt,[x+(winner?-.75:.75),z+1],ramp(p,.1,.38)-ramp(p,.81,.99));
+        if(p>.38&&p<.81){
+          walk=false;job=null;facing=winner?1.3:-1.3;
+          if(winner&&p>.5){
+            const y=2.2+.12*sin(6*t);
+            pole(0xffc530,x-.75,y,z+1,.07,.45);
+            ball(0xffdf55,x-.75,y+.22,z+1,.22);
+          }
+        }
+      }
       if(!fight&&w.shot?.actor===a.id&&['trial','revolution','escape','birth'].includes(w.shot.kind)){
         const [x,z]=camps[side(a)];
         const meeting=[x+(w.shot.kind==='escape'?4*ramp(p,.52,.79):0),z+1];
@@ -461,6 +473,10 @@
       effects.landscape(w,p,t,season,sky);
       routes.effects(w,p,t);
       if(w.chronicle)chronicle.effects(w,p,t);
+      for(const settler of w.arrivals||[]){
+        const [x,z]=camps[side(settler)],f=ramp(p,.1,.85);
+        character(settler,x+(settler.id%2?-.7:.7),z+1+5*(1-f),pi,1,t,f<1,null,false,false);
+      }
       for(const baby of w.newborns||[]){
         if(p<.62)continue;
         const [x,z]=camps[side(baby)];
