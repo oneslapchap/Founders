@@ -54,7 +54,7 @@ Other local experiments include `qwen` (Qwen3 0.6B), `qwen4`, `qwen8`, `qwen14` 
 
 ## Separate experiments
 
-- **1** runs SmolLM 135M locally. Each villager gets private weights. Budget about 92 MB of disk per villager, starting at 552 MB for the six founders. The default is eight parallel decisions with one inference thread each. Set a limit of 1 to 16 in `runs/smol-workers.txt` or override it with `--workers`. See [Windows storage and parallel settings](WINDOWS.txt) or [SmolLM on Mac](MAC.md#smollm-135m-on-a-16-gb-m5).
+- **1** runs SmolLM 135M locally. Each villager gets private weights. Budget about 92 MB of disk per villager, starting at 552 MB for the six founders. The default is eight parallel decisions with one inference thread each. On a 16 GB Mac, automatic mode keeps up to 16 models warm and backs off under memory pressure. Set a limit of 1 to 16 in `runs/smol-workers.txt` or override it with `--workers`. See [Windows storage and parallel settings](WINDOWS.txt) or [SmolLM on Mac](MAC.md#smollm-135m-on-a-16-gb-m5).
 - **2** uses GPT with the same observations and population limit as SmolLM. Compare the two with `python3 run.py compare --seed 42` once both have finished the same seed. Use the same duration for both runs. Scoring counts all completed months through the target or extinction.
 - **3** uses GPT with seven months of personal memory and a village census. The population limit grows by one each year from 10 to 340, including pending births. Saves are in `runs/<seed>/codex-large/`.
 

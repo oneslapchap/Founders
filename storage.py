@@ -73,3 +73,52 @@ def manage(runs, lock_run):
                 print(f"Removed {count} private model stores from {folder.parent.name}/{folder.name}.", flush=True)
         except OSError as error:
             print(f"Skipped busy or inaccessible run {folder} · {error}")
+
+
+def clone_history(source, target, length):
+    """Reuse unchanged APFS blocks when possible, otherwise copy in bounded chunks."""
+    import sys
+    if sys.platform=="darwin":
+        import ctypes
+        clone=getattr(ctypes.CDLL(None),"clonefile",None)
+        if clone and clone(os.fsencode(source),os.fsencode(target),0)==0:
+            return
+    with source.open("rb") as src, target.open("wb") as dst:
+        while length:
+            chunk=src.read(min(length,1024*1024))
+            if not chunk:
+                raise OSError("Incomplete history file")
+            dst.write(chunk)
+            length-=len(chunk)
+
+
+class HistoryFile:
+    """Atomically extend an immutable prefix and replace the changing tail."""
+    def __init__(self,path):
+        self.path=path
+        self.offset=0
+        self.stamp=None
+
+    def fingerprint(self):
+        info=self.path.stat()
+        return info.st_ino,info.st_size,info.st_mtime_ns
+
+    def write(self,history,tail):
+        import tempfile
+        with tempfile.TemporaryDirectory(dir=self.path.parent) as tmp:
+            stage=Path(tmp)/"next"
+            if self.offset:
+                if self.fingerprint()!=self.stamp:
+                    raise RuntimeError(f"File changed during simulation: {self.path}")
+                clone_history(self.path,stage,self.offset)
+            with stage.open("r+b" if self.offset else "wb") as out:
+                out.seek(self.offset)
+                for chunk in history:
+                    out.write(chunk)
+                offset=out.tell()
+                for chunk in tail:
+                    out.write(chunk)
+                out.truncate()
+            stage.replace(self.path)
+            self.offset=offset
+            self.stamp=self.fingerprint()

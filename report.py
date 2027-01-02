@@ -1,5 +1,6 @@
 """Offline video replays and side-by-side scorecard."""
 import json,base64,re,html
+import storage
 from pathlib import Path
 from subscription import effort_label
 from island import DAYS, QWEN32, continue_village, initial_world, resolve
@@ -39,16 +40,23 @@ def snapshot(state):
     return snap
 
 
-def validated_frames(w):
+def replay_frames(w):
     state=initial_world(w)
-    frames=[snapshot(state)]
+    yield snapshot(state)
     for r in w["log"]:
         state=resolve(state,r["decisions"])
         if state["done"] == DAYS and w["done"] > DAYS:
             continue_village(state)
-        frames.append(snapshot(state))
+        # Resolution validates the row. Reuse it instead of retaining a second log.
+        if state["log"][-1]!=r:
+            raise ValueError("Replay validation failed")
+        state["log"][-1]=r
+        yield snapshot(state)
     if state!=w: raise ValueError("Replay validation failed")
-    return frames
+
+
+def validated_frames(w):
+    return list(replay_frames(w))
 
 
 def atomic_text(path,text):
@@ -64,19 +72,24 @@ def atomic_text(path,text):
 
 
 class LiveReplay:
-    """Keep prior frames in memory so publishing never replays previous turns."""
+    """Each published replay contains its own complete history."""
     def __init__(self,w,folder):
         self.folder=folder
-        self.frames=validated_frames(w)
+        self.file=storage.HistoryFile(folder/"replay.html")
         self.linked=False
         self.link=folder.parents[1]/"latest.html"
+        self.initial=snapshot(w) if not w["done"] else None
         if w["done"]:
             self.publish(w)
 
     def publish(self,w):
-        if len(self.frames)==w["done"]:
-            self.frames.append(snapshot(w))
-        write_replay(w,self.folder,self.frames)
+        if self.file.offset:
+            frames=(snapshot(w),)
+        elif self.initial:
+            frames=(self.initial,snapshot(w))
+        else:
+            frames=replay_frames(w)
+        write_replay(w,self.file,frames)
         if not self.linked:
             href=(self.folder/"replay.html").relative_to(self.link.parent).as_posix()
             atomic_text(self.link,f'<meta http-equiv="refresh" content="0;url={href}"><a href="{href}">Open replay</a>')
@@ -84,11 +97,15 @@ class LiveReplay:
 
 
 def render(w,folder):
-    write_replay(w,folder,validated_frames(w))
+    write_replay(w,storage.HistoryFile(folder/"replay.html"),replay_frames(w))
+    write_stats(w,folder)
+
+
+def write_stats(w,folder):
     atomic_text(folder/"stats.json",json.dumps(stats(w),indent=2))
 
 
-def write_replay(w,folder,frames):
+def replay_template():
     text=(ROOT/"index.html").read_text(encoding="utf-8")
     css=(ROOT/"src/style.css").read_text(encoding="utf-8")
     font=base64.b64encode((ROOT/"fonts/DMSans_700Bold.ttf").read_bytes()).decode()
@@ -98,8 +115,8 @@ def write_replay(w,folder,frames):
         data=base64.b64encode((ROOT/"src"/"audio"/(name+".mp3")).read_bytes()).decode()
         tag=f'id="{name}Data">'
         text=text.replace(tag,tag+data)
-    payload=json.dumps([frames,w["log"],[a["memory"] for a in w["agents"]]],separators=(',',':')).replace('<',r'\u003c')
-    script='const [frames,turns,memories]='+payload+''';
+    script='''const records=[__HISTORY__],memories=[__MEMORIES__];
+    const frames=records.map(record=>record[0]),turns=records.slice(1).map(record=>record[1]);
     const residents=[];
     window.CRUMB_RECORDING=frames.map((f,i)=>{
       for(const a of f.agents){
@@ -111,7 +128,33 @@ def write_replay(w,folder,frames):
     });'''
     text=text.replace('</head>','<script>'+script+'</script></head>')
     text=re.sub(r'<script src="(src/[^"]+)"></script>',lambda m:'<script>\n'+(ROOT/m[1]).read_text(encoding="utf-8")+'\n</script>',text)
-    atomic_text(folder/"replay.html",text)
+    before,rest=text.split("__HISTORY__")
+    between,after=rest.split("__MEMORIES__")
+    return before.encode(),between.encode(),after.encode()
+
+
+def write_replay(w,file,frames):
+    def encode(data):
+        return json.dumps(data,separators=(",",":")).replace("<",r"\u003c").encode()
+    if not hasattr(file,"template"):
+        file.template=replay_template()
+    before,between,after=file.template
+    def history():
+        if not file.offset:
+            yield before
+        for frame in frames:
+            tick=frame["done"]
+            if tick:
+                yield b","
+            yield encode([frame,w["log"][tick-1] if tick else None])
+    def tail():
+        yield between
+        for i,a in enumerate(w["agents"]):
+            if i:
+                yield b","
+            yield encode(a["memory"])
+        yield after
+    file.write(history(),tail())
 
 def compare(folder):
     local_mode = "smol" if (folder/"smol"/"world.json").exists() else "qwen"

@@ -29,6 +29,33 @@ def save(path, obj):
     tmp.write_text(json.dumps(obj,ensure_ascii=False),encoding="utf-8")
     tmp.replace(path)
 
+class Checkpoint:
+    def __init__(self,path):
+        self.file=storage.HistoryFile(path)
+        self.count=0
+
+    def save(self,w):
+        def history():
+            if not self.file.offset:
+                yield b'{"log":['
+            for i in range(self.count,len(w["log"])):
+                if i:
+                    yield b','
+                yield json.dumps(w["log"][i],ensure_ascii=False,separators=(",",":")).encode()
+        def tail():
+            yield b'],'
+            current={k:v for k,v in w.items() if k not in ("log","agents")}
+            yield json.dumps(current,ensure_ascii=False,separators=(",",":")).encode()[1:-1]
+            yield b',"agents":['
+            for i,a in enumerate(w["agents"]):
+                if i:
+                    yield b','
+                yield json.dumps(a,ensure_ascii=False,separators=(",",":")).encode()
+            yield b']}'
+        self.file.write(history(),tail())
+        self.count=len(w["log"])
+
+
 def cloud(req, key):
     schema = decision_schema(req)
     body = dict(model="gpt-6-luna",messages=req["messages"],store=False,
@@ -60,6 +87,58 @@ SMOL_WORKERS = 8
 SMOL_THREADS = 1
 
 
+def mac_value(name):
+    """Read a numeric macOS kernel value without spawning a process per turn."""
+    import ctypes
+    value=ctypes.c_uint64()
+    size=ctypes.c_size_t(ctypes.sizeof(value))
+    status=ctypes.CDLL(None).sysctlbyname(name.encode(),ctypes.byref(value),ctypes.byref(size),None,0)
+    return None if status else value.value
+
+
+class MacPool:
+    """Bound simultaneous Metal work separately from warm private models."""
+    def __init__(self, workers, automatic):
+        memory=mac_value("hw.memsize") or 0
+        # Budget 512 MiB per server including the runner and leave half for macOS,
+        # the Python world, replay generation and transient allocations.
+        budget=max(1,min(16,memory//(1024**3))) if memory else 4
+        self.limit=min(budget,16 if automatic else workers)
+        self.workers=min(self.limit,workers)
+        self.capacity=self.limit
+        self.healthy=0
+
+    def tune(self,cache,pressure=None):
+        if pressure is None:
+            pressure=mac_value("kern.memorystatus_vm_pressure_level")
+        previous=self.capacity
+        if pressure is not None and pressure>=4:
+            print("High memory pressure · releasing private models. Waiting to resume automatically.",flush=True)
+            close_servers(cache,list(cache))
+            self.capacity=1
+            self.healthy=0
+            while pressure is not None and pressure>=4:
+                time.sleep(3)
+                pressure=mac_value("kern.memorystatus_vm_pressure_level")
+            print("Memory available · resuming with one worker.",flush=True)
+        if pressure!=1:
+            self.healthy=0
+            self.capacity=min(self.capacity,4) if pressure is None else max(1,self.capacity//2)
+        elif self.capacity<self.limit:
+            self.healthy+=1
+            if self.healthy>=6:
+                self.capacity+=1
+                self.healthy=0
+        if previous!=self.capacity:
+            print(f"Memory adjustment · up to {self.capacity} private models",flush=True)
+        close_servers(cache,list(cache)[self.capacity:])
+        return min(self.workers,self.capacity),self.capacity
+
+
+class ReducePool(Exception):
+    """Drain in-flight requests before changing the private model budget."""
+
+
 def smol_threads(workers, living):
     # Use spare cores for small Windows villages without doubling a full pool.
     if os.name == "nt" and 2 * min(workers, living) <= (os.cpu_count() or 1):
@@ -67,13 +146,13 @@ def smol_threads(workers, living):
     return SMOL_THREADS
 
 
-def smol_workers():
+def smol_workers(default=SMOL_WORKERS):
     """Keep local capacity settings alongside the runs, outside version control."""
     path = ROOT / "runs" / "smol-workers.txt"
     try:
         value = path.read_text(encoding="utf-8-sig").strip()
     except FileNotFoundError:
-        return SMOL_WORKERS
+        return default
     if value not in {str(n) for n in range(1, 17)}:
         raise ValueError(f"Expected a worker count from 1 to 16 in {path}")
     return int(value)
@@ -86,7 +165,7 @@ def store_decision(req,ans,path):
     return d
 
 
-def parallel_turn(w,folder,civic,workers,threads=None,cache=None):
+def parallel_turn(w,folder,civic,workers,threads=None,cache=None,pool_limits=None):
     """Collect independent decisions from the same world, then resolve in ID order."""
     living=[a for a in w["agents"] if a["alive"]]
     results={}
@@ -107,10 +186,14 @@ def parallel_turn(w,folder,civic,workers,threads=None,cache=None):
 
     # Use warm servers first. Keep only the final batch so a new server
     # always has a free slot, even when the village outgrows the pool.
+    capacity=pool_limits.capacity if pool_limits else workers
     retain=set()
     if cache is not None:
+        # A pressure change can restart scheduling in the middle of a month.
+        # Saved respondents no longer occupy a slot in the pending queue.
+        close_servers(cache,[i for i in cache if i in results])
         pending.sort(key=lambda job: job[0]["id"] not in cache)
-        retain={a["id"] for a,_ in pending[-workers:]}
+        retain={a["id"] for a,_ in pending[-capacity:]}
     stop=Event()
     bootstrap=Lock()
     def local_decision(req):
@@ -159,11 +242,17 @@ def parallel_turn(w,folder,civic,workers,threads=None,cache=None):
     jobs=iter(pending)
     active=set()
     retained=0
+    next_check=time.monotonic()+.5
     with ThreadPoolExecutor(max_workers=workers) as pool:
         try:
             while True:
+                if pool_limits and time.monotonic()>=next_check:
+                    pressure=mac_value("kern.memorystatus_vm_pressure_level")
+                    if pressure and (pressure>=4 or (pressure>=2 and capacity>1)):
+                        raise ReducePool(pressure)
+                    next_check=time.monotonic()+.5
                 # A finished job can still occupy a slot with its warm server.
-                while len(active)+retained<workers:
+                while len(active)<workers and len(active)+retained<capacity:
                     job=next(jobs,None)
                     if job is None:
                         break
@@ -230,8 +319,12 @@ def simulate(o,cache):
     print(f"Seed {w['seed']} · {o.mode} · Target year {o.until}",flush=True)
     if o.mode in CODEX_MODES:
         print(f"Model {w['agents'][0]['model']} · Reasoning {subscription.effort_label(w)}",flush=True)
+    pool=None
     if o.mode=="smol":
         workers=getattr(o,"workers",SMOL_WORKERS)
+        if sys.platform=="darwin":
+            pool=MacPool(workers,getattr(o,"auto_pool",True))
+            pool.tune(cache)
         print(f"SmolLM · up to {workers} villagers in parallel",flush=True)
     print(f"Replay · {replay_path.as_uri()}",flush=True)
     if o.mode in CODEX_MODES or o.mode in LOCAL_MODELS:
@@ -249,6 +342,7 @@ def simulate(o,cache):
         key=os.getenv("OPENAI_API_KEY") or getpass.getpass("OpenAI API key (hidden): ").strip()
         if not key: raise ValueError("Missing API key")
         if not state.exists(): save(state,w)
+    checkpoint=Checkpoint(state)
     meter=folder/"attempts.json"
     attempts=json.loads(meter.read_text(encoding="utf-8")) if meter.exists() else 0
     while not w["over"] and w["done"]<target:
@@ -258,10 +352,17 @@ def simulate(o,cache):
             decisions=parallel_turn(w,folder,civic,CODEX_WORKERS)
         elif o.mode=="smol":
             living=sum(a["alive"] for a in w["agents"])
-            threads=smol_threads(workers,living) if getattr(o,"auto_threads",False) else o.threads
-            print(f"{simtime.date(w,w['day'])} | {living} villagers | {threads} thread(s) each",flush=True)
+            active,capacity=pool.tune(cache) if pool else (workers,workers)
+            threads=smol_threads(active,living) if getattr(o,"auto_threads",False) else o.threads
+            print(f"{simtime.date(w,w['day'])} | {living} villagers | {min(active,living)} parallel · {len(cache)}/{capacity} warm | {threads} thread(s) each",flush=True)
             started=time.monotonic()
-            decisions=parallel_turn(w,folder,civic,workers,threads,cache)
+            try:
+                decisions=parallel_turn(w,folder,civic,active,threads,cache,pool)
+            except ReducePool as change:
+                # The completed replies are already on disk. Reload this month
+                # and schedule only the remaining villagers at lower concurrency.
+                pool.tune(cache,change.args[0])
+                continue
         else:
             for a in w["agents"]:
                 if not a["alive"]: continue
@@ -303,7 +404,7 @@ def simulate(o,cache):
                     d=store_decision(req,ans,path)
                 decisions.append(d)
         w=resolve(w,decisions)
-        save(state,w)
+        checkpoint.save(w)
         if w["done"] % period == 0 or w["over"]:
             print(f"Population · Year {max(1,simtime.year(w,w['done']))}: {sum(a['alive'] for a in w['agents'])}",flush=True)
         if o.mode in LOCAL_MODELS:
@@ -348,8 +449,11 @@ def main():
     o.auto_threads=o.mode=="smol" and o.threads is None
     if o.threads is None:
         o.threads=SMOL_THREADS if o.mode=="smol" else 4
+    o.auto_pool=False
     if o.workers is None:
-        o.workers=smol_workers() if o.mode=="smol" else SMOL_WORKERS
+        configured=smol_workers(None) if o.mode=="smol" else None
+        o.auto_pool=configured is None
+        o.workers=configured or SMOL_WORKERS
     elif o.mode!="smol" or not 1<=o.workers<=16:
         parser.error("--workers is for smol only and must be 1–16")
     if o.until < 1 or (o.years is not None and o.years < 1):
@@ -402,6 +506,9 @@ def main():
                 on_exit.callback(storage.cleanup,folder/o.mode)
             try:
                 w=run(o)
+            except MemoryError:
+                # Avoid loading another copy of a large checkpoint under pressure.
+                raise
             except (KeyboardInterrupt, SystemExit, Exception):
                 folder_mode=folder/o.mode
                 if (folder_mode/"world.json").exists():
@@ -410,8 +517,11 @@ def main():
                         from report import render
                         render(checkpoint,folder_mode)
                 raise
-            from report import render
-            render(w,folder/o.mode)
+            from report import render, write_stats
+            if o.mode in LOCAL_MODELS or o.mode in CODEX_MODES:
+                write_stats(w,folder/o.mode)
+            else:
+                render(w,folder/o.mode)
 
 if __name__=="__main__":
     signal.signal(signal.SIGTERM,lambda *_:sys.exit(1))

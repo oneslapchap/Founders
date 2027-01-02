@@ -60,7 +60,11 @@ Choose **1**, then enter the total years. Try **2** first. The launcher opens th
 caffeinate -i python3 -B run.py smol --years 2
 ```
 
-SmolLM runs locally without an API key. Founders uses the installed `smollm:135m` model or downloads it on first use. Each villager gets separate files and a private Ollama process. Founders runs up to eight villagers in parallel with one inference thread each. Founders keeps up to one private server per worker ready for the next turn. To reduce load, use `python3 -B run.py smol --years 2 --workers 2 --threads 2`. Set `--workers 1` for sequential decisions. You can change both settings when resuming.
+SmolLM runs locally without an API key. Founders uses the installed `smollm:135m` model or downloads it on first use. Each villager gets separate files and a private Ollama process. Founders runs up to eight villagers in parallel with one inference thread each. On a 16 GB Mac, automatic mode keeps up to 16 private models ready for the next turn. The eight concurrent requests share the GPU. Keeping extra models warm avoids reloads as the village grows. The model budget leaves room for macOS, the simulation and light work in other apps. Memory use varies with the size of your history.
+
+When macOS signals memory pressure, Founders reduces the pool. At critical pressure it finishes or releases outstanding work, closes the private models and waits. It resumes automatically with one worker and gradually restores capacity as pressure clears. Valid replies are saved individually, so resuming the month only requests missing replies. If the pressure signal is unavailable, the pool stays at four models or fewer.
+
+Leave the worker setting unset for automatic mode. A number in `runs/smol-workers.txt` or `--workers` limits both concurrent requests and warm models. To reduce load, use `python3 -B run.py smol --years 2 --workers 2 --threads 2`. Set `--workers 1` for sequential decisions. You can change both settings when resuming.
 
 Allow **92 MB of additional disk space per villager** who takes a turn, starting at **552 MB per experiment** for the six founders. During a run the copies live under `runs/<seed>/smol/models/`. Watch free disk space as the village grows. The standalone `runs/<seed>/smol/replay.html` works without those files.
 

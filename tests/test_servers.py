@@ -14,6 +14,66 @@ from island import SMOL, QWEN32
 
 
 class LocalServers(TestCase):
+    def test_mac_pressure_backs_off_and_recovers(self):
+        from unittest.mock import Mock
+        with patch("run.mac_value",return_value=16*1024**3):
+            limits=run.MacPool(8,True)
+            self.assertEqual(run.MacPool(2,False).capacity,2)
+        cache={i:Mock() for i in range(16)}
+        self.assertEqual(limits.tune(cache,1),(8,16))
+        self.assertEqual(limits.tune(cache,2),(8,8))
+        self.assertEqual(len(cache),8)
+        self.assertEqual(limits.tune(cache,2),(4,4))
+        with patch("run.mac_value",side_effect=[4,1]), patch("run.time.sleep") as sleep:
+            self.assertEqual(limits.tune(cache,4),(1,1))
+            self.assertEqual(sleep.call_count,2)
+        self.assertFalse(cache)
+        for _ in range(6):
+            limits.tune(cache,1)
+        self.assertEqual(limits.capacity,2)
+
+    def test_mid_month_pressure_preserves_finished_replies(self):
+        world=run.new_world(5)
+        cache={}
+        calls=[]
+        class Server:
+            def __init__(self,threads,agent,stores,model):
+                self.agent=agent
+            def ensure(self):
+                pass
+            def decide(self,req):
+                calls.append(self.agent)
+                reply={k:v["enum"][0] for k,v in run.decision_schema(req)["properties"].items()}
+                return dict(agent=self.agent,model=SMOL,raw=json.dumps(reply))
+            def close(self):
+                pass
+        with tempfile.TemporaryDirectory() as tmp, patch("run.Engine",Server), patch("run.mac_value",return_value=16*1024**3):
+            limits=run.MacPool(1,True)
+            with patch("run.time.monotonic",side_effect=[0,0,1]), patch("run.mac_value",return_value=2):
+                with self.assertRaises(run.ReducePool):
+                    run.parallel_turn(world,Path(tmp),0,1,1,cache,limits)
+            self.assertEqual(calls,[1])
+            limits.tune(cache,2)
+            result=run.parallel_turn(world,Path(tmp),0,1,1,cache,limits)
+            self.assertEqual(calls,[1,2,3,4,5])
+            self.assertEqual([d["agent"] for d in result],calls)
+            run.close_servers(cache,list(cache))
+
+    def test_checkpoint_interrupted_then_retried(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"world.json"
+            checkpoint=run.Checkpoint(path)
+            world={"log":[{"name":"Bea"}],"day":1,"agents":[{"memory":["long"*100]}]}
+            checkpoint.save(world)
+            previous=path.read_bytes()
+            world.update(day=2,agents=[{"memory":["short"]}])
+            world["log"].append({"name":"Pip"})
+            with patch("run.json.dumps",side_effect=KeyboardInterrupt),self.assertRaises(KeyboardInterrupt):
+                checkpoint.save(world)
+            self.assertEqual(path.read_bytes(),previous)
+            checkpoint.save(world)
+            self.assertEqual(json.loads(path.read_bytes()),world)
+
     def test_windows_threads_follow_active_workers(self):
         with patch("run.os.name","nt"), patch("run.os.cpu_count",return_value=6):
             self.assertEqual(run.smol_threads(16, 3), 2)
@@ -50,7 +110,7 @@ class LocalServers(TestCase):
 
         options = Namespace(mode="smol", seed=42, until=2, threads=2, workers=12)
         with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
-                patch.object(run, "Engine", Server), patch.object(run, "cloud") as paid, \
+                patch.object(run, "Engine", Server), patch.object(run, "cloud") as paid, patch("run.mac_value",side_effect=lambda key:16*1024**3 if key=="hw.memsize" else 1), \
                 contextlib.redirect_stdout(io.StringIO()):
             w = run.run(options)
             paid.assert_not_called()
@@ -188,7 +248,7 @@ class LocalServers(TestCase):
 
     def test_local_cli_defaults(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
-                patch("run.run") as simulate, patch("report.render"):
+                patch("run.run") as simulate, patch("report.write_stats"):
             for args, expected in [(["smol"], (8,1)), (["smol","--workers","2","--threads","3"], (2,3))]:
                 with patch("sys.argv", ["run.py", *args]):
                     run.main()
@@ -198,7 +258,7 @@ class LocalServers(TestCase):
 
     def test_machine_worker_count_and_override(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
-                patch("run.run") as simulate, patch("report.render"):
+                patch("run.run") as simulate, patch("report.write_stats"):
             path = Path(tmp)/"runs"/"smol-workers.txt"
             path.parent.mkdir()
             path.write_text("16\n", encoding="utf-8-sig")
