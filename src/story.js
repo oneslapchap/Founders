@@ -13,9 +13,9 @@
     landmark:'A town takes shape',well:'Water at last',alliance:'A pact',attack:'A clash',
     betrayal:'Betrayal',close:'Life on the island',hunger:'Empty cupboards',discovery:'New knowledge'
   };
-  const priority=['revolution','eruption','tsunami','siege','flight','train','airport','rail','station','crossing','road','stable','garage','grudge','rescue','peace','dynasty','escape','trial','voyage','festival',
+  const priority=['revolution','eruption','tsunami','siege','flight','train','airport','rail','station','crossing','road','stable','garage','grudge','peace','dynasty','escape','trial','voyage','festival',
     'battle','temple','era','betrayal','death','alliance','rebuild','hunt','wolves','birth','founders',
-    'election','fortify','discovery','theft','well','landmark','pack','attack','hunger','friends','close'];
+    'election','fortify','discovery','theft','well','landmark','pack','attack','hunger','friends','rescue','close'];
   const side=a=>a.team??(a.id-1)%2;
   const colors=['Red','Blue','Gold'];
   function scenes(row,before,after){
@@ -47,7 +47,7 @@
       const parent=before.agents[baby.parents[0]-1];
       add('birth',baby.name+' joined the village. There are now '+row.population+' residents.',parent);
     }
-    if(!cuts.length&&row.decisions.length){
+    if(cuts.every(s=>s.kind==='rescue')&&row.decisions.length){
       const d=row.decisions[(row.day-1)%row.decisions.length],a=before.agents[d.agent-1];
       const team=colors[side(a)],stores=d.remaining+' meal'+(d.remaining===1?'':'s');
       const details={
@@ -65,6 +65,14 @@
   window.createStory=(replay,jump)=>{
     const $=id=>document.getElementById(id);
     const all=replay[replay.length-1].log.map((row,i)=>scenes(row,replay[i],replay[i+1]));
+    // Rotate the lead when a common event would hide a different recorded story.
+    const aired=new Map();
+    all.forEach((list,i)=>{
+      const pick=list.findIndex(s=>!aired.has(s.kind)||i-aired.get(s.kind)>=(s.kind==='rescue'?12:3));
+      if(pick>0)list.unshift(...list.splice(pick,1));
+      else if(pick<0&&list[0]?.kind==='rescue')list.unshift(list.pop());
+      if(list.length)aired.set(list[0].kind,i);
+    });
     // Give repeated crises a rest and keep the first occurrence of every event.
     const highlights=[],last=new Map();
     all.forEach((list,i)=>{

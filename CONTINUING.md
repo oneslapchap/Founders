@@ -24,6 +24,14 @@
 
 The launcher shows the next turn and minimum target year. Extinction ends generation permanently. Older annual saves continue with one turn per year. Legacy day recordings are available for viewing from the launcher.
 
+## If Codex stops responding
+
+Founders retries a timeout, temporary CLI error or invalid reply after 5, 15, 45, 120 and 300 seconds. Only the outstanding villager is retried. A failed request may still consume usage. Press **Control+C** to stop waiting. Confirmed usage limits, sign-in failures and unsupported settings pause the run for manual recovery.
+
+Look in `runs/<seed>/<mode>/recovery.log` for the time, villager, request number and failure category. After correcting the problem, choose **4**, select the same seed and mode, press **C** and enter the target year again. Saved decisions are reused. The simulator never fills in a missing Codex vote automatically.
+
+When updating a partially completed monthly experiment, the first decision of the month determines which work rules apply to the rest of that month. New work assignments begin with the next full month. Previously recorded actions remain part of the replay.
+
 ## Replay locations and recovery
 
 - On Mac, open `runs/latest.html` in Finder or use `open runs/latest.html` from the project directory. This shortcut can change when another experiment starts or resumes.

@@ -24,6 +24,14 @@ New launcher experiments record an in-character line with each decision. Local v
 
 **Music** and **Effects** toggle independently. The offline soundtrack follows play and pause. Effects pause above 2× speed. **Newspaper** opens a monthly edition with clickable stories. **Historic map** lets you scrub across years to compare settlements, territory and infrastructure. In the scripted demo, try year 59 for a train and a flight.
 
+## Town projects and food reserves
+
+In monthly experiments, two or more healthy, free adults with at least 24 meals each can take rotating civic duties. Their combined stock must cover a year of meals for the settlement. A missed dinner suspends these assignments.
+
+One worker chooses among affordable projects. The first road takes priority, then assignments rotate through transport, discovery, industry, community projects and defense. Another worker can supply timber when the town has fewer than six wood. Other adults with 36 or more meals can spend a turn helping neighbors or working on public needs. These assignments narrow the available choices. Villagers still choose the action and must pay the normal costs. Children, hungry villagers and emergency farming keep their usual rules.
+
+The director gives different stories a turn before repeating the same event. Routine food sharing stays in the newspaper while the camera can follow another recorded action.
+
 ## Travel and friendships
 
 The mainland has five times its earlier area. Rivers channel travelers through shallow fords. A three-wood river bridge shortens the well route and adds one well work. This is separate from the shared agricultural bridge between allies.

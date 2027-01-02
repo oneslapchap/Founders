@@ -8,7 +8,59 @@ import subprocess
 import tempfile
 import time
 
-from island import schema
+from island import schema, valid_reply
+
+
+class TemporaryFailure(RuntimeError):
+    """Retry only the outstanding request, never a saved decision."""
+
+
+def failure(result):
+    # Never print raw CLI output, which may contain the villager's whole prompt.
+    detail = str(result.stderr).lower() + " " + str(result.stdout).lower()
+    for markers, reason in [
+        (("usage limit", "usage_limit", "quota", "out of credits", "plan limit"), "usage limit reached"),
+        (("unauthorized", "invalid_grant", "authentication failed", "401 unauthorized", "please log in"), "sign in again with codex login"),
+        (("unsupported", "not supported", "invalid model", "model not found", "unexpected argument", "invalid value"), "check model, effort and CLI version"),
+    ]:
+        if any(m in detail for m in markers):
+            raise RuntimeError("Codex decision failed · "+reason)
+    reason="rate limited" if "429" in detail or "rate limit" in detail else "CLI exit "+str(result.returncode)
+    raise TemporaryFailure("Codex decision failed · "+reason)
+
+
+def recover(req, log_path):
+    delays=(5,15,45,120,300)
+    def record(message):
+        line=f"{time.strftime('%Y-%m-%d %H:%M:%S')} · villager {req['agent']} · request {req['seed']} · {message}"
+        try:
+            with log_path.open("a",encoding="utf-8") as log:
+                print(line,file=log)
+        except OSError:
+            print("Could not write the Codex recovery log.",flush=True)
+
+    for attempt in range(len(delays)+1):
+        try:
+            answer=decide(req)
+            try:
+                reply=json.loads(answer["raw"])
+            except (ValueError,TypeError):
+                reply=None
+            if not valid_reply(req,reply):
+                raise TemporaryFailure("Codex returned an invalid decision")
+            if attempt:
+                record(f"Recovered on attempt {attempt+1}")
+            return answer
+        except TemporaryFailure as error:
+            record(f"Attempt {attempt+1} · {error}")
+            if attempt==len(delays):
+                raise RuntimeError(f"{error}. Paused after {attempt+1} attempts.") from error
+            delay=delays[attempt]
+            print(f"{error} · retry {attempt+1}/{len(delays)} in {delay}s · Ctrl+C to pause",flush=True)
+            time.sleep(delay)
+        except RuntimeError as error:
+            record(f"Paused · {error}")
+            raise
 
 
 def setting(key):
@@ -61,11 +113,13 @@ def invoke(args, directory, prompt=None):
                               capture_output=True, encoding="utf-8", errors="replace",
                               timeout=180 if prompt else 15)
     except subprocess.TimeoutExpired:
-        raise RuntimeError("Codex timed out. Check your connection and usage") from None
+        raise TemporaryFailure("Codex timed out") from None
 
 
 def check_login(directory):
     status = invoke(["login", "status"], directory)
+    if status.returncode and "not logged in" not in (status.stdout+status.stderr).lower():
+        failure(status)
     if status.returncode or "Logged in using ChatGPT" not in (status.stdout+"\n"+status.stderr).splitlines():
         raise RuntimeError("Run codex login and sign in with ChatGPT. API keys are disabled here")
 
@@ -87,7 +141,7 @@ def decide(req):
                          "--skip-git-repo-check", "--output-schema", str(spec),
                          "--output-last-message", str(output), "-"], directory, prompt)
         if result.returncode or not output.is_file():
-            raise RuntimeError("Codex decision failed. Check CLI version, model access and plan limits")
+            failure(result)
         raw = output.read_text(encoding="utf-8")
     return dict(raw=raw, agent=req["agent"], model=req["model"], version="ChatGPT via Codex",
                 call=req["seed"], pid=None, ms=round(1000*(time.monotonic()-start)),

@@ -1,0 +1,64 @@
+"""Monthly work assignments for established, well supplied settlements."""
+from society import side
+
+# One public works crew per town. Rotate its brief through available projects.
+PROJECTS = (
+    ("transport", ("road","crossing","stable","garage")),
+    ("discovery", ("voyage","research","invent","school")),
+    ("industry", ("station","rail","airport","workshop")),
+    ("community", ("temple","festival","clinic","bakery","granary","rebuild")),
+    ("security", ("post","wall","tower","catapult","hunt")),
+)
+
+
+def assign(w,a,moves):
+    if "farm" not in moves or a["food"]<24 or a["missed"]:
+        return ""
+    team=side(a)
+    c=w["camps"][team]
+    members=[b for b in w["agents"] if b["alive"] and side(b)==team]
+    workers=[b for b in members if b["age"]>=w["adult_age"] and b["hp"]
+             and not b.get("jail") and b["food"]>=24 and not b["missed"]]
+    if a not in workers or len(workers)<2 or any(b["missed"] for b in members):
+        return ""
+    # Retain enough food for a year of dinners even if all farms stop.
+    if sum(b["food"] for b in workers)<12*len(members):
+        return ""
+    slot=(workers.index(a)-w["day"])%len(workers)
+    groups=[(name,[v for v in jobs if v in moves]) for name,jobs in PROJECTS]
+    groups=[g for g in groups if g[1]]
+    if slot==0 and groups:
+        name,options=groups[(w["day"]-1+team)%len(groups)]
+        if not c["roads"] and "road" in moves:
+            name,options=groups[0]
+        if len(options)==1:
+            options+=next(([jobs[0]] for other,jobs in groups if other!=name),[])
+        if len(options)==1 and "chop" in moves:
+            options.append("chop")
+        if len(options)>1:
+            guidance={
+                "transport":"Prioritize the first road. Roads improve well work, then reach farms and forests.",
+                "industry":"Stations with tracks and airports enable deliveries between towns.",
+                "discovery":"A second voyage establishes a colony with recurring supplies.",
+                "community":"Improve services and celebrate local culture.",
+                "security":"Protect the herd and strengthen defenses."
+            }
+            return shortlist(moves,options,f"Lead {name} work. Choose a project. "+guidance[name])
+    if slot==1 and c["wood"]<6 and "chop" in moves:
+        options=[v for v in ("chop","build","hunt","give","befriend") if v in moves]
+        if len(options)>1:
+            return shortlist(moves,options,"Supply the builders. Aim for 6 timber before the next project.")
+    if a["food"]>=36:
+        options=[v for v in ("build","invent","hunt","befriend","forgive","give","claim",
+                              "trade","truce","alliance","bridge","festival","guard","settle","migrate")
+                 if v in moves]
+        if len(options)>1:
+            return shortlist(moves,options,"Rotate between public service, diplomacy and helping neighbors.")
+    return ""
+
+
+def shortlist(moves,options,brief):
+    for verb in list(moves):
+        if verb not in options:
+            del moves[verb]
+    return " Your town has a year's food in reserve. "+brief

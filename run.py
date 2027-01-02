@@ -99,15 +99,20 @@ def run(o):
     while not w["over"] and w["done"]<target:
         start=time.monotonic()
         decisions=[]
+        civic="forecast" in w and w.get("calendar")=="month"
         for a in w["agents"]:
             if not a["alive"]: continue
             i=a["id"]
-            req=request(w,a)
             path=folder/("d%03d-a%02d.json"%(w["day"],i))
             if path.exists():
                 d=json.loads(path.read_text(encoding="utf-8"))
+                # Finish a partial month using the rules its first villager saw.
+                if not decisions:
+                    civic=d["request"].get("civic")==1
+                req=request(w,a,civic=civic)
                 validate(req,d)
             else:
+                req=request(w,a,civic=civic)
                 print(simtime.date(w,w["day"])+f" | {o.mode} | {a['name']}",flush=True)
                 if o.mode in LOCAL_MODELS:
                     # Only one private model fits comfortably at a time.
@@ -115,7 +120,7 @@ def run(o):
                         engine.ensure()
                         ans=engine.decide(req)
                 elif o.mode in CODEX_MODES:
-                    ans=subscription.decide(req)
+                    ans=subscription.recover(req,folder/"recovery.log")
                 elif o.mode in CLOUD_MODES:
                     if attempts>=o.max_calls: raise ValueError("Cloud request cap reached. Check usage before increasing.")
                     attempts+=1

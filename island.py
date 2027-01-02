@@ -6,6 +6,7 @@ import random
 import simtime
 import bonds
 import campaign
+import council
 import chronicle
 import travel
 import frontier
@@ -132,7 +133,7 @@ def valid_reply(req, decoded):
                     isinstance(decoded[k],str) and 0<len(decoded[k].strip())<=500 for k,v in props.items()))
 
 
-def request(w, a):
+def request(w, a, *, civic=False):
     """No other villager's hidden messages, random state or pending move enters this prompt."""
     day = w["day"]
     others = [b for b in w["agents"] if b["alive"] and b["id"] != a["id"]]
@@ -178,6 +179,12 @@ def request(w, a):
         if a["food"] <= 2 and (children or a["missed"]):
             moves = {"farm": f"emergency harvest and forage for {society.harvest(w,a)} meals"}
             status += " Food shortage. This turn is reserved for food."
+    brief=""
+    if civic and "forecast" in w:
+        extra["civic"]=1
+        brief=council.assign(w,a,moves)
+        if brief:
+            status=status.replace(" Keep food in reserve.","")
     # Reorder choices independently to avoid always giving the first option to one verb.
     seed = (w["seed"] * 65537 + day * 131 + a["id"] * 7919) & 0x7fffffff
     verbs = list(moves)
@@ -243,6 +250,10 @@ def request(w, a):
                       f"{timing} Take one action and eat one meal per turn. Two misses kill. "
                       f"Bad weather on {interval}s 4-9 of each 10-{interval} cycle. Build the well before {interval} 4. "
                       "The well resets every cycle. Jobs improve after three uses. Return JSON fields: "+", ".join(fields)+".")
+    if brief:
+        system=system.replace("Maximize long-term population.", "Build a thriving and varied civilization.")
+        prompt=prompt.replace("Consider food through the next drought, how many adults can build the well and how to keep children fed.", "")
+        prompt+=brief+" Explain your specific plan in your own words."
     req = dict(**extra,partner=mate["id"] if mate else None, agent=a["id"], model=a["model"], target=target, seed=seed, choices=verbs,
                 messages=[dict(role="system", content=system), dict(role="user", content=prompt)])
     if "reasoning_effort" in w:
@@ -268,8 +279,9 @@ def resolve(w, decisions):
     living = [a for a in w["agents"] if a["alive"]]
     if len(decisions) != len(living):
         raise ValueError("A model response is missing.")
+    civic=decisions[0]["request"].get("civic")==1
     for a, d in zip(living, decisions):
-        if d["request"] != request(w, a) or d["action"] not in d["request"]["choices"]:
+        if d["request"] != request(w, a, civic=civic) or d["action"] not in d["request"]["choices"]:
             raise ValueError("Invalid choice or stale turn.")
         decoded=json.loads(d["raw"])
         if not valid_reply(d["request"],decoded) or decoded["action"]!=d["action"]:
