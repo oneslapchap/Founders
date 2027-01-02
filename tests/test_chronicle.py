@@ -20,12 +20,12 @@ def village():
     return w
 
 
-def play(w,orders=None):
+def play(w,orders=None,civic=0):
     decisions=[]
     for a in w["agents"]:
         if not a["alive"]:
             continue
-        r=island.request(w,a)
+        r=island.request(w,a,civic=civic)
         act=(orders or {}).get(a["id"],"farm")
         reply={k:v["enum"][0] for k,v in island.schema(r)["properties"].items()}
         reply["action"]=act
@@ -36,6 +36,23 @@ def play(w,orders=None):
 
 
 class History(unittest.TestCase):
+    def test_monthly_social_rules(self):
+        w=village()
+        w["calendar"]="month"
+        travel.begin(w)
+        agents=w["agents"]
+        targets=[island.request(w,a,civic=3)["target"] for a in agents]
+        self.assertEqual(len(set(targets)),len(agents))
+        w["day"]=6
+        self.assertNotIn("raid",island.request(w,agents[0],civic=2)["choices"])
+        self.assertIn("raid",island.request(w,agents[0],civic=3)["choices"])
+        agents[0]["skills"]["farm"]=3
+        agents[2]["age"]=15
+        w=play(w,{3:"wait"},civic=3)
+        self.assertEqual(w["agents"][2]["skills"]["farm"],1)
+        self.assertIn("learned farming from Pip",w["agents"][2]["memory"][-1])
+        self.assertEqual(sum(s["kind"]=="lesson" for s in w["log"][-1]["scenes"]),1)
+
     def test_showcase_has_all_systems(self):
         w=showcase()
         scenes=[

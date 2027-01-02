@@ -20,7 +20,7 @@ The director is on by default. It frames the leading event of each turn and disp
 
 **Read aloud** uses a local English voice if the browser provides one. Spoken narration pauses above 1.5×. Captions are drawn from the replay and work without a voice. Try years 17, 20, 25, 30, 34, 54 and 63 of the scripted demo for disasters, political upheaval, exploration, siege warfare, a trial and an inheritance.
 
-New launcher experiments record an in-character line with each decision. Local villagers choose a contextual sentence. Codex villagers supply a sentence in their own words. The director occasionally shows one thought during a notable event or random close-up. At **2.5× or closer** in manual view, the followed villager or the villager nearest the center can show a thought for up to 2.55 seconds. **H** hides labels, bubbles and narration. Select a sidebar card for the full recorded line. Older recordings retain their original rules.
+Terminal progress omits dialogue. New launcher experiments record an in-character line with each decision. Local villagers choose a contextual sentence. Codex villagers supply a sentence in their own words. The director occasionally shows one thought during a notable event or random close-up. At **2.5× or closer** in manual view, the followed villager or the villager nearest the center can show a thought for up to 2.55 seconds. **H** hides labels, bubbles and narration. Select a sidebar card for the full recorded line. Older recordings retain their original rules.
 
 **Music** and **Effects** toggle independently. The offline soundtrack follows play and pause. Effects pause above 2× speed. **Newspaper** opens a monthly edition with clickable stories. **Historic map** lets you scrub across years to compare settlements, territory and infrastructure. In the scripted demo, try year 59 for a train and a flight.
 
@@ -39,6 +39,8 @@ The mainland has five times its earlier area. Rivers channel travelers through s
 Each road costs two wood. Road crews connect the well, farms and forest in that order. Roads shorten the journey. A stable costs two wood and adds horses. Industrial settlements with stables can spend five wood on a garage for cars. Horses add one to connected farm and timber yields. Cars add two. A connected well gets one extra work on foot or horseback and two by car.
 
 Industrial towns can build a station and a track to the central junction for three wood each. At 55 knowledge the Aviation age unlocks airports for six wood each. Rail needs two populated towns with stations and tracks. Flights need two populated towns with airports. Every three months a train delivers two timber and a plane delivers two meals to a hungry resident where those networks exist. Destinations rotate.
+
+Neighbors rotate separately for each villager. March and September favor encounters with someone they resent. Well-stocked towns can send a worker to trade or socialize between construction jobs. Every other month, one experienced farmer, forester or builder at work can teach a local aged 12–17. Each lesson adds one skill point, up to three, and both villagers remember the lesson.
 
 Befriending a neighbor or giving food creates a friendship. A friend with at least three meals can share one before dinner. Successful attacks, thefts and raids can break friendships and leave a grudge. Fighters prioritize eligible rivals they resent. A villager can forgive a neighbor. Open a villager card for names.
 
@@ -111,7 +113,7 @@ Housing gives children priority. Build the first home to unlock services. Each s
 | Territory | The available flag rotates between fields, forest and ford. The side with the most claims takes it. Ties leave ownership unchanged. Each site adds one food, wood or well work respectively. |
 | Diplomacy | Chiefs can agree to one year of peace or two years of mutual defense. Allied chiefs can each spend two wood on a permanent bridge that protects farming and adds one meal per harvest. |
 | Seasons | Spring, summer, autumn and winter each take a quarter of every year. Years 4–9 of each ten-year well cycle bring summer drought or heat, autumn floods or winter frost. Ordinary crops need a well, irrigation or bridge during those years. Heat and frost reduce base yields without irrigation. Floods reduce timber by one. |
-| Granaries | Three wood builds a store for up to twelve meals. It collects personal surpluses above five meals and feeds hungry residents. Coordinated raids every tenth year take stored meals first. |
+| Granaries | Three wood builds a store for up to twelve meals. It collects personal surpluses above five meals and feeds hungry residents. In June and December two or more teammates can raid an adult opponent outside a pact. Raiders take stored meals first. |
 | Cattle | Taming costs one wood and one meal. Each pair produces a meal of milk daily and an unpaired cow produces milk on odd years. Herds with a pair add one calf every fifth year up to six cattle. |
 | Research | Spend two wood per discovery. Axes improve timber yield, irrigation protects and improves harvests, and masonry reduces attack damage by one, down to a minimum of one. |
 | Elections | In June of odd-numbered years, settlements with multiple adults vote among up to four candidates. Ties favor the incumbent. Matching the chief's previous specialist job gives other residents a bonus. |

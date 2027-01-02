@@ -3,7 +3,7 @@
   const titles={
     station:'A railway station',rail:'Track to the junction',airport:'An airport opens',train:'Timber by rail',flight:'An air delivery',
     road:'A new road',stable:'Horses on the road',garage:'The motor age',crossing:'A river bridge',
-    friends:'New friends',grudge:'A grudge begins',rescue:'A shared dinner',peace:'Making peace',cargo:'Colony supplies',
+    lesson:'An apprentice learns',trade:'At the market',raid:'A coordinated raid',friends:'New friends',grudge:'A grudge begins',rescue:'A shared dinner',peace:'Making peace',cargo:'Colony supplies',
     birth:'A new generation',death:'A farewell',era:'A new age',voyage:'Beyond the reef',
     revolution:'A government falls',dynasty:'Succession',election:'Changing hands',
     hunt:'The hunt',wolves:'A wolf raid',pack:'Tracks in the grass',trial:'The verdict',
@@ -14,8 +14,8 @@
     betrayal:'Betrayal',close:'Life on the island',hunger:'Empty cupboards',discovery:'New knowledge'
   };
   const priority=['revolution','eruption','tsunami','siege','flight','train','airport','rail','station','crossing','road','stable','garage','grudge','peace','dynasty','escape','trial','voyage','cargo','festival',
-    'battle','temple','era','betrayal','death','alliance','rebuild','hunt','wolves','birth','founders',
-    'election','fortify','discovery','theft','well','landmark','pack','attack','hunger','friends','rescue','close'];
+    'battle','raid','temple','era','betrayal','death','alliance','rebuild','hunt','wolves','birth','founders',
+    'election','fortify','discovery','theft','well','landmark','pack','attack','hunger','trade','lesson','friends','rescue','close'];
   const side=a=>a.team??(a.id-1)%2;
   const colors=['Red','Blue','Gold'];
   function scenes(row,before,after){
@@ -32,6 +32,8 @@
       const a=before.agents[d.agent-1],next=after.agents[d.agent-1];
       if(!a||!next)continue;
       if(!next.alive)add('death',a.name+(next.missed>=2?' missed a second meal and died of hunger.':' died at age '+next.age+'.')+' Their family reached generation '+a.generation+'.',a);
+      if(d.action==='trade'&&d.outcome.startsWith('bought'))add('trade',a.name+' '+d.outcome+' for two meals.',a);
+      if(d.action==='raid'&&d.loot)add('raid',a.name+' '+d.outcome+'.',a);
       if(d.action==='attack'){
         const target=before.agents[d.request.rival-1];
         const relative=target&&(a.parents.includes(target.id)||target.parents.includes(a.id)||a.house&&a.house===target.house);

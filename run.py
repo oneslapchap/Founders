@@ -163,7 +163,7 @@ def run(o):
     while not w["over"] and w["done"]<target:
         start=time.monotonic()
         decisions=[]
-        civic=2 if "forecast" in w and w.get("calendar")=="month" else 0
+        civic=3 if "forecast" in w and w.get("calendar")=="month" else 0
         if o.mode in CODEX_MODES:
             decisions=codex_turn(w,folder,civic)
         else:

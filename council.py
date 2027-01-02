@@ -48,6 +48,18 @@ def assign(w,a,moves):
         options=[v for v in ("chop","build","hunt","give","befriend") if v in moves]
         if len(options)>1:
             return shortlist(moves,options,"Supply the builders. Aim for 6 timber before the next project.")
+    if w.get("social_events"):
+        # Rotate a market or social visit into the supply slot between projects.
+        if slot==1 and w["day"]%3!=0:
+            market=[v for v in ("trade","offer") if v in moves]
+            social=[v for v in ("forgive","befriend","give") if v in moves]
+            options=(market+social if w["day"]%3==1 or "trade" in market else social)
+            if len(options)>1:
+                return shortlist(moves,options,"Meet neighbors. Consider an exchange, a new friend or reconciliation.")
+        if slot in (2,3) and "raid" in moves:
+            options=[v for v in ("raid","guard","truce","forgive","befriend","give") if v in moves]
+            if len(options)>1:
+                return shortlist(moves,options,"Decide whether to raid together, defend home or approach peacefully.")
     if w.get("seasonal_events") and slot==2:
         # A separate organizer can run a celebration while construction continues.
         options=[v for v in ("festival","revolt","befriend","forgive","give","guard") if v in moves]

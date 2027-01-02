@@ -72,14 +72,14 @@ def initial_world(w):
     state = new_world(w["initial"], w["seed"], w["lineup"], fast_growth="camps" in w, annual="calendar" in w)
     if w.get("calendar")=="month":
         state["calendar"]="month"
-    if "reasoning_effort" in w:
-        state["reasoning_effort"]=w["reasoning_effort"]
     if w.get("campaign"):
         state["campaign"]=True
     if w.get("chronicle"):
         chronicle.begin(state)
     if "forecast" in w:
         travel.begin(state)
+    if "reasoning_effort" in w:
+        state["reasoning_effort"]=w["reasoning_effort"]
     if not w.get("family_food"):
         state.pop("family_food", None)
     # The original qwen lineup used 14B. Preserve the recorded tag on replay.
@@ -135,11 +135,15 @@ def valid_reply(req, decoded):
 
 def request(w, a, *, civic=False):
     """No other villager's hidden messages, random state or pending move enters this prompt."""
-    if civic==2:
-        w=dict(w,seasonal_events=True)
+    if civic>=2:
+        w=dict(w,seasonal_events=True,social_events=civic==3)
     day = w["day"]
     others = [b for b in w["agents"] if b["alive"] and b["id"] != a["id"]]
     other = others[(day - 1) % len(others)] if others else None
+    raid_month = day % (10*simtime.period(w)) == 0
+    if civic==3:
+        other = bonds.neighbor(w,a,others)
+        raid_month = day%6==0 and other and other["age"]>=w["adult_age"]
     target = other["id"] if other else None
     moves = {"farm": "grow %d meals today" % conditions(w)["yield"]}
     remaining = w["needed"] - w["work"]
@@ -149,7 +153,7 @@ def request(w, a, *, civic=False):
         moves["give"] = "send 1 meal to " + other["name"]
     if other and other["food"]:
         moves["steal"] = "take 1 meal from " + other["name"]
-    if day % (10*simtime.period(w)) == 0 and other and society.side(other) != society.side(a) and (other["food"] or ("camps" in w and w["camps"][society.side(other)]["grain"])):
+    if raid_month and other and society.side(other) != society.side(a) and (other["food"] or ("camps" in w and w["camps"][society.side(other)]["grain"])):
         moves["raid"] = "take up to 2 from " + other["name"] + " if 2+ of your side raid, else waste turn"
     mate=partner(w,a)
     adult_age = w.get("adult_age",10)
@@ -283,10 +287,10 @@ def resolve(w, decisions):
         raise ValueError("A model response is missing.")
     # The first saved decision fixes the rules for this whole turn, including replays.
     civic=decisions[0]["request"].get("civic",0)
-    if civic not in (0,1,2):
+    if civic not in (0,1,2,3):
         raise ValueError("Unknown work rules")
-    if civic==2:
-        w=dict(w,seasonal_events=True)
+    if civic>=2:
+        w=dict(w,seasonal_events=True,social_events=civic==3)
     for a, d in zip(living, decisions):
         if d["request"] != request(w, a, civic=civic) or d["action"] not in d["request"]["choices"]:
             raise ValueError("Invalid choice or stale turn.")
@@ -406,6 +410,8 @@ def resolve(w, decisions):
         society.distribute(out,queue,events)
         if "forecast" in w:
             bonds.resolve(out,queue,row,private)
+            if civic==3 and day%2==0:
+                bonds.lesson(out,queue,row,private)
     if out["work"] == w["needed"] and not w["complete_day"]:
         out["complete_day"] = day
         events.append("Well finished. Irrigation starts next turn." if annual else "Well finished. Irrigation starts tomorrow.")
@@ -486,5 +492,6 @@ def resolve(w, decisions):
         out["forecast"]=travel.forecast(w["seed"],simtime.year(out))
     out["dry"] = 4 <= simtime.year(out) % 10 <= 9
     out.pop("seasonal_events",None)
+    out.pop("social_events",None)
     return out
 

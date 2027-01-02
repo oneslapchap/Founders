@@ -1,6 +1,6 @@
 """Public links by villager ID. Only living participants act on a bond."""
 import chronicle
-from society import side
+from society import pact, side
 
 
 def orders(w,a,other,moves):
@@ -70,3 +70,45 @@ def resolve(w,queue,row,private):
                 private[i].append("fed friend "+a["name"])
                 chronicle.scene(row,"rescue",side(a),f"{donor['name']} shared dinner with {a['name']} when their pantry was empty.",i)
                 break
+
+
+def neighbor(w,a,others):
+    if not others:
+        return None
+    day=w["day"]
+    adults=[b for b in others if b["age"]>=w["adult_age"]]
+    if day%6==0:
+        rivals=[b for b in adults if side(b)!=side(a) and not pact(w,side(a),side(b))
+                and (b["food"] or w["camps"][side(b)]["grain"])]
+        if rivals:
+            return rivals[(day//6+side(a))%len(rivals)]
+    if day%6==3:
+        grudges=[b for b in adults if b["id"] in a.get("grudges",[])]
+        if grudges:
+            return grudges[(day//6)%len(grudges)]
+    # Offset each villager in the living roster so gifts spread across households.
+    offset=sum(b["id"]<a["id"] for b in others)
+    return others[(offset+day-1)%len(others)]
+
+
+def lesson(w,queue,row,private):
+    subjects={"farm":"farming","chop":"forestry","build":"well building"}
+    for teacher,d in queue:
+        job=d["action"]
+        if job not in subjects or teacher["skills"].get(job,0)<3 or not teacher["hp"]:
+            continue
+        if job=="chop" and "tree" not in d:
+            continue
+        for pupil,_ in queue:
+            if not (12<=pupil["age"]<w["adult_age"] and side(pupil)==side(teacher)):
+                continue
+            points=pupil["skills"].get(job,0)
+            if points>=3 or teacher["id"] in pupil.get("grudges",[]):
+                continue
+            pupil["skills"][job]=points+1
+            subject=subjects[job]
+            private[pupil["id"]].append(f"learned {subject} from {teacher['name']}")
+            private[teacher["id"]].append(f"taught {pupil['name']} {subject}")
+            line=f"{teacher['name']} taught {pupil['name']} {subject} ({points+1}/3)."
+            chronicle.scene(row,"lesson",side(teacher),line,teacher["id"],partner=pupil["id"])
+            return
