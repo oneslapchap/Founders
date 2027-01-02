@@ -5,8 +5,8 @@
 1. Open **Start.command** on Mac or **Start-Windows.cmd** on Windows. On Mac, keep the computer plugged in and the lid open. The launcher uses `caffeinate` to prevent idle sleep.
 2. Choose **1** for local SmolLM, **2** for Codex or **3** for Codex with longer memory. These choices create new villages. To continue an existing village, go straight to option **4**.
 3. Enter the year to reach. For a planned break after year 100, enter **100**. For an open-ended overnight session you can enter **1000** and stop early. Each year has 12 monthly turns. Each living villager makes one decision per turn.
-4. Keep the **mode and seed** printed at launch. They identify the experiment together. For example, seed 44 in `codex-large` and seed 44 in `smol` are different experiments.
-5. The terminal prints the replay URL and, for Codex, the model and reasoning effort. The launcher opens the replay when the target is reached or the village dies out.
+4. Find the **mode and seed** in **4 · Saved experiments**. They identify the experiment together. For example, seed 44 in `codex-large` and seed 44 in `smol` are different experiments.
+5. During generation the terminal shows one tick per villager. Open `runs/latest.html` to see the replay and Codex model settings. The launcher opens the replay when the target is reached or the village dies out.
 
 ## Stop, watch and continue
 
@@ -41,7 +41,7 @@ When updating a partially completed monthly experiment, the first decision of th
 ## Replay locations and recovery
 
 - On Mac, open `runs/latest.html` in Finder or use `open runs/latest.html` from the project directory. This shortcut can change when another experiment starts or resumes.
-- The permanent replay for an experiment is `runs/<seed>/<mode>/replay.html`. The launcher prints its full local URL. You can open the file during generation after the first complete turn.
+- The permanent replay for an experiment is `runs/<seed>/<mode>/replay.html`. The saved experiments menu shows its full local URL. You can open the file during generation after the first complete turn.
 - **R** rebuilds the selected replay with the current viewer and opens it. Use this for an older viewer, a missing file or an interrupted write. Stop generation first so the experiment lock is available. If no turn has finished yet, use **C** to complete the first turn.
 - The world checkpoint includes the population, pending births, histories and settlement state. Individual decision files let Founders reuse replies saved during an incomplete month. A request interrupted before its reply was saved may be sent again and consume usage. Only completed months appear in the replay.
 - For a resumable backup, stop generation and copy the entire `runs/<seed>/<mode>/` folder, including `world.json` and the individual decisions. Founders automatically clears private model copies on exit and recreates them when needed. Option **5** clears leftover copies from idle runs. Keep the original folder layout when restoring. A standalone HTML copy is sufficient for watching. Only one process can generate a given experiment at a time.
@@ -56,7 +56,7 @@ To request Luna Medium for a fresh village on Mac, launch from the project direc
 FOUNDERS_MODEL=gpt-6-luna FOUNDERS_EFFORT=medium bash Start.command
 ```
 
-The two environment variables override the corresponding settings for new experiments. Founders records the selection before the first decision. Each Codex decision requests the saved model and explicit effort, including after resuming. Check the terminal, saved experiments menu, replay header or villager details for the selected settings.
+The two environment variables override the corresponding settings for new experiments. Founders records the selection before the first decision. Each Codex decision requests the saved model and explicit effort, including after resuming. Check the saved experiments menu, replay header or villager details for the selected settings.
 
 **CLI default** means no explicit effort was configured. **CLI default (unrecorded)** means an older experiment did not save an effort. In either case the CLI chooses the level, which may change between versions. The display reports the requested setting. It cannot determine the actual effort used by earlier calls. If the saved model or effort is unavailable, the experiment stops with its progress preserved.
 

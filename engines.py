@@ -169,15 +169,14 @@ class Engine:
     def ensure(self):
         if self.model in {m["name"] for m in self.api("tags")["models"]}:
             return
-        print("One-time model download:", self.model, flush=True)
         command = [executable(), "pull", self.model]
         try:
-            subprocess.run(command, env=self.env, check=True)
+            subprocess.run(command, env=self.env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except subprocess.CalledProcessError:
             if not recover_metadata(self.store, self.model):
                 raise
             # Let Ollama verify and publish the complete model.
-            subprocess.run(command, env=self.env, check=True)
+            subprocess.run(command, env=self.env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if not (self.template / self.manifest).exists():
             copy_weights(self.store, self.template, self.model)
 

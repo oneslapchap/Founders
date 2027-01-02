@@ -39,8 +39,6 @@ def cleanup(folder, retired=None):
             count += 1
     except OSError as error:
         print(f"Cleanup incomplete for {folder} · {error}")
-    if count:
-        print(f"Removed {count} private model stores from {folder.parent.name}/{folder.name}.", flush=True)
     return count
 
 
@@ -71,6 +69,7 @@ def manage(runs, lock_run):
         try:
             with (folder.parent/(folder.name+".lock")).open("a+b") as lock:
                 lock_run(lock)
-                cleanup(folder)
+                count=cleanup(folder)
+                print(f"Removed {count} private model stores from {folder.parent.name}/{folder.name}.", flush=True)
         except OSError as error:
             print(f"Skipped busy or inaccessible run {folder} · {error}")

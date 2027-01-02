@@ -12,8 +12,8 @@ import sys
 import webbrowser
 
 from engines import executable
-from run import CODEX_WORKERS, lock_run, reserve_seed
-from island import CODEX_MODES, FOUNDERS, LOCAL_MODELS
+from run import lock_run, reserve_seed
+from island import CODEX_MODES, LOCAL_MODELS
 
 ROOT = Path(__file__).resolve().parent
 RUNS = ROOT / "runs"
@@ -49,11 +49,6 @@ def show(path):
 
 
 def play(mode):
-    if mode == "smol":
-        print("Allow 92 MB per villager on disk, plus 92 MB for the base model. Two founders need about 276 MB total.")
-    if mode in CODEX_MODES:
-        print("Uses your ChatGPT plan’s Codex allowance once per living villager per month. Limits may interrupt play.")
-    print(f"Fresh experiment · {FOUNDERS} founders · Starting in year 1")
     while True:
         value = input("How many years? (Enter to go back) ").strip()
         if not value:
@@ -72,16 +67,7 @@ def launch(mode,seed,years,saved=None):
     cmd = [sys.executable, "-B", "run.py", mode]
     if saved is not None:
         cmd.append("--resume")
-        print("Continuing from",simtime.date(saved,saved["day"]),flush=True)
     cmd.extend(["--seed", str(seed), "--until", str(years)])
-    print(f"Seed {seed} · {mode} · Target year {years} or extinction.", flush=True)
-    if saved is None or saved.get("calendar")=="month":
-        print(f"Up to {12*years-(saved or {}).get('done',0):,} monthly turns remaining.",flush=True)
-    print("Replay URL after the first turn ·", (folder / "replay.html").resolve().as_uri(), flush=True)
-    python = "py -3" if os.name == "nt" else "python3"
-    print(f"Stop with Ctrl+C. To resume, run {python} run.py {mode} --resume --seed {seed} --until {years}", flush=True)
-    if mode in CODEX_MODES:
-        print(f"Up to {CODEX_WORKERS} independent Codex calls at once. Each reply saves immediately.",flush=True)
     if sys.platform == "darwin":
         cmd = ["caffeinate", "-i", *cmd]
     if os.name == "nt":
@@ -192,4 +178,4 @@ if __name__ == "__main__":
     try:
         main()
     except (KeyboardInterrupt, EOFError):
-        print("Stopped. Completed months are saved.")
+        pass

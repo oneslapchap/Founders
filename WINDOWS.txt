@@ -41,7 +41,7 @@ Intel Mac mini running Windows | Two founders per experiment
 
 5. Results and recovery
    The launcher requests that Windows stay awake while working. Keep the computer on.
-   You can stop with Ctrl+C. Use the printed command to resume.
+   You can stop with Ctrl+C. Use option 4 to resume.
    Select 4, pick your village, then W to watch or C to continue to a target year.
    See CONTINUING.md for details on partial months and reasoning effort.
    A request in flight might be repeated. Completed months persist in world.json.

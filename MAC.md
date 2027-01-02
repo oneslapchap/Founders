@@ -14,9 +14,9 @@ Parallel calls can use your allowance faster. Each villager still needs one deci
 
 ## Overnight play and recovery
 
-For a fresh long-memory experiment, select **3** and enter **1000**. Check the model name printed at launch. Each living villager uses one Codex decision per month. A 1,000-year run has up to 12,000 turns. A thousand years is the target, and usage limits or extinction can end the run sooner.
+For a fresh long-memory experiment, select **3** and enter **1000**. Check the model in the replay header. Each living villager uses one Codex decision per month. A 1,000-year run has up to 12,000 turns. A thousand years is the target, and usage limits or extinction can end the run sooner.
 
-The launcher prints a permanent local replay URL for the seed. After the first complete month, open `runs/latest.html` in your browser or run `open runs/latest.html` on Mac. This shortcut points to the most recently started or resumed local or Codex experiment with a completed month. Refresh the replay tab to see new months. No web server is required.
+After the first complete month, open `runs/latest.html` in your browser or run `open runs/latest.html` on Mac. This shortcut points to the most recently started or resumed local or Codex experiment with a completed month. Refresh the replay tab to see new months. No web server is required.
 
 Press **Control+C** once to stop. If Codex fails or hits a usage limit, the same checkpoint remains available. Each completed month replaces the world and the standalone replay. Decisions from the unfinished month stay on disk for resuming and are excluded from playback. If the run stops before month one finishes there is no new replay yet.
 
@@ -68,9 +68,9 @@ Allow **92 MB of additional disk space per villager** who takes a turn, starting
 
 Install the [Codex CLI](https://developers.openai.com/codex/cli/) and run `codex login` with ChatGPT. Check `codex login status`. Options **2** and **3** require ChatGPT sign-in and never fall back to API billing. Each living villager sends a separate game prompt to [Codex](https://developers.openai.com/codex/noninteractive/) each month. [Plan limits](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) apply. Start with one year and check usage, especially if extra credits are enabled.
 
-Founders prints and saves the top-level `model` and `model_reasoning_effort` from `~/.codex/config.toml` when starting a village. A chat-only model change has no effect. Override these with `FOUNDERS_MODEL` and `FOUNDERS_EFFORT` for new runs. Resuming reuses the saved model and any explicit effort. Older saves used the CLI default and have no recorded effort. If the selected model is unavailable, the run stops.
+Founders saves the top-level `model` and `model_reasoning_effort` from `~/.codex/config.toml` when starting a village. A chat-only model change has no effect. Override these with `FOUNDERS_MODEL` and `FOUNDERS_EFFORT` for new runs. Resuming reuses the saved model and any explicit effort. Older saves used the CLI default and have no recorded effort. If the selected model is unavailable, the run stops.
 
-Press **Ctrl+C** to stop. Use the exact resume command printed at launch from the project directory. A decision interrupted before saving may consume usage and run again. Options 1–3 start fresh. Option 4 opens saved experiments.
+Press **Ctrl+C** to stop. Choose option 4 and select the experiment to resume. A decision interrupted before saving may consume usage and run again. Options 1–3 start fresh. Option 4 opens saved experiments.
 
 Option **2** supports 100 villagers with two personal memories per turn. Option **3** includes seven months of personal memory and a village census, with up to 500 villagers including reserved births. At capacity that can mean 500 Codex sessions per month.
 

@@ -70,7 +70,6 @@ class LiveReplay:
         self.frames=validated_frames(w)
         self.linked=False
         self.link=folder.parents[1]/"latest.html"
-        print("Replay after each completed turn", (folder/"replay.html").resolve().as_uri(), flush=True)
         if w["done"]:
             self.publish(w)
 
@@ -81,14 +80,12 @@ class LiveReplay:
         if not self.linked:
             href=(self.folder/"replay.html").relative_to(self.link.parent).as_posix()
             atomic_text(self.link,f'<meta http-equiv="refresh" content="0;url={href}"><a href="{href}">Open replay</a>')
-            print("Latest experiment",self.link.resolve().as_uri(),flush=True)
             self.linked=True
 
 
 def render(w,folder):
     write_replay(w,folder,validated_frames(w))
     atomic_text(folder/"stats.json",json.dumps(stats(w),indent=2))
-    print("Open",(folder/"replay.html").resolve().as_uri())
 
 
 def write_replay(w,folder,frames):

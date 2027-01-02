@@ -1,3 +1,5 @@
+import io
+from contextlib import redirect_stdout
 import json
 import os
 from pathlib import Path
@@ -98,7 +100,13 @@ class Subscription(TestCase):
             decide.calls=0
             opts.until=1
             with patch("subscription.decide",side_effect=decide):
-                world=run.run(opts)
+                with redirect_stdout(io.StringIO()) as output:
+                    world=run.run(opts)
+            ticks=output.getvalue().splitlines()
+            self.assertEqual(len(ticks),21)
+            for tick in ticks:
+                self.assertRegex(tick,r"^Year 1 · [A-Za-z]{3} \| codex-large \| (Pip|Bea)$")
+            self.assertEqual(json.loads(world["log"][-1]["decisions"][0]["raw"])["say"],"A fine day.")
             self.assertEqual(decide.calls,21)
             live=(folder/"replay.html").read_bytes()
             self.assertIn(b'"done":12',live)

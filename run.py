@@ -58,14 +58,10 @@ def validate(req,d):
 CODEX_WORKERS = 12
 
 
-def store_decision(a,req,ans,path):
+def store_decision(req,ans,path):
     d=dict(request=req,action=json.loads(ans["raw"])["action"],**ans)
     validate(req,d)
     save(path,d)
-    reply=json.loads(d["raw"])
-    if "say" in reply:
-        vote=" · War vote "+reply["formation"] if "formation" in reply else ""
-        print(f'  {a["name"]} · {d["action"]}{vote}',flush=True)
     return d
 
 
@@ -91,7 +87,7 @@ def codex_turn(w,folder,civic):
         req=request(w,a,civic=civic)
         print(simtime.date(w,w["day"])+f" | {w['lineup']} | {a['name']}",flush=True)
         ans=subscription.recover(req,folder/"recovery.log",stop)
-        return store_decision(a,req,ans,path)
+        return store_decision(req,ans,path)
 
     jobs=iter(pending)
     active=set()
@@ -142,9 +138,6 @@ def run(o):
         raise ValueError("This older save uses a different starting population. Use --years for a fresh village.")
     if w["lineup"]!=o.mode or w["seed"]!=o.seed:
         raise ValueError("Checkpoint mismatch")
-    if o.mode in CODEX_MODES:
-        print("ChatGPT via Codex · Model", w["agents"][0]["model"],
-              "· Reasoning", subscription.effort_label(w), f"· Up to {CODEX_WORKERS} concurrent calls", flush=True)
     target = o.until * simtime.period(w)
     from report import LiveReplay
     live=LiveReplay(w,folder) if o.mode in CODEX_MODES or o.mode in LOCAL_MODELS else None
@@ -161,7 +154,6 @@ def run(o):
     meter=folder/"attempts.json"
     attempts=json.loads(meter.read_text(encoding="utf-8")) if meter.exists() else 0
     while not w["over"] and w["done"]<target:
-        start=time.monotonic()
         decisions=[]
         civic=3 if "forecast" in w and w.get("calendar")=="month" else 0
         if o.mode in CODEX_MODES:
@@ -204,7 +196,7 @@ def run(o):
                             reply["formation"]=random.Random(req["seed"]+4).choice(["line","wedge","flank","peace"])
                         ans=dict(raw=json.dumps(reply),agent=i,model="fixture",call=i,
                                  version="DEMO",pid=None,ms=0,in_tokens=0,out_tokens=0)
-                    d=store_decision(a,req,ans,path)
+                    d=store_decision(req,ans,path)
                 decisions.append(d)
         w=resolve(w,decisions)
         save(state,w)
@@ -216,7 +208,6 @@ def run(o):
             live.publish(w)
         if w["done"] < target:
             continue_village(w)
-        print(simtime.date(w,w["done"])+" saved | %d alive | %.1fs"%(sum(a["alive"] for a in w["agents"]),time.monotonic()-start),flush=True)
     return w
 
 def lock_run(lock):
@@ -257,7 +248,6 @@ def main():
             parser.error("Paid requests disabled. Read README.md and explicitly pass --paid.")
         o.seed = reserve_seed(ROOT/"runs", o.mode, o.seed)
         o.until = o.years
-        print(f"Fresh experiment · Seed {o.seed} · Target year {o.until}", flush=True)
     folder=ROOT/"runs"/str(o.seed)
     if o.mode=="compare":
         from report import compare
@@ -275,6 +265,7 @@ def main():
                 if not saved["done"]:
                     parser.error("No completed turns to replay yet")
                 render(saved,folder/o.mode)
+                print("Open",(folder/o.mode/"replay.html").resolve().as_uri())
                 return
             if o.mode in LOCAL_MODELS:
                 # Close private engines first, then clean up while still holding the run lock.
@@ -287,12 +278,8 @@ def main():
                     checkpoint=json.loads((folder_mode/"world.json").read_text(encoding="utf-8"))
                     if checkpoint["done"]:
                         from report import render
-                        print("Last completed turn",simtime.date(checkpoint,checkpoint["done"]),flush=True)
                         render(checkpoint,folder_mode)
-                print(f"Resume with python3 run.py {o.mode} --resume --seed {o.seed} --until {o.until}",flush=True)
                 raise
-            if not any(a["alive"] for a in w["agents"]):
-                print(f"Village extinct in {simtime.date(w,w['done'])}. No villagers remain to take turns.")
             from report import render
             render(w,folder/o.mode)
 

@@ -58,7 +58,6 @@ def recover(req, log_path, stop):
             if attempt==len(delays):
                 raise RuntimeError(f"{error}. Paused after {attempt+1} attempts.") from error
             delay=delays[attempt]
-            print(f"{error} · retry {attempt+1}/{len(delays)} in {delay}s · Ctrl+C to pause",flush=True)
             if stop.wait(delay):
                 raise RuntimeError("Turn paused") from error
         except RuntimeError as error:
