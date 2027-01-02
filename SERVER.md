@@ -25,6 +25,14 @@ uv pip install vllm --torch-backend=auto
 .venv/bin/vllm --version
 ```
 
+## Ubuntu desktop launcher
+
+After setup, run `bash Start-Linux.sh --install` once from the project directory. Double-click **Founders GPU** on the desktop. If your desktop asks, allow launching. Reinstall the shortcut if you move the checkout.
+
+Press **Enter** to start or resume seed 42 through year 1000 with Qwen3 8B, concurrency 64, a 48-hour limit and archive-only saving. **M** opens the regular menu and **Q** exits. The USD 1.39 hourly rate is an example for estimates only. The launcher never stops the rented machine.
+
+You can close the terminal after startup. Double-click again during the run to follow `overnight.log`. Startup details go to `runs/vllm.log`. Copy `runs/42/server/` to your Mac and rebuild the replay as described below.
+
 ## Benchmark first
 
 Enter the actual compute rate in USD in place of 1.39. This foreground test loads [Qwen3 8B](https://huggingface.co/Qwen/Qwen3-8B) and runs one synthetic June at each of 50, 100, 200 and 300 villagers. Stay connected. The test stops vLLM on exit. **The Pod keeps billing** until you stop it or start a job that successfully stops it.
