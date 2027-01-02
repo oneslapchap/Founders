@@ -188,14 +188,15 @@ def saved_experiments(*, gpu=False):
 
 
 def gpu_menu():
+    concurrency = os.environ.get("FOUNDERS_CONCURRENCY") or "256"
     while True:
-        print("""
+        print(f"""
   1   New GPU simulation · first unused seed
   4   Saved GPU simulations · watch or resume
   M   Regular Founders menu
   Q   Quit
 
-  64 concurrent decisions · 48 hour limit · archive only
+  Up to {concurrency} concurrent decisions · 48 hour limit · archive only
   Cost estimates assume USD 1.39/hour. Stop the rental separately.
 """)
         choice = input("Choose [1/4/M/Q] ").strip().lower()
