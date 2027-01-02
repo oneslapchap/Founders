@@ -19,6 +19,12 @@ log=overnight.log
 printf '\033]0;Founders GPU\007\n  FOUNDERS  ·  GPU civilization\n\n'
 if ! flock -n runs/overnight.lock true; then
     echo "A supervised job is already running. Close this window to leave it running."
+    if [[ -f runs/overnight.lock ]]; then
+        name=$(<runs/overnight.lock)
+        if [[ $name =~ ^overnight-[0-9]+-[a-zA-Z0-9]+$ ]]; then
+            log="runs/$name"
+        fi
+    fi
     if [[ -f $log ]]; then
         exec tail -n 15 -F "$log"
     fi
@@ -38,16 +44,18 @@ fi
 seed=$2
 years=$3
 model=$4
-echo "Seed $seed · $model · through year $years"
 echo "Copy runs/$seed/server/ to your Mac to build the replay."
-echo "Starting vLLM. The first startup can take several minutes."
+echo "Checking for a loaded model. Cold starts can take several minutes."
 echo "Close this window to leave the simulation running. Reopen to view progress."
 echo "Startup details are in runs/vllm.log."
+log=$(mktemp "runs/overnight-$seed-XXXXXXXX")
+echo "Simulation log is $log"
+export FOUNDERS_JOB_LOG="${log##*/}"
 echo "Seed $seed · $model · through year $years" >> "$log"
 nohup setsid .venv/bin/python -u overnight.py --seed "$seed" --until "$years" --model "$model" \
-    --hours 48 --hourly 1.39 --concurrency 64 --archive-only \
+    --hours 48 --hourly 1.39 --concurrency 64 --archive-only --keep-warm \
     </dev/null >>"$log" 2>&1 &
 job=$!
-tail -n 5 --pid="$job" -F "$log"
-wait "$job" || echo "Simulation stopped with an error. Check overnight.log and runs/vllm.log."
+tail -n +1 --pid="$job" -F "$log"
+wait "$job" || echo "Simulation stopped with an error. Check $log and runs/vllm.log."
 read -rp "Press Enter to close. "
