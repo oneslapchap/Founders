@@ -52,6 +52,8 @@ def supervise(o):
     env = dict(os.environ)
     env.pop("RUNPOD_API_KEY",None)
     env.setdefault("HF_HOME",str(ROOT/".hf-cache"))
+    # Invoking .venv/bin/python directly does not put its Ninja executable on PATH.
+    env["PATH"] = os.pathsep.join([str(Path(sys.executable).parent), env.get("PATH", os.defpath)])
     settings = dict(cwd=ROOT,env=env,start_new_session=True)
     cli = shutil.which("vllm",path=str(Path(sys.executable).parent)) or shutil.which("vllm")
     if not cli:
@@ -79,6 +81,8 @@ def supervise(o):
                     "--concurrency",str(o.concurrency),"--seed",str(o.seed)]
             if o.benchmark:
                 args.append("--benchmark")
+            if o.archive_only:
+                args.append("--archive-only")
             job = subprocess.Popen(args,**settings)
             try:
                 status = job.wait(timeout=max(0,deadline-time.monotonic()))
@@ -103,7 +107,11 @@ def main():
     parser.add_argument("--concurrency",type=int,default=64)
     parser.add_argument("--model",default=DEFAULT,choices=["Qwen/Qwen3-"+n+"B" for n in ("4","8","14","32")])
     parser.add_argument("--stop-pod",action="store_true",help="Stop this Runpod Pod on exit, including failure")
+    parser.add_argument("--archive-only", action="store_true",
+                        help="Keep server checkpoints and monthly archives, defer HTML export")
     o = parser.parse_args()
+    if o.archive_only and o.benchmark:
+        parser.error("--archive-only requires a simulation")
     if not (sys.platform=="linux" and 0<o.hours<=168 and math.isfinite(o.hourly)
             and o.hourly>=0 and 1<=o.concurrency<=256 and 0<=o.seed<2**31 and o.until>0):
         parser.error("Use Linux, 0–168 hours (positive), positive years, a valid seed, rate and concurrency 1–256")

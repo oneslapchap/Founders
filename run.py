@@ -452,7 +452,11 @@ def main():
     gpu.add_argument("--concurrency", type=int, default=64)
     gpu.add_argument("--hourly", type=float, default=1.39, help="Estimated GPU USD per hour")
     gpu.add_argument("--benchmark", action="store_true")
-    o=parser.parse_args()
+    gpu.add_argument("--archive-only", action="store_true",
+                        help="Keep server checkpoints and monthly archives, defer HTML export")
+    o = parser.parse_args()
+    if o.archive_only and (o.mode!="server" or o.benchmark or o.replay_only):
+        parser.error("--archive-only requires a server simulation")
     if o.until is None:
         o.until=300 if o.mode=="server" else DAYS
     if o.mode=="server":

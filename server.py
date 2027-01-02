@@ -166,19 +166,32 @@ def turn(w, folder, concurrency):
 def benchmark(o, root):
     root.mkdir(exist_ok=True)
     samples = []
+    template_bytes = sum(map(len, report.replay_template()))
     print(f"16-hour goal · average at most {16*3600/(o.until*12):.2f}s/month",flush=True)
     for count in (50,100,200,300):
         with TemporaryDirectory(dir=root) as tmp:
             w = village(o.seed, o.model or DEFAULT, count)
             started = time.monotonic()
-            _, decisions = turn(w, Path(tmp), o.concurrency)
+            result, decisions = turn(w, Path(tmp), o.concurrency)
             seconds = time.monotonic()-started
-            hours = seconds*o.until*12/3600
+            path = Path(tmp)/f"{result['done']:06}.json.gz"
+            with gzip.open(path, "rt", encoding="utf8") as stream:
+                frame, row, notes = json.load(stream)
+            # One template and opening frame per chapter, plus monthly data.
+            months = o.until*12
+            chapters = (months+CHAPTER-1)//CHAPTER
+            archive_gb = path.stat().st_size*months/1e9
+            replay_gb = (chapters*(template_bytes+len(encode([frame,None]))) +
+                         months*(len(encode([frame,row]))+len(encode(list(notes.values())))))/1e9
+            hours = seconds*months/3600
             samples.append(dict(population=count, seconds=seconds, decisions_per_second=count/seconds,
                                 hours_at_constant_population=hours, usd=hours*o.hourly,
+                                archive_gb=archive_gb, replay_gb=replay_gb,
                                 output_tokens=sum(d["out_tokens"] for d in decisions)))
             print(f"{count} villagers · {seconds:.2f}s/month · {count/seconds:.2f} decisions/s · "
                   f"{o.until} years at this population ≈ {hours:.2f}h / ${hours*o.hourly:.2f}", flush=True)
+            print(f"At this population for {o.until} years ≈ {archive_gb:.2f} GB archives "
+                  f"+ {replay_gb:.2f} GB HTML (excludes accumulated history)", flush=True)
     # Interpolate at the three-faction population cap for each simulated year.
     # Clamp outside measured sizes. No prediction of births or survival.
     def seconds_at(n):
@@ -217,7 +230,7 @@ def simulate(o, folder):
         then = time.monotonic()
         w, decisions = turn(w,folder,o.concurrency)
         tick = w["done"]
-        if tick % CHAPTER == 0:
+        if not o.archive_only and tick % CHAPTER == 0:
             publish(folder,tick)
         elapsed = time.monotonic()-start
         recent.append((time.monotonic()-then,len(decisions)))
@@ -232,5 +245,7 @@ def simulate(o, folder):
         print(f"{simtime.date(w,tick)} · {alive} alive · {rate:.2f} decisions/s · "
               f"${cost:.2f} this session · at recent pace {remaining:.2f}h left "
               f"(${remaining*o.hourly:.2f} more)",flush=True)
-    publish(folder,w["done"])
-    print("Extinct." if w["over"] else "Target reached.",folder/"watch/index.html")
+    if not o.archive_only:
+        publish(folder,w["done"])
+    print("Extinct." if w["over"] else "Target reached.",
+          folder if o.archive_only else folder/"watch/index.html")

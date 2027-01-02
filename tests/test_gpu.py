@@ -30,7 +30,7 @@ class ServerTests(TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.o = SimpleNamespace(seed=42,model=None,until=1,hourly=2,concurrency=4,replay_only=False)
+        self.o = SimpleNamespace(seed=42,model=None,until=1,hourly=2,concurrency=4,replay_only=False,archive_only=False)
 
     def test_wire_and_retry(self):
         w = server.village(42,server.DEFAULT)
@@ -80,11 +80,23 @@ class ServerTests(TestCase):
         with self.assertRaises(ValueError):
             server.simulate(self.o,self.root)
 
+    def test_defer_replays(self):
+        self.o.archive_only = True
+        with patch.object(server.Inference,"decide",side_effect=fake), patch.object(server,"CHAPTER",6), redirect_stdout(io.StringIO()):
+            server.simulate(self.o,self.root)
+        self.assertFalse((self.root/"watch").exists())
+        self.assertTrue((self.root/"000012.json.gz").exists())
+        server.publish(self.root,12,True)
+        self.assertTrue((self.root/"watch/index.html").exists())
+
     def test_benchmark_isolated(self):
         with patch.object(server.Inference,"decide",side_effect=fake), redirect_stdout(io.StringIO()):
             server.benchmark(self.o,self.root)
         results=json.loads((self.root/"benchmark-results.json").read_bytes())
         self.assertEqual([s["population"] for s in results["samples"]],[50,100,200,300])
+        for sample in results["samples"]:
+            self.assertGreater(sample["archive_gb"],0)
+            self.assertGreater(sample["replay_gb"],sample["archive_gb"])
         self.assertFalse(list(self.root.rglob("world.json")))
 
     def test_stop_only_on_explicit_request_even_on_failure(self):
@@ -113,6 +125,7 @@ class ServerTests(TestCase):
         from unittest.mock import Mock, call
         o = self.o
         o.hours, o.benchmark, o.model = 16, False, server.DEFAULT
+        o.archive_only = True
         llm, job = Mock(), Mock()
         llm.poll.return_value = job.poll.return_value = None
         job.wait.side_effect = overnight.subprocess.TimeoutExpired("run.py",10)
@@ -127,5 +140,8 @@ class ServerTests(TestCase):
             overnight.supervise(o)
         self.assertEqual(end.call_args_list,[call(job),call(llm)])
         self.assertLessEqual(job.wait.call_args.kwargs["timeout"],16*3600)
+        self.assertIn("--archive-only",spawn.call_args.args[0])
+        self.assertEqual(spawn.call_args.kwargs["env"]["PATH"].split(overnight.os.pathsep)[0],
+                         str(Path(overnight.sys.executable).parent))
         for process in spawn.call_args_list:
             self.assertNotIn("RUNPOD_API_KEY",process.kwargs["env"])

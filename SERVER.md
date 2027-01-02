@@ -36,6 +36,14 @@ cat runs/benchmark-results.json
 
 The 300-year goal allows 16 seconds per month on average. The growth estimate interpolates the measured month times at the population cap (year plus nine, up to 340), using the nearest sample outside 50–300. It includes decisions, resolution and checkpointing. Startup, chapter exports, changing prompt lengths, population fluctuations and real diplomacy can change the outcome. Leave headroom. If the estimate is too slow, try `--model Qwen/Qwen3-4B` for both commands, or benchmark a larger GPU. A 14B or 32B model may require more VRAM. Use `--concurrency 32` if memory is tight.
 
+## Storage for long runs
+
+Use `--until 1000` on the benchmark to project 12,000 months. Each sample in `runs/benchmark-results.json` reports compressed monthly archives (`archive_gb`) and offline chapters (`replay_gb`) in decimal GB at that constant population. The model is shared. The current cap reaches 340 living villagers and reserved births, even if thousands of different villagers live over the centuries.
+
+On one H100 80 GB with Qwen3 8B and concurrency 64, a synthetic month at 300 villagers took 8.50 seconds. Repeating that month for 1,000 years would use about 1.2 GB for archives and 16.2 GB for HTML. The model cache and Python environment used about 25 GiB together. Allow extra space for installer caches, logs, temporary files and growing history, especially ancestors and buildings. Check `df -h .` and `du -sh runs/*/server` periodically.
+
+For the smallest transfer, add `--archive-only` to the simulation command with either `overnight.py` or `run.py server`. This keeps the monthly archives and resume state and skips all HTML generation. Existing chapters stay unchanged. Copy the server directory to your Mac and use the replay command below to generate the HTML there without a GPU.
+
 ## Start a detached overnight job
 
 Use a dedicated Pod. The following command **requests a stop of the whole Pod** on completion, extinction, error or timeout. It uses the [Pod's own environment variables](https://docs.runpod.io/pods/templates/environment-variables). Never paste a personal API key into the project. Verify that both variables exist and the path is on the persistent volume before starting.
@@ -54,6 +62,9 @@ Check for actual month progress before disconnecting. Use Ctrl+C to exit `tail`.
 - For an existing loopback vLLM service with Qwen3 8B, use launcher option 6 or `python3 run.py server --seed 42 --until 300`. This path has no timer or Pod control. The default [structured output](https://docs.vllm.ai/en/stable/features/structured_outputs/) schema enforces legal decisions. Thinking is disabled. No Codex or paid API fallback is used.
 
 ## Download and watch
+
+- **Watch on a Mac** by copying `runs/42/server/watch/` with its index and all chapter files. Open `index.html` in a browser. For a single chapter, just take its `year-*.html` file. No model files or Python are needed for these HTML files.
+- **Rebuild or continue** by copying the whole `runs/42/server/` directory, including `world.json`, all numbered `.json.gz` files starting with `000000.json.gz`, and any pending decisions. Use this option for archive-only runs. Replace 42 with your seed.
 
 Each five-year chapter is offline HTML with its own ledger, memories and playback controls. A normal finish includes the final partial chapter. After a timeout, resume or rebuild the last partial chapter from the monthly archives without inference. Keep the **entire** server directory for recovery, including compressed monthly files and any pending decisions.
 
