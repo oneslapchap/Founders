@@ -188,7 +188,7 @@ def saved_experiments(*, gpu=False):
 
 
 def gpu_menu():
-    concurrency = os.environ.get("FOUNDERS_CONCURRENCY") or "256"
+    concurrency = os.environ.get("FOUNDERS_CONCURRENCY") or "64"
     while True:
         print(f"""
   1   New GPU simulation · first unused seed
