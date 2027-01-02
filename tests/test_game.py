@@ -54,6 +54,44 @@ class Game(unittest.TestCase):
             l,r=[request(w,w["agents"][i]) for w in (a,b)]
             self.assertNotEqual(l.pop("model"),r.pop("model"))
             self.assertEqual(l,r)
+    def test_smol_recall_is_personal_and_bounded(self):
+        w = new_world()
+        w["calendar"] = "month"
+        a, b = w["agents"]
+        b["memory"] = ["Year 1 · Jan private123"]
+        a["memory"] = ["Year 1 · Jan grew 2, Bea gave you 1, ate",
+                       "Year 1 · Feb child due Year 2 · Feb, ate",
+                       "Year 1 · Mar went hungry",
+                       "Year 1 · Apr grew 3, ate",
+                       "Year 1 · May Finn attacked for 2, ate"]
+        a["memory"] += [f"recent-{n}" for n in range(4)]
+        prompt = request(w,a)["messages"][1]["content"]
+        for fact in ("Bea gave you 1", "child due Year 2", "went hungry", "recent-0", "recent-3"):
+            self.assertIn(fact, prompt)
+        for fact in ("private123", "grew 3", "Finn attacked"):
+            self.assertNotIn(fact, prompt)
+        legacy = request(w,a,recall=0)
+        self.assertNotIn("recall",legacy)
+        self.assertNotIn("recent-1",legacy["messages"][1]["content"])
+
+    def test_partial_smol_month_keeps_original_memory_rules(self):
+        w = new_world()
+        w["calendar"] = "month"
+        def reply(req):
+            return dict(agent=req["agent"], model=req["model"],
+                        raw=json.dumps(dict(action="farm",family="no")), ms=1)
+        with tempfile.TemporaryDirectory() as tmp, patch("run.Engine") as engine:
+            folder = Path(tmp)
+            engine.return_value.decide.side_effect = reply
+            req = request(w,w["agents"][1],recall=0)
+            run.store_decision(req,reply(req),folder/"d001-a02.json")
+            old = run.parallel_turn(w,folder,0,2,1)
+            self.assertTrue(all("recall" not in d["request"] for d in old))
+            w = resolve(w,old)
+            new = run.parallel_turn(w,folder,0,2,1)
+            self.assertTrue(all(d["request"]["recall"] == 1 for d in new))
+            report.validated_frames(resolve(w,new))
+
     def test_private(self):
         w=new_world()
         w["agents"][1]["memory"]=["private123"]

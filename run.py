@@ -72,6 +72,7 @@ def parallel_turn(w,folder,civic,workers,threads=None,cache=None):
     living=[a for a in w["agents"] if a["alive"]]
     results={}
     pending=[]
+    recall=None
     for a in living:
         path=folder/("d%03d-a%02d.json"%(w["day"],a["id"]))
         if path.exists():
@@ -79,7 +80,8 @@ def parallel_turn(w,folder,civic,workers,threads=None,cache=None):
             # A later villager may have finished first during an interrupted turn.
             if not results:
                 civic=d["request"].get("civic",0)
-            validate(request(w,a,civic=civic),d)
+                recall=d["request"].get("recall",0)
+            validate(request(w,a,civic=civic,recall=recall),d)
             results[a["id"]]=d
         else:
             pending.append((a,path))
@@ -93,7 +95,7 @@ def parallel_turn(w,folder,civic,workers,threads=None,cache=None):
     stop=Event()
     bootstrap=Lock()
     def collect(a,path):
-        req=request(w,a,civic=civic)
+        req=request(w,a,civic=civic,recall=recall)
         print(simtime.date(w,w["day"])+f" | {w['lineup']} | {a['name']}",flush=True)
         if w["lineup"]=="smol":
             stores=folder/"models"

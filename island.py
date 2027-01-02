@@ -2,6 +2,7 @@
 import copy
 import json
 import random
+import re
 
 import simtime
 import bonds
@@ -133,7 +134,41 @@ def valid_reply(req, decoded):
                     isinstance(decoded[k],str) and 0<len(decoded[k].strip())<=500 for k,v in props.items()))
 
 
-def request(w, a, *, civic=False):
+def smol_memory(a, other, mate):
+    """Four recent summaries and one dated fact per relevant older topic."""
+    history = a["memory"]
+    if not history:
+        return "No prior events."
+    recent = " / ".join(m[:100] for m in history[-4:])
+    people = {person["name"] for person in (other, mate) if person}
+    facts = {}
+    for entry in reversed(history[:-4]):
+        match = re.match(r"(Year \d+ · \w+) (.+)", entry)
+        if not match:
+            continue
+        date, summary = match.groups()
+        for event in summary.split(", "):
+            if people.intersection(event.split()):
+                topic = "person"
+            elif "went hungry" in event or event.startswith("fed by "):
+                topic = "food"
+            elif event.startswith("child due "):
+                topic = "family"
+            elif any(word in event for word in ("gave you", "from you", "attacked", "raided you", "friend", "grudge")):
+                topic = "social"
+            else:
+                continue
+            facts.setdefault(topic, f"{date} {event}"[:90])
+        if len(facts) == 4:
+            break
+    priority = ("person", "food", "family", "social")
+    older = [facts[key] for key in priority if key in facts][:3]
+    if not older:
+        return recent
+    return "Earlier: " + " / ".join(older) + ". Recent: " + recent
+
+
+def request(w, a, *, civic=False, recall=None):
     """No other villager's hidden messages, random state or pending move enters this prompt."""
     if civic>=2:
         w=dict(w,seasonal_events=True,social_events=civic>=3,survival_rules=civic>=4)
@@ -203,8 +238,17 @@ def request(w, a, *, civic=False):
     seen = ("%s has %d meals, missed %d." % (other["name"], other["food"], other["missed"])
             if other else "You are alone.")
     large = w["lineup"] in LARGE_MODES
-    history = 7 if large else 2
-    past = " / ".join(m[:155] for m in a["memory"][-history:]) or "No prior events."
+    monthly_smol = w["lineup"] == "smol" and w.get("calendar") == "month"
+    if recall is None:
+        recall = int(monthly_smol)
+    if recall == 1 and monthly_smol:
+        extra["recall"] = 1
+        past = smol_memory(a, other, mate)
+    elif recall == 0:
+        history = 7 if large else 2
+        past = " / ".join(m[:155] for m in a["memory"][-history:]) or "No prior events."
+    else:
+        raise ValueError("Unknown memory rules")
     annual = "calendar" in w
     unit = w.get("calendar","day")
     monthly = unit=="month"
@@ -289,12 +333,13 @@ def resolve(w, decisions):
         raise ValueError("A model response is missing.")
     # The first saved decision fixes the rules for this whole turn, including replays.
     civic=decisions[0]["request"].get("civic",0)
+    recall=decisions[0]["request"].get("recall",0)
     if civic not in (0,1,2,3,4):
         raise ValueError("Unknown work rules")
     if civic>=2:
         w=dict(w,seasonal_events=True,social_events=civic>=3,survival_rules=civic>=4)
     for a, d in zip(living, decisions):
-        if d["request"] != request(w, a, civic=civic) or d["action"] not in d["request"]["choices"]:
+        if d["request"] != request(w, a, civic=civic, recall=recall) or d["action"] not in d["request"]["choices"]:
             raise ValueError("Invalid choice or stale turn.")
         decoded=json.loads(d["raw"])
         if not valid_reply(d["request"],decoded) or decoded["action"]!=d["action"]:

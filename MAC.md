@@ -60,7 +60,7 @@ Choose **1**, then enter the total years. Try **2** first. The launcher opens th
 caffeinate -i python3 -B run.py smol --years 2
 ```
 
-SmolLM runs locally without an API key. Founders uses the installed `smollm:135m` model or downloads it on first use. Each villager gets separate files and a private Ollama process. Founders runs up to eight villagers in parallel with one inference thread each. Founders keeps up to one private server per worker ready for the next turn. Each request includes only the last two personal memories alongside the current game state. To reduce load, use `python3 -B run.py smol --years 2 --workers 2 --threads 2`. Set `--workers 1` for sequential decisions. You can change both settings when resuming.
+SmolLM runs locally without an API key. Founders uses the installed `smollm:135m` model or downloads it on first use. Each villager gets separate files and a private Ollama process. Founders runs up to eight villagers in parallel with one inference thread each. Founders keeps up to one private server per worker ready for the next turn. To reduce load, use `python3 -B run.py smol --years 2 --workers 2 --threads 2`. Set `--workers 1` for sequential decisions. You can change both settings when resuming.
 
 Allow **92 MB of additional disk space per villager** who takes a turn, starting at **184 MB per experiment** for Pip and Bea. During a run the copies live under `runs/<seed>/smol/models/`. Watch free disk space as the village grows. The standalone `runs/<seed>/smol/replay.html` works without those files.
 
@@ -138,7 +138,8 @@ For example, resume option 3 on seed 42 through year 100 with `python3 run.py co
 
 ## Game rules
 
-- Both islands begin with two adults aged 20 and nine meals each. Every living villager receives one decision request per turn with the same rules, their trait, two recent memories, public conditions and one neighbor. The game selects targets. The AI selects from legal actions.
+- Both islands begin with two adults aged 20 and nine meals each. Every living villager receives one decision request per turn with the same rules, their trait, personal memories, public conditions and one neighbor. The game selects targets. The AI selects from legal actions.
+- In monthly SmolLM runs, each villager sees the last four personal summaries and up to three older events. Founders looks for interactions with the current neighbor or partner, hunger or help with food, expected children and other social events. Resuming finishes a partially saved month with its original memory rules. Legacy annual runs retain two recent summaries.
 - [Settlement rules and camera controls](MECHANICS.md) cover woodcutting, combat, specialist jobs, markets, territory, diplomacy, weather, granaries, cattle, research, elections and migration. Click a settlement flag in the replay for its current resources and agreements.
 - Farms normally yield two meals. Bad weather in years 4–9 of each ten-year well cycle stops ordinary crops unless a well, irrigation or a bridge protects the crop. Parents with two or fewer meals and adults who missed dinner prioritize farming and foraging when able. See [food rules](MECHANICS.md). The shared well needs 1.5 times the cycle's initial population in work, rounded up. It takes effect the next turn and resets each cycle.
 - Eligible adults have at least four meals each, fewer than three dependent children and no pending child. They are paired by a seeded shuffle. Each can vote yes or no separately from the work decision. Two yes votes cost one meal each. One year later a child joins with those two meals if either parent survives. There is no immigration. This is an abstract population game with no ancestry exclusions.
