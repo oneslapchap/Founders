@@ -8,6 +8,21 @@ import run
 
 
 class Launcher(TestCase):
+    def test_quick_edit_only_disabled_during_run(self):
+        from unittest.mock import Mock
+        kernel = Mock()
+        def read_mode(handle, pointer):
+            pointer._obj.value = 0xc7
+            return True
+        kernel.GetConsoleMode.side_effect = read_mode
+        restore = launcher.suspend_quick_edit(kernel, 42)
+        kernel.SetConsoleMode.assert_called_once_with(42, 0x87)
+        restore()
+        kernel.SetConsoleMode.assert_called_with(42, 0xc7)
+        kernel.GetConsoleMode.side_effect = None
+        kernel.GetConsoleMode.return_value = False
+        self.assertIsNone(launcher.suspend_quick_edit(kernel, 42))
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

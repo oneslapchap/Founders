@@ -60,6 +60,13 @@ SMOL_WORKERS = 8
 SMOL_THREADS = 1
 
 
+def smol_threads(workers, living):
+    # Use spare cores for small Windows villages without doubling a full pool.
+    if os.name == "nt" and 2 * min(workers, living) <= (os.cpu_count() or 1):
+        return 2
+    return SMOL_THREADS
+
+
 def smol_workers():
     """Keep local capacity settings alongside the runs, outside version control."""
     path = ROOT / "runs" / "smol-workers.txt"
@@ -108,7 +115,6 @@ def parallel_turn(w,folder,civic,workers,threads=None,cache=None):
     bootstrap=Lock()
     def collect(a,path):
         req=request(w,a,civic=civic,recall=recall)
-        print(simtime.date(w,w["day"])+f" | {w['lineup']} | {a['name']}",flush=True)
         if w["lineup"]=="smol":
             stores=folder/"models"
             agent=a["id"]
@@ -124,21 +130,25 @@ def parallel_turn(w,folder,civic,workers,threads=None,cache=None):
                         engine.ensure()
                 else:
                     stack.callback(engine.close)
+                    engine.threads=threads
                 engine.keep_alive="5m" if agent in retain else 0
                 ans=engine.decide(req)
                 if agent in retain:
                     cache[agent]=engine
                     stack.pop_all()
         else:
+            print(simtime.date(w,w["day"])+f" | {w['lineup']} | {a['name']}",flush=True)
             ans=subscription.recover(req,folder/"recovery.log",stop)
         return store_decision(req,ans,path)
 
     jobs=iter(pending)
     active=set()
+    retained=0
     with ThreadPoolExecutor(max_workers=workers) as pool:
         try:
             while True:
-                while len(active)<workers:
+                # A finished job can still occupy a slot with its warm server.
+                while len(active)+retained<workers:
                     job=next(jobs,None)
                     if job is None:
                         break
@@ -149,6 +159,8 @@ def parallel_turn(w,folder,civic,workers,threads=None,cache=None):
                 for future in finished:
                     decision=future.result()
                     results[decision["agent"]]=decision
+                    if decision["agent"] in retain:
+                        retained+=1
         finally:
             stop.set()
             for future in active:
@@ -204,7 +216,7 @@ def simulate(o,cache):
         print(f"Model {w['agents'][0]['model']} · Reasoning {subscription.effort_label(w)}",flush=True)
     if o.mode=="smol":
         workers=getattr(o,"workers",SMOL_WORKERS)
-        print(f"SmolLM · up to {workers} villagers in parallel · {o.threads} threads each",flush=True)
+        print(f"SmolLM · up to {workers} villagers in parallel",flush=True)
     print(f"Replay · {replay_path.as_uri()}",flush=True)
     if o.mode in CODEX_MODES or o.mode in LOCAL_MODELS:
         print("Open runs/latest.html after the first month. Refresh to see progress. Ctrl+C pauses.",flush=True)
@@ -229,7 +241,11 @@ def simulate(o,cache):
         if o.mode in CODEX_MODES:
             decisions=parallel_turn(w,folder,civic,CODEX_WORKERS)
         elif o.mode=="smol":
-            decisions=parallel_turn(w,folder,civic,workers,o.threads,cache)
+            living=sum(a["alive"] for a in w["agents"])
+            threads=smol_threads(workers,living) if getattr(o,"auto_threads",False) else o.threads
+            print(f"{simtime.date(w,w['day'])} | {living} villagers | {threads} thread(s) each",flush=True)
+            started=time.monotonic()
+            decisions=parallel_turn(w,folder,civic,workers,threads,cache)
         else:
             for a in w["agents"]:
                 if not a["alive"]: continue
@@ -281,6 +297,8 @@ def simulate(o,cache):
                 storage.cleanup(folder,retired)
         if live:
             live.publish(w)
+        if o.mode=="smol":
+            print(f"Saved {w['done']}/{target} · {time.monotonic()-started:.1f}s",flush=True)
         if w["done"] < target:
             continue_village(w)
     return w
@@ -306,11 +324,12 @@ def main():
     duration.add_argument("--years","--days", type=int, help="Start a fresh village for this many years, using the first unused seed")
     parser.add_argument("--resume", action="store_true", help="Require a saved experiment for this mode and seed")
     duration.add_argument("--replay-only", action="store_true", help="Rebuild the saved replay without model calls")
-    parser.add_argument("--threads",type=int,help="Inference threads per local model (Smol 1, others 4)")
+    parser.add_argument("--threads",type=int,help="Inference threads per local model (Windows Smol auto 1–2, other Smol 1, others 4)")
     parser.add_argument("--workers",type=int,help="Concurrent Smol villagers (1–16, overrides runs/smol-workers.txt, default 8)")
     parser.add_argument("--paid",action="store_true")
     parser.add_argument("--max-calls",type=int,default=10000)
     o=parser.parse_args()
+    o.auto_threads=o.mode=="smol" and o.threads is None
     if o.threads is None:
         o.threads=SMOL_THREADS if o.mode=="smol" else 4
     if o.workers is None:

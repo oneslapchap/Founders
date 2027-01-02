@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import tempfile
+import time
 from threading import Barrier
 from argparse import Namespace
 from pathlib import Path
@@ -13,6 +14,12 @@ from island import SMOL, QWEN32
 
 
 class LocalServers(TestCase):
+    def test_windows_threads_follow_active_workers(self):
+        with patch("run.os.name","nt"), patch("run.os.cpu_count",return_value=6):
+            self.assertEqual(run.smol_threads(16, 3), 2)
+            self.assertEqual(run.smol_threads(16, 4), 1)
+            self.assertEqual(run.smol_threads(2, 10), 2)
+
     def test_smol_private_models(self):
         events = []
         class Server:
@@ -64,6 +71,9 @@ class LocalServers(TestCase):
 
             def decide(self, req):
                 test.assertEqual(req["agent"], self.agent)
+                if self.agent == 1 and world["day"] == 1:
+                    # Let a retained server finish before the first slot is free.
+                    time.sleep(.15)
                 reply = {k:v.get("enum", ["Hello"])[0]
                          for k,v in run.decision_schema(req)["properties"].items()}
                 return dict(agent=self.agent, model=SMOL, raw=json.dumps(reply))
@@ -129,6 +139,7 @@ class LocalServers(TestCase):
                     run.main()
                 opts = simulate.call_args.args[0]
                 self.assertEqual((opts.workers, opts.threads), expected)
+                self.assertEqual(opts.auto_threads, "--threads" not in args)
 
     def test_machine_worker_count_and_override(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \

@@ -62,6 +62,17 @@ def play(mode):
     launch(mode,seed,years)
 
 
+def suspend_quick_edit(kernel, handle):
+    """Prevent mouse selection in classic Windows consoles from blocking output."""
+    import ctypes
+    mode = ctypes.c_uint()
+    quick_edit, extended = 0x40, 0x80
+    if kernel.GetConsoleMode(handle, ctypes.byref(mode)) and mode.value & quick_edit:
+        if kernel.SetConsoleMode(handle, (mode.value | extended) & ~quick_edit):
+            return lambda: kernel.SetConsoleMode(handle, mode.value | extended)
+    return None
+
+
 def launch(mode,seed,years,saved=None):
     folder = RUNS / str(seed) / mode
     cmd = [sys.executable, "-B", "run.py", mode]
@@ -73,6 +84,11 @@ def launch(mode,seed,years,saved=None):
         cmd = ["caffeinate", "-i", *cmd]
     if os.name == "nt":
         import ctypes
+        import msvcrt
+        restore = None
+        if sys.stdin and sys.stdin.isatty():
+            handle = ctypes.c_void_p(msvcrt.get_osfhandle(sys.stdin.fileno()))
+            restore = suspend_quick_edit(ctypes.windll.kernel32, handle)
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
     try:
         try:
@@ -85,6 +101,8 @@ def launch(mode,seed,years,saved=None):
     finally:
         if os.name == "nt":
             ctypes.windll.kernel32.SetThreadExecutionState(0x80000000)
+            if restore:
+                restore()
     show(folder / "replay.html")
 
 
