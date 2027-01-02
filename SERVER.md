@@ -25,9 +25,9 @@ uv pip install vllm --torch-backend=auto
 .venv/bin/vllm --version
 ```
 
-## Ubuntu desktop launcher
+## Ubuntu launcher
 
-After setup, run `bash Start-Linux.sh --install` once from the project directory. Double-click **Founders GPU** on the desktop. If your desktop asks, allow launching. Reinstall the shortcut if you move the checkout.
+After setup, run `bash Start-Linux.sh --install` once in the Founders folder. Double-click **Founders GPU** in that same folder. If prompted, allow launching. Repeat the install command if you move the folder.
 
 Press **Enter** to start or resume seed 42 through year 1000 with Qwen3 8B, concurrency 64, a 48-hour limit and archive-only saving. **M** opens the regular menu and **Q** exits. The USD 1.39 hourly rate is an example for estimates only. The launcher never stops the rented machine.
 

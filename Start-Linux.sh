@@ -3,12 +3,7 @@ set -eu
 cd -- "$(dirname -- "$0")"
 
 if [[ ${1:-} == --install ]]; then
-    desktop="$HOME/Desktop"
-    if command -v xdg-user-dir >/dev/null; then
-        desktop=$(xdg-user-dir DESKTOP)
-    fi
-    mkdir -p "$desktop"
-    shortcut="$desktop/Founders GPU.desktop"
+    shortcut="$PWD/Founders GPU.desktop"
     cat > "$shortcut" <<ENTRY
 [Desktop Entry]
 Type=Application
