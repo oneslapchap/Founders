@@ -64,9 +64,8 @@ def store_decision(a,req,ans,path):
     save(path,d)
     reply=json.loads(d["raw"])
     if "say" in reply:
-        line="".join(ch if ch.isprintable() else " " for ch in reply["say"])
         vote=" · War vote "+reply["formation"] if "formation" in reply else ""
-        print(f'  {a["name"]} · {d["action"]}{vote} · "{line}"',flush=True)
+        print(f'  {a["name"]} · {d["action"]}{vote}',flush=True)
     return d
 
 
