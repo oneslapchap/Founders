@@ -4,7 +4,7 @@ from pathlib import Path
 from contextlib import closing, ExitStack, nullcontext
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from threading import Event, Lock
-from engines import Engine, manifest_path, installed_models
+from engines import Engine, TemporaryOllamaError, manifest_path, installed_models
 import storage
 import subscription
 import chronicle
@@ -113,29 +113,44 @@ def parallel_turn(w,folder,civic,workers,threads=None,cache=None):
         retain={a["id"] for a,_ in pending[-workers:]}
     stop=Event()
     bootstrap=Lock()
+    def local_decision(req):
+        # Close a failed server before retrying with the same private store.
+        stores=folder/"models"
+        agent=req["agent"]
+        with ExitStack() as stack:
+            engine=cache.pop(agent,None) if cache is not None else None
+            if engine is None:
+                manifest=manifest_path(req["model"])
+                ready=any((root/manifest).is_file() for root in (stores/"template",installed_models(req["model"])))
+                # Serialize first-time download only.
+                with nullcontext() if ready else bootstrap:
+                    engine=Engine(threads,agent,stores,req["model"])
+                    stack.callback(engine.close)
+                    engine.ensure()
+            else:
+                stack.callback(engine.close)
+                engine.threads=threads
+            engine.keep_alive="5m" if agent in retain else 0
+            ans=engine.decide(req)
+            if agent in retain:
+                cache[agent]=engine
+                stack.pop_all()
+        return ans
+
     def collect(a,path):
         req=request(w,a,civic=civic,recall=recall)
         if w["lineup"]=="smol":
-            stores=folder/"models"
-            agent=a["id"]
-            with ExitStack() as stack:
-                engine=cache.pop(agent,None) if cache is not None else None
-                if engine is None:
-                    manifest=manifest_path(req["model"])
-                    ready=any((root/manifest).is_file() for root in (stores/"template",installed_models(req["model"])))
-                    # Serialize first-time download only.
-                    with nullcontext() if ready else bootstrap:
-                        engine=Engine(threads,agent,stores,req["model"])
-                        stack.callback(engine.close)
-                        engine.ensure()
-                else:
-                    stack.callback(engine.close)
-                    engine.threads=threads
-                engine.keep_alive="5m" if agent in retain else 0
-                ans=engine.decide(req)
-                if agent in retain:
-                    cache[agent]=engine
-                    stack.pop_all()
+            for attempt in range(3):
+                try:
+                    ans=local_decision(req)
+                    break
+                except TemporaryOllamaError as error:
+                    if attempt==2:
+                        raise RuntimeError(f"{error}. Villager {a['id']} paused after 3 attempts. Resume from saved experiments.") from error
+                    delay=2**attempt
+                    print(f"{error}. Restarting villager {a['id']} in {delay}s (attempt {attempt+2}/3).",flush=True)
+                    if stop.wait(delay):
+                        raise RuntimeError("Turn paused") from error
         else:
             print(simtime.date(w,w["day"])+f" | {w['lineup']} | {a['name']}",flush=True)
             ans=subscription.recover(req,folder/"recovery.log",stop)

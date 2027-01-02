@@ -1,5 +1,6 @@
 """One dedicated Ollama server per agent, fresh message list for every decision."""
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,10 @@ import urllib.request
 from island import LOCAL_MODELS, SMOL, QWEN32, schema as decision_schema
 
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+class TemporaryOllamaError(RuntimeError):
+    """The private server or its runner failed during a request."""
 
 
 def executable():
@@ -137,7 +142,10 @@ class Engine:
         self.threads = threads
         self.port = local_port()
         self.base = "http://127.0.0.1:%s" % self.port
+        # Each private runner would otherwise cache many previous prompts
+        # (up to 8 GiB each on Windows). The game supplies its own memory.
         self.env = dict(os.environ, OLLAMA_HOST="127.0.0.1:%d" % self.port,
+                        LLAMA_ARG_CACHE_RAM="0",
                         OLLAMA_MODELS=str(self.store.resolve()),
                         OLLAMA_MAX_LOADED_MODELS="1", OLLAMA_NUM_PARALLEL="1",
                         OLLAMA_NO_CLOUD="1", OLLAMA_NOPRUNE="1",
@@ -172,7 +180,12 @@ class Engine:
             with LOCAL.open(req, timeout=timeout) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
-            raise RuntimeError("Ollama %s: %s" % (error.code, error.read(450).decode(errors="replace"))) from error
+            with error:
+                if 500 <= error.code < 600:
+                    raise TemporaryOllamaError(f"Ollama HTTP {error.code}") from error
+                raise RuntimeError("Ollama %s: %s" % (error.code, error.read(450).decode(errors="replace"))) from error
+        except (OSError, http.client.IncompleteRead, json.JSONDecodeError) as error:
+            raise TemporaryOllamaError(f"Ollama connection failed ({type(error).__name__})") from error
 
     def ensure(self):
         if self.model in {m["name"] for m in self.api("tags")["models"]}:

@@ -71,6 +71,13 @@ Intel Mac mini running Windows | Two founders per experiment
    Each Saved line shows completed turns, target turns and elapsed turn time.
    Refresh the replay page to see the latest saved month.
 
+   Founders disables the extra RAM cache of old prompts in its private Ollama
+   runners. Each villager still gets their own saved memory and model files.
+   If a SmolLM connection drops or Ollama returns a server error, Founders
+   restarts only that villager's server and retries up to twice. If it still
+   fails, choose 4 and continue the saved experiment after checking the logs.
+   Decisions already saved for that month are reused.
+
    Windows folder junctions let you keep the checkout on C and store data
    on an external NTFS drive. For a fresh checkout with no runs or logs,
    run these commands from the project folder in Command Prompt, adjusting

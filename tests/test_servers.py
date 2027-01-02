@@ -131,6 +131,55 @@ class LocalServers(TestCase):
             self.assertCountEqual(opened, [(1,2),(2,2),(3,2),(4,2),(1,3)])
             self.assertEqual(len(closed), 5)
 
+    def test_ollama_server_errors_are_transient(self):
+        import engines
+        import urllib.error
+        engine = engines.Engine.__new__(engines.Engine)
+        engine.base = "http://127.0.0.1:1234"
+        for code in (400, 500, 503):
+            error = urllib.error.HTTPError(engine.base, code, "error", {}, io.BytesIO(b"EOF"))
+            with patch.object(engines.LOCAL, "open", side_effect=error), self.assertRaises(RuntimeError) as caught:
+                engine.api("chat", {})
+            self.assertEqual(isinstance(caught.exception, engines.TemporaryOllamaError), code >= 500)
+
+    def test_retry_only_failed_villager_and_limit_restarts(self):
+        world = run.new_world(2, lineup="smol")
+        calls = []
+        closed = []
+        cache = {}
+
+        class Server:
+            def __init__(self, threads, agent, stores, model):
+                self.agent = agent
+
+            def ensure(self):
+                pass
+
+            def decide(self, req):
+                calls.append(req)
+                if self.agent == 2 and len(calls) <= 4:
+                    raise run.TemporaryOllamaError("Ollama HTTP 500")
+                reply = {k:v.get("enum", ["Hello"])[0]
+                         for k,v in run.decision_schema(req)["properties"].items()}
+                return dict(agent=self.agent, model=SMOL, raw=json.dumps(reply))
+
+            def close(self):
+                closed.append(self.agent)
+
+        with tempfile.TemporaryDirectory() as tmp, patch("run.Engine", Server), patch("run.Event") as event:
+            event.return_value.wait.return_value = False
+            folder = Path(tmp)
+            with self.assertRaisesRegex(RuntimeError, "3 attempts"):
+                run.parallel_turn(world, folder, 0, 1, 1, cache)
+            self.assertEqual(closed, [1,2,2,2])
+            self.assertEqual(event.return_value.wait.call_count, 2)
+            self.assertFalse(cache)
+            results = run.parallel_turn(world, folder, 0, 1, 1, cache)
+            self.assertEqual([d["agent"] for d in results], [1,2])
+            self.assertEqual([r["agent"] for r in calls], [1,2,2,2,2])
+            self.assertEqual(calls[1:], [calls[1]]*4)
+            run.close_servers(cache, list(cache))
+
     def test_local_cli_defaults(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
                 patch("run.run") as simulate, patch("report.render"):
@@ -197,6 +246,7 @@ class LocalServers(TestCase):
                 popen.return_value.poll.return_value = None
                 def start(agent):
                     engines.Engine(4, agent, root / "stores")
+                    self.assertEqual(popen.call_args.kwargs["env"]["LLAMA_ARG_CACHE_RAM"], "0")
                     return Path(popen.call_args.kwargs["env"]["OLLAMA_MODELS"]) / blob
 
                 first, second = start(1), start(2)
