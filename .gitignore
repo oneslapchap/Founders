@@ -24,3 +24,5 @@ models/
 *.zip
 .idea/
 .vscode/
+
+.hf-cache/

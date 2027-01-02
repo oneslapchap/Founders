@@ -165,7 +165,7 @@ def store_decision(req,ans,path):
     return d
 
 
-def parallel_turn(w,folder,civic,workers,threads=None,cache=None,pool_limits=None):
+def parallel_turn(w,folder,civic,workers,threads=None,cache=None,pool_limits=None,server=None):
     """Collect independent decisions from the same world, then resolve in ID order."""
     living=[a for a in w["agents"] if a["alive"]]
     results={}
@@ -222,7 +222,9 @@ def parallel_turn(w,folder,civic,workers,threads=None,cache=None,pool_limits=Non
 
     def collect(a,path):
         req=request(w,a,civic=civic,recall=recall)
-        if w["lineup"]=="smol":
+        if w["lineup"]=="server":
+            ans=server.decide(req,stop)
+        elif w["lineup"]=="smol":
             for attempt in range(3):
                 try:
                     ans=local_decision(req)
@@ -437,7 +439,7 @@ def main():
     parser.add_argument("mode",choices=[*MODELS, "compare"])
     parser.add_argument("--seed",type=int,default=42)
     duration = parser.add_mutually_exclusive_group()
-    duration.add_argument("--until", type=int, default=DAYS, help="Absolute target year (default 100)")
+    duration.add_argument("--until", type=int, default=None, help="Absolute target year (server 300, others 100)")
     duration.add_argument("--years","--days", type=int, help="Start a fresh village for this many years, using the first unused seed")
     parser.add_argument("--resume", action="store_true", help="Require a saved experiment for this mode and seed")
     duration.add_argument("--replay-only", action="store_true", help="Rebuild the saved replay without model calls")
@@ -445,7 +447,25 @@ def main():
     parser.add_argument("--workers",type=int,help="Concurrent Smol villagers (1–16, overrides runs/smol-workers.txt, default 8)")
     parser.add_argument("--paid",action="store_true")
     parser.add_argument("--max-calls",type=int,default=10000)
+    gpu=parser.add_argument_group("server · local vLLM on port 8000")
+    gpu.add_argument("--model", default=None, choices=["Qwen/Qwen3-"+size+"B" for size in ("4","8","14","32")])
+    gpu.add_argument("--concurrency", type=int, default=64)
+    gpu.add_argument("--hourly", type=float, default=1.39, help="Estimated GPU USD per hour")
+    gpu.add_argument("--benchmark", action="store_true")
     o=parser.parse_args()
+    if o.until is None:
+        o.until=300 if o.mode=="server" else DAYS
+    if o.mode=="server":
+        import math
+        if not (1<=o.concurrency<=256 and math.isfinite(o.hourly) and o.hourly>=0):
+            parser.error("Use concurrency 1–256 and a finite nonnegative hourly rate")
+        if o.benchmark:
+            if o.resume or o.replay_only or o.years is not None or o.until<1:
+                parser.error("Benchmark with --until YEARS only")
+            from server import benchmark
+            return benchmark(o, ROOT/"runs")
+    elif o.benchmark or o.model or o.concurrency!=64 or o.hourly!=1.39:
+        parser.error("GPU options require server mode")
     o.auto_threads=o.mode=="smol" and o.threads is None
     if o.threads is None:
         o.threads=SMOL_THREADS if o.mode=="smol" else 4
@@ -493,6 +513,9 @@ def main():
             state=folder/o.mode/"world.json"
             if (o.resume or o.replay_only) and not state.is_file():
                 parser.error("No saved experiment for this mode and seed")
+            if o.mode=="server":
+                from server import simulate as serve
+                return serve(o,folder/o.mode)
             if o.replay_only:
                 from report import render
                 saved=json.loads(state.read_text(encoding="utf-8"))

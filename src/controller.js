@@ -4,7 +4,8 @@
   const replay=window.CRUMB_RECORDING, draw=window.createWorld($('island'));
   const sound=window.createSound();
   const effort=replay[0].reasoning_effort===undefined?'CLI default (unrecorded)':replay[0].reasoning_effort||'CLI default';
-  const model=t=>replay[0].lineup.startsWith('codex')?'Codex · '+escape(t)+' · Reasoning '+escape(effort):t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M'?'Qwen3 · 32B':t==='smollm:135m'?'SmolLM · 135M':t==='qwen3:8b'?'Qwen3 · 8B':t==='qwen3:0.6b'?'Qwen3 · 0.6B':t==='qwen3:4b'?'Qwen3 · 4B':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
+  const offset=replay[0].done;
+  const model=t=>replay[0].lineup==="server"?escape(t):replay[0].lineup.startsWith('codex')?'Codex · '+escape(t)+' · Reasoning '+escape(effort):t==='fixture'?'Demo':t==='gpt-6-luna'?'GPT-6 Luna':t==='hf.co/unsloth/Qwen3-32B-GGUF:UD-IQ2_M'?'Qwen3 · 32B':t==='smollm:135m'?'SmolLM · 135M':t==='qwen3:8b'?'Qwen3 · 8B':t==='qwen3:0.6b'?'Qwen3 · 0.6B':t==='qwen3:4b'?'Qwen3 · 4B':t==='qwen3:14b'?'Qwen3 · 14B':'SmolLM2 · 360M';
   const move={station:'Station',rail:'Railway',airport:'Airport',road:'Road',stable:'Stable',garage:'Garage',crossing:'River bridge',befriend:'Befriend',forgive:'Forgive',
     voyage:'Set sail',invent:'Invent',hunt:'Hunt',temple:'Temple',festival:'Festival',revolt:'Revolt',serve:'Sentence',escape:'Escape',wall:'Wall',catapult:'Catapult',tower:'Siege tower',rebuild:'Rebuild',ask:'Ask',wait:'Wait',raid:'Raid',farm:'Farm',give:'Give',steal:'Steal',build:'Well',
     house:'House',townhouse:'Townhouse',clinic:'Clinic',school:'School',workshop:'Workshop',bakery:'Bakery',
@@ -54,12 +55,12 @@
   function climate(){
     const n=day(),dry=n%10>=4;
     $('day').textContent=date(n);
-    $('duration').textContent=monthly?' / '+date(replay.length-1,true):' of '+(replay.length-1);
+    $('duration').textContent=monthly?' / '+date(offset+replay.length-1,true):' of '+(replay.length-1);
     $('weather').innerHTML=w.camps?I(weatherIcon(n))+weather(n):I(dry?'dry':'sun')+(dry?'Drought':'Fertile');
     $('days').classList.toggle('long',n>90);
     $('days').innerHTML=Array.from({length:10},(_,i)=>{
       const d=10*Math.floor((n-1)/10)+i+1,drought=d%10>=4;
-      if(d>=replay.length)return '';
+      if(d>=offset+replay.length)return '';
       return '<div class="tick '+(drought?'dry ':'')+(d===n?'now':d<n?'past':'')+'">'+I(w.camps?weatherIcon(d):drought?'dry':'sun')+d+'</div>';
     }).join('');
   }
@@ -95,7 +96,7 @@
   const story=window.createStory(replay,i=>{
     center();seek(i+.08);play(replay.length-1);
   });
-  window.createArchive({$,open,replay,story,escape,team,paint,colors,year:()=>day()});
+  window.createArchive({$,open,replay,story,escape,team,paint,colors,year:()=>Math.max(1,day()-offset)});
   function toggleStory(){
     if(story.enabled)story.director(false);
     else {center();story.director(true);}
@@ -113,7 +114,7 @@
     $('mode').classList.toggle('replay',!!replay);
     $('restart').querySelector('span').textContent=replay?'Restart':'New run';
     $('alive').textContent=alive+' alive · Gen '+Math.max(...w.agents.map(a=>a.generation));
-    const pops=[w.initial,...w.log.map(d=>d.population)], high=Math.max(4,...pops);
+    const pops=[offset?replay[0].agents.filter(a=>a.alive).length:w.initial,...w.log.map(d=>d.population)], high=Math.max(4,...pops);
     $('trend').innerHTML='<polyline stroke="#247b65" stroke-width="2" fill="none" points="'+pops.map((n,i)=>(i*300/Math.max(1,replay.length-1))+','+(28-26*n/high)).join(' ')+'"/>';
     $('trend').setAttribute('aria-label','Population '+alive+' peak '+Math.max(...pops));
     $('camps').hidden=!w.camps;
@@ -149,9 +150,9 @@
       $('recap').scrollTop=0;
       $('events').innerHTML=events.map(s=>'<div>'+escape(s)+'</div>').join('');
     }else{
-      $('events').textContent='Drought starts in '+(monthly?'year':unit)+' 4. The shared well needs '+w.needed+' units of work. Two missed dinners in a row are fatal.';
+      $('events').textContent=offset?'Chapter starts after '+date(offset)+'. Choose Next month to continue.':'Drought starts in '+(monthly?'year':unit)+' 4. The shared well needs '+w.needed+' units of work. Two missed dinners in a row are fatal.';
     }
-    $('ledger').textContent=w.done?'View '+w.agents.reduce((n,a)=>n+a.calls,0)+' decisions':'Meet the models';
+    $('ledger').textContent=w.done?'View '+w.log.reduce((n,r)=>n+r.decisions.length,0)+' decisions':'Meet the models';
     idle={...w,displayTick:day(),forecast:row?.forecast||w.forecast,dry:!!row?.dry};
   }
   function inspect(id){
@@ -170,7 +171,7 @@
         const d=r.decisions.find(x=>x.request.agent===a.id);
         return '<details '+(!i?'open':'')+'><summary>'+date(r.day)+' · '+move[d.action]+' · '+Math.round(d.ms)+' ms</summary>'+
           (JSON.parse(d.raw).say?'<p>“'+escape(JSON.parse(d.raw).say)+'”</p>':'')+
-          '<p>'+escape(a.memory[r.day-a.born])+'</p><strong>Recorded reply</strong><pre>'+escape(d.raw)+'</pre>'+
+          '<p>'+escape(a.memory[r.day-Math.max(a.born,offset+1)])+'</p><strong>Recorded reply</strong><pre>'+escape(d.raw)+'</pre>'+
           '<strong>Input sent to '+escape(a.name)+'</strong><p>'+escape(d.request.messages[0].content)+'</p><p>'+escape(d.request.messages[1].content)+'</p>'+
           '<p>'+escape(d.version)+' · Server '+(d.pid||'—')+' · Request '+escape(d.call)+' · '+(d.out_tokens==null?'usage unavailable':d.out_tokens+' output tokens')+'</p></details>';
       }).join(''):'<p>Choose Next '+unit+' to see this villager’s first move. Each agent receives its own recent memories.</p>'));
@@ -241,7 +242,7 @@
   function step(){
     story.setMontage(false);
     if(w.over)reset();
-    else play(w.done+1);
+    else play(w.done-offset+1);
   }
   function autoplay(){
     if(playing){playing=false;controls();}
@@ -258,7 +259,7 @@
       (w.three_factions?'<p>New settlements share ten places in year one. One more opens each year, up to 340 including expected births. Eruptions, tsunamis and wars can cost lives in towns with at least twelve adults. An attacking Aviation Age army with an airport can use an atomic bomb against a force of at least 24. Strikes are at least 40 years apart.</p>':'')+
       '<p>War councils meet '+(monthly?'in June and December under the current rules':'every five years')+' when both sides have at least two fit, supplied adults and no treaty. Line beats wedge, wedge beats flank, flank beats line. Winning attackers take territory. Peace votes can keep armies home.</p><p>Use B to jump to the next battle. Tap a villager to follow up close. Rotate with Q or E. H toggles dialogue and labels. Pinch, scroll vertically, or use + and − to adjust zoom. Drag to pan, tap the minimap to jump or press Home to recenter. Select a sidebar card to inspect the recorded decisions. Each '+unit+' lasts 12 seconds at 1x. Routes illustrate recorded actions. Cards and the log show the last completed '+unit+'. Drag the timeline to pause anywhere. Space or A plays and pauses. Use [ and ] for speed, arrows to jump '+unit+'s, C to cycle cameras, H to toggle labels, and F for clean 16:9 film mode. Press F or Escape to exit.</p><p>Seed '+w.seed+' · '+(replay?'Playback':'Local inference')+'</p>');
   }
-  const battles=replay?.[replay.length-1]?.log.filter(r=>r.battle).map(r=>r.day-1)||[];
+  const battles=replay?.[replay.length-1]?.log.filter(r=>r.battle).map(r=>r.day-offset-1)||[];
   function nextBattle(){
     if(!battles.length)return;
     const turn=battles.find(x=>x+.38>position+.01)??battles[0];
@@ -374,7 +375,7 @@
     }
     if(key==='arrowleft'||key==='arrowright'){
       e.preventDefault();
-      seek(key==='arrowleft'?Math.ceil(position)-1:w.done+1);
+      seek(key==='arrowleft'?Math.ceil(position)-1:w.done-offset+1);
     }
   };
   $('seek').oninput=e=>{story.setMontage(false);seek(+e.target.value);};
@@ -385,8 +386,8 @@
       if(position>=stopAt){playing=false;controls();}
     }
     lastTime=t;
-    story.update(trip,position-w.done,playing,labels,Number($('speed').value));
-    const frame=trip||idle,p=trip?position-w.done:w.done?1:0;
+    story.update(trip,position+offset-w.done,playing,labels,Number($('speed').value));
+    const frame=trip||idle,p=trip?position+offset-w.done:w.done?1:0;
     if(frame.forecast){
       const quarter=season(day(),p);
       const badge=['Spring','Summer','Autumn','Winter'][quarter]+' · '+frame.forecast[quarter];

@@ -87,7 +87,7 @@
     });
     const narrator=$('voice'),menu=$('chapters'),audio=window.speechSynthesis;
     let montage=false,enabled=true,read=false,localVoice=null,chosen=null,previous='',spoken='',current=-1;
-    const label=(s,i)=>window.islandClock.date(i+1,true)+' · '+titles[s.kind]+(s.team!=null?' · '+colors[s.team]:'');
+    const label=(s,i)=>window.islandClock.date(replay[0].done+i+1,true)+' · '+titles[s.kind]+(s.team!=null?' · '+colors[s.team]:'');
     for(let i=0;i<all.length;i++){
       const kinds=new Set();
       all[i].forEach((s,j)=>{
@@ -135,7 +135,7 @@
     };
     function update(trip,fraction,playing,labels,speed){
       if(!trip){narrator.hidden=true;if(spoken)cancel();return;}
-      const i=trip.row.day-1;
+      const i=trip.row.day-replay[0].done-1;
       if(i!==current){
         current=i;
         if(chosen?.i!==i)chosen=null;
@@ -155,7 +155,7 @@
       const line=reveal?(s.kind==='siege'?(b.siege.captured?colors[b.siege.attacker]+' took '+colors[b.siege.defender]+'.':b.outcome):b.outcome):s.kind==='siege'?
         colors[b.siege.attacker]+' advances on '+colors[b.siege.defender]+'. The defenders have '+b.siege.before+' wall strength.':s.line;
       if(id!==previous){
-        narrator.firstElementChild.textContent=window.islandClock.date(i+1)+'  ·  '+(battle?'Battle for the '+b.site:titles[s.kind]);
+        narrator.firstElementChild.textContent=window.islandClock.date(replay[0].done+i+1)+'  ·  '+(battle?'Battle for the '+b.site:titles[s.kind]);
         narrator.lastElementChild.textContent=line;
         previous=id;
       }

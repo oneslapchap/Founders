@@ -25,8 +25,8 @@ DAYS = 100
 LIMIT = 100
 CLOUD_MODES = ("cloud", "cloud-large")
 CODEX_MODES = ("codex", "codex-large")
-LARGE_MODES = ("cloud-large", "codex-large")
-MODELS = {**LOCAL_MODELS, **dict.fromkeys(CODEX_MODES, "codex"), "demo": "fixture", **dict.fromkeys(CLOUD_MODES, "gpt-6-luna")}
+LARGE_MODES = ("cloud-large", "codex-large", "server")
+MODELS = {"server": "Qwen/Qwen3-8B", **LOCAL_MODELS, **dict.fromkeys(CODEX_MODES, "codex"), "demo": "fixture", **dict.fromkeys(CLOUD_MODES, "gpt-6-luna")}
 
 
 def population_limit(lineup):
@@ -330,7 +330,7 @@ def request(w, a, *, civic=False, recall=None):
     if "attack" in moves:
         req["rival"] = rival
     if w.get("campaign"):
-        campaign.briefing(w,a,req,w["lineup"] in CODEX_MODES)
+        campaign.briefing(w,a,req,w["lineup"] in CODEX_MODES or w["lineup"]=="server")
     return req
 
 

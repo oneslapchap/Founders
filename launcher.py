@@ -25,6 +25,7 @@ Founders · Red, Blue and Gold start with two villagers each
  3  GPT with longer memory (Codex, up to 340 villagers)
  4  Saved experiments · watch or continue
  5  Storage · inspect and remove private model copies
+ 6  Server civilization · requires vLLM on localhost:8000 (see SERVER.md)
 """
 
 
@@ -103,7 +104,11 @@ def launch(mode,seed,years,saved=None):
             ctypes.windll.kernel32.SetThreadExecutionState(0x80000000)
             if restore:
                 restore()
-    show(folder / "replay.html")
+    show(replay_path(folder))
+
+
+def replay_path(folder):
+    return folder/("watch/index.html" if folder.name=="server" else "replay.html")
 
 
 def saved_experiments():
@@ -111,7 +116,7 @@ def saved_experiments():
     entries=[]
     for path in RUNS.glob("*/*/world.json"):
         mode=path.parent.name
-        if mode not in CODEX_MODES and mode not in LOCAL_MODELS:
+        if mode!="server" and mode not in CODEX_MODES and mode not in LOCAL_MODELS:
             continue
         try:
             world=json.loads(path.read_bytes())
@@ -140,7 +145,7 @@ def saved_experiments():
         return
     _,label,folder,saved,alive=entries[int(choice)-1]
     mode,seed=saved["lineup"],saved["seed"]
-    replay=folder/"replay.html"
+    replay=replay_path(folder)
     print(label)
     print("Replay ·",replay.resolve().as_uri())
     print("R rebuilds the replay with the current viewer without model calls." if saved["done"] else "Continue to finish the first turn.")
@@ -185,11 +190,13 @@ def main():
         choice = input("Experiment (Enter to quit) ").strip()
         if not choice or choice.upper() == "Q":
             return
-        if choice not in ("4","5") and choice not in MODES:
+        if choice not in ("4","5","6") and choice not in MODES:
             print("Choose a listed experiment.")
             continue
         try:
-            if choice=="5":
+            if choice=="6":
+                play("server")
+            elif choice=="5":
                 storage.manage(RUNS,lock_run)
             elif choice=="4":
                 saved_experiments()

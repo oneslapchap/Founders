@@ -121,7 +121,7 @@ def replay_template():
     window.CRUMB_RECORDING=frames.map((f,i)=>{
       for(const a of f.agents){
         const index=a.id-1;
-        Object.defineProperty(a,'memory',{enumerable:true,get:()=>memories[index].slice(0,a.calls)});
+        Object.defineProperty(a,'memory',{enumerable:true,get:()=>memories[index].slice(0,a.calls-Math.max(0,frames[0].done-a.born+1))});
         residents[index]=a;
       }
       return {...f,agents:residents.slice(),get log(){return turns.slice(0,i)},over:i===frames.length-1};

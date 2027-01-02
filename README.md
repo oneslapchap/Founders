@@ -8,6 +8,10 @@ Use the normal launcher for new AI experiments. Existing HTML recordings are sta
 
 This is a new edition of Twin Islands for macOS and Windows. Use the Founders folder on its own. Leave earlier projects and their runs untouched. The island has five times its previous area. Red, Blue and Gold each start with two villagers. Local experiments use SmolLM 135M. GPT experiments use Codex with ChatGPT sign-in.
 
+## GPU server civilization
+
+[Prepare a Runpod GPU, benchmark 50–300 villagers and run overnight](SERVER.md). Launcher option **6** uses a running local vLLM service with Qwen3 8B. The supervised command in the guide adds a timer and optional Pod stop. Server saves and offline replay chapters live under `runs/<seed>/server/`.
+
 ## Parallel Codex decisions
 
 Options 2 and 3 start up to 12 separate Codex calls immediately, including when you resume. Each villager gets their own prompt and memory from the same start of the month. Replies can arrive in any order. Founders saves each valid reply immediately and resolves the turn in the original villager order once everyone has answered.
