@@ -16,7 +16,7 @@ import simtime
 import travel
 
 DEFAULT = island.MODELS["server"]
-CHAPTER = 60
+CHAPTER = 50 * 12  # months per replay chapter
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
@@ -105,7 +105,7 @@ def archive(folder, w):
 
 
 def publish(folder, done, rebuild=False):
-    """Bound browser memory by making each five-year recording standalone."""
+    """Bound browser memory by making each 50-year recording standalone."""
     if not done:
         raise ValueError("No complete months to watch yet")
     dest = folder/"watch"
