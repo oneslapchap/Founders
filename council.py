@@ -49,6 +49,10 @@ def assign(w,a,moves):
         if len(options)>1:
             return shortlist(moves,options,"Supply the builders. Aim for 6 timber before the next project.")
     if w.get("social_events"):
+        if slot==1 and "invent" in moves:
+            options=[v for v in ("invent","research","chop","offer") if v in moves]
+            if "invent" in options or "research" in options:
+                return shortlist(moves,options,"Advance knowledge and unlock the next age. Choose invention or research when possible.")
         # Rotate a market or social visit into the supply slot between projects.
         if slot==1 and w["day"]%3!=0:
             market=[v for v in ("trade","offer") if v in moves]

@@ -102,7 +102,7 @@ class Subscription(TestCase):
             with patch("subscription.decide",side_effect=decide):
                 with redirect_stdout(io.StringIO()) as output:
                     world=run.run(opts)
-            ticks=output.getvalue().splitlines()
+            ticks=[line for line in output.getvalue().splitlines() if " | codex-large | " in line]
             self.assertEqual(len(ticks),21)
             for tick in ticks:
                 self.assertRegex(tick,r"^Year 1 · [A-Za-z]{3} \| codex-large \| (Pip|Bea)$")

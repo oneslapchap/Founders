@@ -139,6 +139,10 @@ def run(o):
     if w["lineup"]!=o.mode or w["seed"]!=o.seed:
         raise ValueError("Checkpoint mismatch")
     target = o.until * simtime.period(w)
+    replay_path=(folder/"replay.html").resolve()
+    print(f"Replay: {replay_path.as_uri()} · open runs/latest.html in your browser",flush=True)
+    period=simtime.period(w)
+    print(f"Population · Year {max(1,simtime.year(w,w['done']))}: {sum(a['alive'] for a in w['agents'])}",flush=True)
     from report import LiveReplay
     live=LiveReplay(w,folder) if o.mode in CODEX_MODES or o.mode in LOCAL_MODELS else None
     if w["done"] < target:
@@ -200,6 +204,8 @@ def run(o):
                 decisions.append(d)
         w=resolve(w,decisions)
         save(state,w)
+        if w["done"] % period == 0:
+            print(f"Population · Year {max(1,simtime.year(w,w['done']))}: {sum(a['alive'] for a in w['agents'])}",flush=True)
         if o.mode in LOCAL_MODELS:
             retired={f"agent-{a['id']:02d}" for a in w["agents"] if a["died"]==w["done"]}
             if retired:

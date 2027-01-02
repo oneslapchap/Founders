@@ -57,7 +57,7 @@ Festivals have a 12-month cooldown. Large, well-supplied towns can assign an org
 | Dynasties | Children inherit one parent's house. An eligible adult of the same house can inherit leadership when a chief dies or leaves. Elections can put a different house in power. |
 | Revolutions | Hunger, trials, defeat, occupation and disasters raise unrest. Adults can rally against a chief. At six unrest a challenger can install a council or restore a chiefdom, ending occupation. Councils prioritize agriculture. |
 | Exploration | Three wood launches a voyage. A second expedition establishes a colony on the discovered island. Every six months the colony sends two wood and two meals. |
-| Ages | Invention, construction, research and logging build knowledge. At 6, 16 and 32 knowledge, settlements enter the Bronze, Iron and Industrial ages, unlocking siege engines, improved farming and timber production respectively. |
+| Ages | A rotating council slot encourages invention or research each month when available. Invention adds four knowledge, research adds two, and construction or logging adds one. At 6, 16 and 32 knowledge, settlements enter the Bronze, Iron and Industrial ages, unlocking siege engines, improved farming and timber production respectively. |
 | Disasters | Every seven years a seeded eruption or tsunami damages an inhabited settlement. Walls limit destruction. Rebuilding a lost structure costs one wood. |
 | Wildlife | Wolves raid livestock or steal stored food. Hunters can remove a wolf and bring home three meals. |
 | Justice | Witnesses or guards can bring a thief to trial. Conviction brings restitution when possible and a two-year sentence. Prisoners can serve time or attempt escape. |
