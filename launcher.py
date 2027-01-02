@@ -69,12 +69,19 @@ def launch(mode,seed,years,saved=None):
         cmd.append("--resume")
     cmd.extend(["--seed", str(seed), "--until", str(years)])
     if sys.platform == "darwin":
+        # Keep caffeinate as a parent process without introducing a shell or lock.
         cmd = ["caffeinate", "-i", *cmd]
     if os.name == "nt":
         import ctypes
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
     try:
-        subprocess.run(cmd, cwd=ROOT, check=True)
+        try:
+            subprocess.run(cmd, cwd=ROOT, check=True)
+        except OSError as error:
+            if sys.platform != "darwin" or error.errno != 35:
+                raise
+            print("macOS could not start the resume process yet. Retrying once.",flush=True)
+            subprocess.run(cmd, cwd=ROOT, check=True)
     finally:
         if os.name == "nt":
             ctypes.windll.kernel32.SetThreadExecutionState(0x80000000)

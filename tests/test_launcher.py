@@ -27,6 +27,13 @@ class Launcher(TestCase):
             self.assertNotIn("--paid", call.args[0])
         show.assert_called_with(self.root/"43"/"smol"/"replay.html")
 
+    @patch("launcher.sys.platform", "darwin")
+    def test_resume_retries_errno_35(self):
+        with patch("launcher.subprocess.run",side_effect=[OSError(35,"Resource temporarily unavailable"),None]) as proc, patch("launcher.show") as show:
+            launcher.launch("codex-large",49,1000, saved={"done":604})
+        self.assertEqual(proc.call_count,2)
+        show.assert_called_once_with(self.root/"49"/"codex-large"/"replay.html")
+
     def test_modes(self):
         self.assertEqual(launcher.MODES, {"1": "smol", "2": "codex", "3": "codex-large"})
         for mode in launcher.MODES.values():
