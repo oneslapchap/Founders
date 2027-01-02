@@ -16,7 +16,7 @@ from run import RUN_BUSY, lock_run, reserve_seed
 from island import CODEX_MODES, LOCAL_MODELS
 
 ROOT = Path(__file__).resolve().parent
-RUNS = ROOT / "runs"
+RUNS = (ROOT / "runs").resolve()
 MODES = {"1": "smol", "2": "codex", "3": "codex-large"}
 MENU = """
 Founders · Pip and Bea start every village

@@ -130,6 +130,33 @@ class LocalServers(TestCase):
                 opts = simulate.call_args.args[0]
                 self.assertEqual((opts.workers, opts.threads), expected)
 
+    def test_machine_worker_count_and_override(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
+                patch("run.run") as simulate, patch("report.render"):
+            path = Path(tmp)/"runs"/"smol-workers.txt"
+            path.parent.mkdir()
+            path.write_text("16\n", encoding="utf-8-sig")
+            for args, count in [([],16), (["--workers","4"],4)]:
+                with patch("sys.argv", ["run.py","smol",*args]):
+                    run.main()
+                self.assertEqual(simulate.call_args.args[0].workers, count)
+            path.write_text("17")
+            with self.assertRaisesRegex(ValueError, "worker count"):
+                run.smol_workers()
+
+    def test_checkout_model_cache(self):
+        import engines
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", OLLAMA_MODELS=""), \
+                patch("engines.__file__", str(Path(tmp)/"engines.py")):
+            local = Path(tmp).resolve()/"models"
+            tag = local/engines.manifest_path(SMOL)
+            tag.parent.mkdir(parents=True)
+            tag.touch()
+            self.assertEqual(engines.installed_models(SMOL), local)
+            self.assertNotEqual(engines.installed_models(QWEN32), local)
+            with patch.dict("os.environ", OLLAMA_MODELS=tmp):
+                self.assertEqual(engines.installed_models(SMOL), Path(tmp))
+
     def test_registry_paths(self):
         from engines import manifest_path
         self.assertEqual(manifest_path(QWEN32),

@@ -60,6 +60,18 @@ SMOL_WORKERS = 8
 SMOL_THREADS = 1
 
 
+def smol_workers():
+    """Keep local capacity settings alongside the runs, outside version control."""
+    path = ROOT / "runs" / "smol-workers.txt"
+    try:
+        value = path.read_text(encoding="utf-8-sig").strip()
+    except FileNotFoundError:
+        return SMOL_WORKERS
+    if value not in {str(n) for n in range(1, 17)}:
+        raise ValueError(f"Expected a worker count from 1 to 16 in {path}")
+    return int(value)
+
+
 def store_decision(req,ans,path):
     d=dict(request=req,action=json.loads(ans["raw"])["action"],**ans)
     validate(req,d)
@@ -104,7 +116,7 @@ def parallel_turn(w,folder,civic,workers,threads=None,cache=None):
                 engine=cache.pop(agent,None) if cache is not None else None
                 if engine is None:
                     manifest=manifest_path(req["model"])
-                    ready=any((root/manifest).is_file() for root in (stores/"template",installed_models()))
+                    ready=any((root/manifest).is_file() for root in (stores/"template",installed_models(req["model"])))
                     # Serialize first-time download only.
                     with nullcontext() if ready else bootstrap:
                         engine=Engine(threads,agent,stores,req["model"])
@@ -159,7 +171,7 @@ def run(o):
 
 
 def simulate(o,cache):
-    folder=ROOT/"runs"/str(o.seed)/o.mode
+    folder=(ROOT/"runs").resolve()/str(o.seed)/o.mode
     folder.mkdir(parents=True,exist_ok=True)
     state=folder/"world.json"
     if state.exists():
@@ -295,14 +307,14 @@ def main():
     parser.add_argument("--resume", action="store_true", help="Require a saved experiment for this mode and seed")
     duration.add_argument("--replay-only", action="store_true", help="Rebuild the saved replay without model calls")
     parser.add_argument("--threads",type=int,help="Inference threads per local model (Smol 1, others 4)")
-    parser.add_argument("--workers",type=int,help="Concurrent Smol villagers (1–16, default 8)")
+    parser.add_argument("--workers",type=int,help="Concurrent Smol villagers (1–16, overrides runs/smol-workers.txt, default 8)")
     parser.add_argument("--paid",action="store_true")
     parser.add_argument("--max-calls",type=int,default=10000)
     o=parser.parse_args()
     if o.threads is None:
         o.threads=SMOL_THREADS if o.mode=="smol" else 4
     if o.workers is None:
-        o.workers=SMOL_WORKERS
+        o.workers=smol_workers() if o.mode=="smol" else SMOL_WORKERS
     elif o.mode!="smol" or not 1<=o.workers<=16:
         parser.error("--workers is for smol only and must be 1–16")
     if o.until < 1 or (o.years is not None and o.years < 1):
@@ -320,7 +332,7 @@ def main():
             parser.error("Paid requests disabled. Read README.md and explicitly pass --paid.")
         o.seed = reserve_seed(ROOT/"runs", o.mode, o.seed)
         o.until = o.years
-    folder=ROOT/"runs"/str(o.seed)
+    folder=(ROOT/"runs").resolve()/str(o.seed)
     if o.mode=="compare":
         from report import compare
         compare(folder)

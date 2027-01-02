@@ -110,7 +110,10 @@ def recover_metadata(store, model):
     return restored
 
 
-def installed_models():
+def installed_models(model=SMOL):
+    local = Path(__file__).resolve().parent / "models"
+    if not os.getenv("OLLAMA_MODELS") and (local / manifest_path(model)).is_file():
+        return local
     return Path(os.getenv("OLLAMA_MODELS") or Path.home() / ".ollama/models")
 
 
@@ -121,7 +124,7 @@ class Engine:
         self.store = stores / ("agent-%02d" % agent)
         self.template = stores / "template"
         if not (self.store / self.manifest).exists():
-            installed = installed_models()
+            installed = installed_models(model)
             for source in (self.template, installed):
                 if (source / self.manifest).is_file():
                     copy_weights(source, self.store, model)

@@ -20,7 +20,7 @@ Intel Mac mini running Windows | Two founders per experiment
    Open Ollama once after installation. Close and reopen the launcher after installs.
 
 3. Double-click Start-Windows.cmd and choose an experiment.
-   1  Local SmolLM 135M, up to eight private models in parallel
+   1  Local SmolLM 135M, eight parallel decisions by default, configurable up to 16
    2  GPT via Codex
    3  GPT via Codex with longer memory and room to grow to 500 villagers
    4  Saved experiments (watch or continue)
@@ -55,3 +55,28 @@ Intel Mac mini running Windows | Two founders per experiment
    Drag the timeline to pause anywhere. Use [ and ] for speed, C for camera,
    H for labels and F for film mode. Escape returns to the controls.
    Capture the replay in OBS after the run. See VIDEO.md for details.
+
+7. Parallel decisions and external storage
+   Set the local SmolLM limit for new and resumed villages by saving a single
+   number from 1 to 16 in runs\smol-workers.txt as plain UTF-8 text.
+   With no file, the default is 8. The --workers option overrides the file.
+   Only living villagers with pending decisions use workers. More workers
+   can increase the time per turn. Codex modes have a separate limit of 12.
+
+   Windows folder junctions let you keep the checkout on C and store data
+   on an external NTFS drive. For a fresh checkout with no runs or logs,
+   run these commands from the project folder in Command Prompt, adjusting
+   D to the external drive letter. Use empty destinations for a fresh start.
+
+   mkdir D:\Founders\runs
+   mkdir D:\Founders\logs
+   mklink /J runs D:\Founders\runs
+   mklink /J logs D:\Founders\logs
+   >runs\smol-workers.txt echo 16
+
+   Keep that drive connected under the same letter while using Founders.
+   To reuse an existing Ollama store, link the project folder named models
+   to the directory containing blobs and manifests. For example, use
+   mklink /J models D:\Founders\models\template
+   An explicit OLLAMA_MODELS setting takes priority. Missing models download
+   under runs. Junctions, worker settings, models and saves stay out of Git.
